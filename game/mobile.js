@@ -24,7 +24,7 @@ function sendWifi(){
  let s=net;if(!s?.connected)return;
  if(s.host){
   if(!game)return;
-  let {blasts,...state}=game;
+  let {blasts,echoes,...state}=game;
   state.fx=game.fx.filter(f=>f.id>s.since);s.since=game.fxid;
   state.shots=game.shots.map(({x,y,a,g,enemy})=>({x,y,a,g,enemy}));
   if(game.phase!=='play'){state.en=[];state.loot=[];state.pets=[];state.shots=[];state.fx=[];}
@@ -39,7 +39,7 @@ function validState(g){
  for(const p of g.ps)if(!heroes[p.h]||!Number.isInteger(p.slots)||p.slots<2||p.slots>8||!Array.isArray(p.ws)||p.ws.length>8||
    !Array.isArray(p.choices)||!Array.isArray(p.shop)||p.shop.length>12||!p.it||
    !Number.isInteger(p.it.drone)||p.it.drone<0||p.it.drone>3||!Number.isInteger(p.it.orbit)||p.it.orbit<0||p.it.orbit>5)return false;
- return Array.isArray(g.en)&&g.en.length<150&&Array.isArray(g.shots)&&g.shots.length<500&&Array.isArray(g.fx)&&g.fx.length<=165
+ return Array.isArray(g.pools)&&g.pools.length<=8&&Array.isArray(g.en)&&g.en.length<150&&Array.isArray(g.shots)&&g.shots.length<500&&Array.isArray(g.fx)&&g.fx.length<=165
 }
 function sanitize(k,v){
  if(k==='__proto__'||k==='prototype'||k==='constructor'||k==='toString'||k==='valueOf')throw Error();
@@ -57,7 +57,7 @@ function receiveWifi(payload){
   }
   for(let axis of ['x','y'])s.remote[axis]=Number.isFinite(m.joy?.[axis])?clamp(m.joy[axis],-1,1):0;
   if(Array.isArray(m.actions))for(const a of m.actions.slice(0,10)){
-   if(Array.isArray(a)&&controls.has(a[0])&&Number.isInteger(a[1])&&a[1]>=0&&a[1]<50){
+   if(Array.isArray(a)&&controls.has(a[0])&&Number.isInteger(a[1])&&a[1]>=0&&a[1]<items.length){
     game.action(1,a[0],a[1]);s.rev++;syncUI()
    }
   }

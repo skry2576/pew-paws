@@ -20,11 +20,12 @@ class Game{
  }
  startWave(){
   this.wave++;this.world=this.mode===0?this.start:mod(this.start+Math.floor((this.wave-1)/10),4);
-  this.phase='play';this.time=0;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.blasts=[];this.fx=[];
+  this.phase='play';this.time=0;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.echoes=[];this.blasts=[];this.fx=[];
   this.dur=Math.min(34,21+this.wave);this.spawnCD=.4;this.bossIn=this.wave%5===0;this.elite=this.wave%((this.mode===0)?20:10)===0;
   this.d=this.wave+(this.mode===0?this.start*2:0);
   for(const p of this.ps){
-   p.x=320+p.id*55;p.y=320;p.ready=false;p.cd=p.special=p.jump=0;p.inv=1;p.guard=0;
+   p.x=320+p.id*55;p.y=320;p.ready=false;p.cd=p.special=p.jump=0;p.inv=1;p.guard=0;p.planted=0;p.compass=8;
+   p.coins+=interest(p);
    p.hp=Math.min(maxhp(p),Math.max(1,p.hp)+(this.wave>1?Math.ceil(maxhp(p)*.23):0));p.ws.forEach(w=>{w.cd=0;w.k=0});
   }
   for(let i=0;i<13;i++){
@@ -54,13 +55,47 @@ class Game{
    this.hurt(p,e,dmg,false);
   }
  }
+ poison(p,e,strength){
+  if(e.hp<=0)return;
+  // A fresh dose refreshes the stack. Keep its damage bounded for rapid fire.
+  e.doses=e.poison>0?Math.min(5,e.doses+1):1;
+  e.toxin=Math.max(e.poison>0?e.toxin:0,strength);
+  if(!(e.poison>0))e.toxicTick=.5;
+  e.poison=3;e.source=p.id
+ }
+ hazards(dt){
+  for(const pool of this.pools){
+   pool.life-=dt;pool.tick-=dt;
+   if(pool.tick<=0&&pool.life>0){
+    const p=this.ps[pool.owner];pool.tick+=.6;
+    for(const e of this.en)if(e.hp>0&&dist(e,pool)<pool.r+e.rad)this.poison(p,e,4*p.it.sludge)
+   }
+  }
+  if(this.pools.length)this.pools=this.pools.filter(a=>a.life>0);
+  while(this.echoes.length&&this.echoes[0].at<=this.t){
+   const v=this.echoes.shift();
+   if(this.shots.length>=240)continue;
+   const p=this.ps[v.owner];if(p.hp<=0)continue;
+   this.launch(p,v,v.a,v.g,v.n,v.crit,v.boost,false,v.chill);
+   this.effect('ring',v.x,v.y,'#ad81ff',14)
+  }
+ }
  hurt(p,e,n,crit){
   if(!e||e.hp<=0)return;
   if(e.boss||e.kind===2)n*=1+p.it.fin*.35;
+  if(p.it.quartz&&(e.ice>0||e.stasis>0))n*=1+.4*p.it.quartz;
   e.hp-=n;e.hit=.081;
   this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?'#fff065':'#fff4fa',Math.round(n),crit?1:0);
   if(e.hp>0)return;
   p.kills++;const boss=e.boss, worth=boss?9:e.kind===2?3:1;
+  if(p.it.sludge){
+   p.slain=((p.slain||0)+1)%5;
+   if(!p.slain){
+    if(this.pools.length>=8)this.pools.shift();
+    this.pools.push({x:e.x,y:e.y,r:53,life:3,tick:0,owner:p.id});
+    this.effect('ring',e.x,e.y,'#a2ff56',53)
+   }
+  }
   if(p.it.leech&&Math.random()<p.it.leech*.1)p.hp=Math.min(maxhp(p),p.hp+1);
   this.effect('pop',e.x,e.y,worlds[this.world][7],e.rad);
   this.loot.push({x:e.x,y:e.y,v:worth,g:boss?15:Math.random()<.46?worth:0,age:0});
@@ -70,23 +105,45 @@ class Game{
  damage(p,n){
   if(p.hp<=0||p.inv>0||Math.random()<p.it.luck*.08)return;
   if(p.it.shield&&p.guard<=0){p.guard=14-2*(p.it.shield-1);p.inv=.66;this.effect('ring',p.x,p.y,'#80cfff',44);return}
+  if(p.it.gills){
+   let count=0;
+   for(let e of this.en)if(e.hp>0&&dist(p,e)<=156){
+    if(e.poison>0)count++;
+    this.poison(p,e,6)
+   }
+   n*=1-.04*Math.min(count,5);this.effect('ring',p.x,p.y,'#a0eb56',156)
+  }
   p.hp=Math.max(0,p.hp-Math.max(1,Math.round(n*(1-.09*p.it.armor))));p.inv=.73;
   this.effect('ouch',p.x,p.y,'#ff4857',26,p.id);
+  if(p.it.urchin){
+   for(let i=0;i<10;i++){
+    const a=i*TAU/10+this.t;
+    this.launch(p,p,a,2,19*p.it.urchin*(1+p.it.power*.18),false,false,true)
+   }
+   this.effect('ring',p.x,p.y,'#ec89fa',52)
+  }
   if(p.it.nova)this.bomb(p,p.x,p.y,78,44*p.it.nova,'#ff5977',235);
   if(p.hp<=0&&p.it.heart){p.it.heart=0;p.hp=Math.ceil(maxhp(p)*.5);p.inv=3;this.effect('ring',p.x,p.y,'#ffff9b',130)}
  }
  skill(p){
   if(p.cd>0||p.hp<=0||this.phase!=='play')return;
   p.cd=cool(p);this.effect('ring',p.x,p.y,heroes[p.h][4],104);
+  if(p.it.stasis){
+   this.effect('ring',p.x,p.y,'#8bf3ff',205);
+   for(const e of this.en)if(dist(e,p)<205){
+    if(e.boss)e.ice=Math.max(e.ice,2);else e.stasis=2
+   }
+  }
+  for(let i=0;i<p.it.sentry;i++)this.pets.push({owner:p.id,k:0,x:p.x+(i?35:-35),y:p.y-14,a:0,life:7,cd:0});
   if(p.h===0)p.special=p.inv=3;
   if(p.h===1){p.jump=3;p.special=.75;p.inv=1}
   if(p.h===2){p.special=p.inv=3;this.bomb(p,p.x,p.y,148,140*(1+p.it.power*.18),'#ffd461',535)}
   if(p.h===3)this.pets.push({owner:p.id,k:0,x:p.x,y:p.y+12,a:0,life:18,cd:0});
   if(p.h===4)for(let i=0;i<3;i++)this.pets.push({owner:p.id,k:1,x:p.x+18*(i-1),y:p.y+25,a:0,life:16,cd:0});
  }
- launch(p,o,a,g,n,crit,boost=false,pet=false){
+ launch(p,o,a,g,n,crit,boost=false,pet=false,chill=false){
   let def=guns[g],speed=def[4]*(1+p.it.shell*.22);
-  this.shots.push({x:o.x,y:o.y,a,g,n,crit,dx:cos(a)*speed,dy:sin(a)*speed,t:g===1?.48:1.45,hits:[],owner:p.id,pierce:def[5]+(pet?0:p.it.pierce),blast:boost?62:def[6]})
+  this.shots.push({x:o.x,y:o.y,a,g,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:g===1?.48:1.45,hits:[],owner:p.id,pierce:def[5]+(pet?0:p.it.pierce),blast:boost?62:def[6]})
  }
  shoot(p,w,i,dt){
   w.k=Math.max(0,w.k-dt*7);w.cd-=dt;
@@ -105,16 +162,19 @@ class Game{
   w.a=mod(w.a+clamp(delta,-dt*23,dt*23)+Math.PI,TAU)-Math.PI;
   if(!e||Math.abs(delta)>dt*23){w.cd=Math.max(0,w.cd);return}
   if(w.cd>0||this.shots.length>210)return;
-  w.n++;w.cd=Math.max(0,w.cd)+def[2]/(1+it.rate*.15);w.k=1;
-  const m=grip(p,i,this.t),tip={x:m.x+cos(a)*17,y:m.y+sin(a)*17};
+  w.n++;w.cd=Math.max(0,w.cd)+def[2]/(1+it.rate*.15+(p.motion>.6?it.skates*.20:0));w.k=1;
+  const m=grip(p,i,this.t),reachTip=g===3?21:17,tip={x:m.x+cos(a)*reachTip,y:m.y+sin(a)*reachTip};
   this.effect('fire',tip.x,tip.y,def[7],a,g);
   let count=def[3]+it.multi+(w.r>=5?1:0);
+  const chill=it.quartz&&w.n%5===0,echo=it.echo&&w.n%4===0;
   const boost=it.star>0&&w.n%Math.max(2,9-it.star)===0;
   for(let j=0;j<count;j++){
    const crit=(p.h===0&&p.special>0)||Math.random()<.05+(p.h===0?.20:0)+it.crit*.09;
-   const dmg=def[1]*gpower(w.r)*(1+it.power*.18+(p.hp<maxhp(p)*.5?it.rage*.4:0))*(crit?2+it.force*.55:1);
+   const dmg=def[1]*gpower(w.r)*(1+it.power*.18+(p.planted>=.6?it.anchor*.35:0)+(p.hp<maxhp(p)*.5?it.rage*.4:0))*(crit?2+it.force*.55:1);
    let dir=a+(j-(count-1)/2)*(g===1?.112:.061)+(g===6?rand(-.074,.074):0);
-   this.launch(p,dist(o,e)<42?o:tip,dir,g,dmg,crit,boost)
+   const origin=dist(o,e)<42?o:tip;
+   this.launch(p,origin,dir,g,dmg,crit,boost,false,chill);
+   if(echo&&this.echoes.length<48)this.echoes.push({owner:p.id,x:origin.x,y:origin.y,a:dir,g,n:dmg*.5*it.echo,crit,boost,chill,at:this.t+.18})
   }
  }
  lightning(p,e,n,chains){
@@ -138,6 +198,8 @@ class Game{
     const t=clamp(((e.x-ox)*vx+(e.y-oy)*vy)/(vx*vx+vy*vy||1),0,1);
     if(Math.hypot(ox+vx*t-e.x,oy+vy*t-e.y)>e.rad+(s.g===9?10:4))continue;
     s.hits.push(e.id);
+    if(s.chill)e.ice=2;
+    if(it.venom&&Math.random()<it.venom*.25)this.poison(p,e,Math.max(2,s.n*.08));
     this.hurt(p,e,s.n,s.crit);
     if(s.blast)this.bomb(p,e.x,e.y,s.blast,s.n*.76,guns[s.g][7]);
     if(s.g===4||Math.random()<it.shock*.12)this.lightning(p,e,s.n*.7,s.g===4?2:1);
@@ -157,6 +219,11 @@ class Game{
   let x=input?.x||0,y=input?.y||0,n=Math.hypot(x,y);
   if(n>.06){p.dx=x/n;p.dy=y/n;if(Math.abs(x)>.1)p.face=Math.sign(x)}
   p.motion+=(Math.min(1,n)-p.motion)*(1-Math.exp(-dt*18));
+  p.planted=n<.06?Math.min(1,p.planted+dt):0;
+  if(p.it.compass&&(p.compass-=dt)<=0){
+   p.compass=8;for(const l of this.loot)l.pull=true;
+   this.effect('ring',p.x,p.y,'#92aaff',178)
+  }
   const speed=heroes[p.h][7]*(1+p.it.speed*.10);
   let step=dt*speed*p.motion;
   if(p.h===1&&p.special>0){step=dt*410;if(p.special-dt<=(p.jump-1)*.25){p.jump--;this.bomb(p,p.x,p.y,82,89*(1+p.it.power*.18),'#c5ff54',125)}}
@@ -176,9 +243,17 @@ class Game{
  }
  updateEnemy(e,dt){
   let p=this.nearest(e,this.ps);if(!p||e.hp<=0)return;
-  e.hit-=dt;e.ice-=dt;e.blade-=dt;e.cd-=dt;
+  e.hit-=dt;e.ice-=dt;e.blade-=dt;
+  if(e.poison>0){
+   e.poison-=dt;e.toxicTick-=dt;
+   if(e.toxicTick<=1e-7){
+    this.hurt(this.ps[e.source],e,e.doses*e.toxin,false);e.toxicTick+=.5
+   }
+  }
   if(e.fire>0){e.fire-=dt;e.tick-=dt;if(e.tick<=0){this.hurt(this.ps[e.arson],e,e.burn,false);e.tick=.5}}
   if(e.hp<=0)return;
+  if(e.stasis>0){e.stasis=Math.max(0,e.stasis-dt);return}
+  e.cd-=dt;
   let d=dist(p,e);if(!e.boss&&d>670){let a=rand(0,TAU);e.x=p.x+cos(a)*460;e.y=p.y+sin(a)*460;d=460}
   // Recompute pursuit each step. No stop distance, no path nodes or inter-enemy blocking.
   let chase=e.boss&&d>265?Math.max(e.speed,Math.min(650,d*.97)):e.speed;
@@ -215,8 +290,12 @@ class Game{
    }
   }this.pets=this.pets.filter(o=>o.life>0)
  }
- take(p,l){
-  p.coins+=l.g*(1+p.it.gold*.25);p.xp+=l.v*(1+p.it.xp*.25);
+ take(p,l,inCombat=true){
+  p.coins+=l.g*(1+p.it.gold*.25);p.xp+=l.v*(1+p.it.xp*.25+p.it.compass*.1);
+  if(p.it.cracker&&inCombat){
+   p.picked=((p.picked||0)+1)%5;
+   if(!p.picked)this.bomb(p,p.x,p.y,80,maxhp(p)*.4*p.it.cracker,'#ff95bc')
+  }
   while(p.xp>=need(p)){p.xp-=need(p);p.lv++;p.spare++;this.effect('ring',p.x,p.y,'#6ffeff',70)}
  }
  step(dt,inputs){
@@ -233,7 +312,7 @@ class Game{
   }
   if(this.bossIn&&this.time>this.dur*.45){this.bossIn=false;for(let i=0;i<Math.min(4,1+Math.floor(this.wave/50));i++)this.spawn(-Math.PI/2+i*1.9,245,4)}
   this.ps.forEach((p,j)=>this.updateHero(p,inputs[j],dt));
-  this.updatePets(dt);this.bullets(dt);
+  this.updatePets(dt);this.hazards(dt);this.bullets(dt);
   for(let e of this.en)this.updateEnemy(e,dt);
   for(let i=0;i<8&&this.blasts.length;i++)this.bomb(...this.blasts.shift());
   this.en=this.en.filter(e=>e.hp>0);
@@ -248,13 +327,14 @@ class Game{
   }
   this.loot=this.loot.filter(l=>!l.gone);
   if(this.time>=this.dur&&!this.en.some(e=>e.boss)){
-   for(const l of this.loot)this.take(this.nearest(l,this.ps),l);
+   for(const l of this.loot)this.take(this.nearest(l,this.ps),l,false);
    this.loot=[];
    for(let p of this.ps){p.coins+=33+this.wave*3;p.roll=0;p.ready=false;this.offers(p)}
    this.phase=this.wave>=this.max?'won':'shop'
   }
   if(this.phase!=='won'&&this.ps.some(p=>p.spare>0)){
-   this.after=this.phase;this.phase='upgrade';this.ps.forEach(p=>this.choose(p))
+   this.after=this.phase;this.ps.forEach(p=>this.choose(p));
+   if(this.ps.some(p=>p.spare>0))this.phase='upgrade'
   }
  }
  pool(p){return items.map((_,i)=>i).filter(i=>items[i][0]!=='heal'&&p.it[items[i][0]]<items[i][4])}
@@ -262,7 +342,7 @@ class Game{
   p.choices=[];if(!p.spare)return;
   const options=this.pool(p);
   while(p.choices.length<3&&options.length)p.choices.push(options.splice(Math.floor(rand(0,options.length)),1)[0]);
-  if(!p.choices.length)p.choices=[0];
+  if(!p.choices.length){p.coins+=5*p.spare;p.spare=0}
  }
  offers(p){
   const pool=this.pool(p);p.shop=[];
@@ -285,6 +365,7 @@ class Game{
   if(act==='extend'&&this.phase==='won'&&this.mode===1){this.mode=2;this.max=Infinity;this.phase='shop';return}
   if(act==='choose'&&this.phase==='upgrade'&&p.choices.includes(n)){
    this.addItem(p,n);p.spare--;this.choose(p);
+   if(this.after==='shop'&&p.it[items[n][0]]>=items[n][4])p.shop=p.shop.map(a=>a?.key===n?null:a);
    if(this.ps.every(x=>x.spare===0))this.phase=this.after;
    return
   }
@@ -294,14 +375,18 @@ class Game{
   }
   if(p.ready)return;
   if(act==='style')p.mount=(p.mount+1)%3;
-  if(act==='roll'&&p.coins>=6+p.roll*3){p.coins-=6+p.roll*3;p.roll++;this.offers(p)}
+  if(act==='roll'&&p.coins>=rollCost(p)){p.coins-=rollCost(p);p.roll++;this.offers(p)}
   if(act==='slot'&&p.slots<8&&p.coins>=slotsCost(p)){p.coins-=slotsCost(p);p.slots++}
   if(act==='buy'&&p.shop[n]){
    const a=p.shop[n];if(p.coins<a.cost)return;
    if(a.g!==undefined){
     let old=p.ws.find(w=>w.g===a.g&&w.r===a.r&&w.r<6);
     if(p.ws.length<p.slots)p.ws.push(weapon(a.g,a.r));else if(old)old.r++;else return
-   }else this.addItem(p,a.key);
+   }else{
+    const [key,,,,cap]=items[a.key];if(key!=='heal'&&p.it[key]>=cap)return;
+    if(key==='heal'&&p.hp>=maxhp(p))return;
+    this.addItem(p,a.key)
+   }
    p.coins-=a.cost;p.shop[n]=null
   }
   let w=p.ws[n];if(!w)return;

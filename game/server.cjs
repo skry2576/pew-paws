@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const read=k=>fs.readFileSync(path.join(__dirname,k),'utf8');
-const Game=new Function(read('data.js')+'\n'+read('game.js')+'\nreturn Game;')();
+const {Game,items}=new Function(read('data.js')+'\n'+read('game.js')+'\nreturn {Game,items};')();
 const file=path.join(__dirname,'Pew-Paws.html');
 if(!fs.existsSync(file))require('./build.cjs');
 const rooms=new Map(),host=process.env.LAN==='1'?'0.0.0.0':'127.0.0.1',port=Number(process.env.PORT)||8174;
@@ -19,8 +19,8 @@ function player(cfg){
  return {cfg:{h:cfg.h,g:cfg.g,mount:cfg.mount,mode:cfg.mode,world:cfg.world},token:crypto.randomBytes(20).toString('hex'),at:Date.now(),seq:0,joy:{x:0,y:0}}
 }
 function snapshot(g,last){
- const {blasts,...rest}=g;
- return {...rest,fx:g.fx.filter(x=>x.id>last),shots:g.shots.map(({x,y,a,g,enemy})=>({x,y,a,g,enemy})),en:g.en.map(({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,target})=>({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,target}))}
+ const {blasts,echoes,...rest}=g;
+ return {...rest,fx:g.fx.filter(x=>x.id>last),shots:g.shots.map(({x,y,a,g,enemy})=>({x,y,a,g,enemy})),en:g.en.map(({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target})=>({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target}))}
 }
 const allowed=new Set(['ready','pause','resume','extend','skill','slot','roll','merge','main','style','buy','sell','choose']);
 const server=http.createServer((req,res)=>{
@@ -56,7 +56,7 @@ const server=http.createServer((req,res)=>{
    if(k!=='step')return send(404,{});
    for(let ax of ['x','y'])p.joy[ax]=Number.isFinite(o.joy?.[ax])?Math.max(-1,Math.min(1,o.joy[ax])):0;
    if(Number.isSafeInteger(o.seq)&&o.seq>p.seq&&Array.isArray(o.actions)){
-    for(const [a,n] of o.actions.slice(0,12))if(allowed.has(a)&&Number.isInteger(n)&&n>=0&&n<50)room.g.action(id,a,n);
+    for(const [a,n] of o.actions.slice(0,12))if(allowed.has(a)&&Number.isInteger(n)&&n>=0&&n<items.length)room.g.action(id,a,n);
     p.seq=o.seq;
    }
    send(200,{state:snapshot(room.g,o.lastEffect||0)})

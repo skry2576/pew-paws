@@ -97,6 +97,10 @@ function doClick(act,n){
   case 'abandon':if(!net)forget();return home();
   case 'heroes':case 'solo':case 'host':case 'join':return setup(act);
   case 'coop':return coop();
+  case 'book':return book();
+  case 'bookTab':return book(n);
+  case 'bookItem':return book(bookTab,n,true);
+  case 'pair':return book(n>=36?0:4,n);
   case 'notes':if($('#desktop'))webNotes();return;
   case 'settings':return settings();
   case 'backPause':return pauseScreen();
