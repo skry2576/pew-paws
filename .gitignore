@@ -1,0 +1,23 @@
+# Public sources only
+**/build/
+**/out/
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.pem
+*.key
+*.dpapi
+*.zip
+local.properties
+.env*
+*.log
+.idea/
+.gradle/
+node_modules/
+game/Pew-Paws.html
+*.class
+*.dex
