@@ -11,6 +11,7 @@
 ```powershell
 node game/build.cjs
 node test/game.cjs
+node test/aim.cjs
 node test/items.cjs
 node test/lan.cjs
 node test/peer.cjs

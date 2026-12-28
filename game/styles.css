@@ -78,8 +78,7 @@ button.item b{font-size:3.9cqw}
 .wrap .tag{padding:1.55cqw 2.2cqw;background:#31214d;color:#ebdff8;border-radius:1.5cqw;font-size:3cqw}
 #stats{position:absolute;left:2cqw;top:var(--top);width:34cqw;height:12cqw}
 .avatar{background:#271842;border:.55cqw solid #b38de7;outline:.6cqw solid var(--ink);border-radius:2.1cqw;position:absolute;left:0;top:0;width:11.7cqw;height:11.7cqw;z-index:1;overflow:hidden}
-.avatar img{width:100%;height:100%;object-fit:cover;transform:scale(1.16)}
-.avatar.wide img{object-fit:contain;transform:none}
+.avatar img{width:100%;height:100%;object-fit:contain}
 .health,#xp,#boss{position:absolute;top:.6cqw;left:10cqw;background:#31182f;border:.63cqw solid var(--ink);height:6.6cqw;right:0;border-radius:1.2cqw;overflow:hidden;text-align:center}
 #hud i{position:absolute;inset:0 auto 0 0;background:#ff5068;box-shadow:inset 0 .7cqw #ffffff45,inset 0 -.7cqw #00000016}
 #hpNum{position:relative;line-height:5.35cqw;display:block;padding-left:1cqw;letter-spacing:-.035em;text-shadow:1px 1px 1px #381328,-1px 0 #321234}
@@ -130,6 +129,19 @@ button.pair{display:grid;grid-template-columns:10cqw 1fr 4cqw;text-align:left;wi
 .bookGrid button.on{background:radial-gradient(#855688,#432350)}
 @media(max-aspect-ratio:4/7){.bookGrid button{height:17cqw}}
 .loadout .label{letter-spacing:.04em}
+.galleryCard.panel{margin-top:2.5cqw;padding:0;overflow:hidden}
+.galleryCard .row{padding:2.2cqw 3.2cqw;background:#25193b}
+.galleryCard b{color:#ecdfff}
+.galleryCard canvas{display:block;image-rendering:pixelated;width:100%}
+.galleryCard canvas[role="button"]{cursor:crosshair;outline-offset:-3px}
+.targetTip{display:flex;align-items:center;justify-content:center;gap:1.5cqw;color:#ffe18c;font-size:3.1cqw;padding:1cqw;background:#24183e}
+.targetTip img{width:7cqw;height:5cqw}
+.gallery .bar+.bar{padding-top:0}
+.bio b{display:flex;align-items:center;gap:1cqw}
+.bio img{width:5.2cqw}
+.bio strong{font-size:4cqw}
+.bio p{line-height:1.4}
+.gallery .picks img{filter:drop-shadow(0 .6cqw #1d1037)}
 .loadout .bottom{position:static;background:none;box-shadow:none}
 .loadout .picks [data-go="gun"]{padding:1.3cqw .96cqw}
 .loadout .picks [data-go="gun"] img{width:96%}

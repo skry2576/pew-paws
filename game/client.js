@@ -96,6 +96,7 @@ function doClick(act,n){
   case 'replace':forget();return local();
   case 'abandon':if(!net)forget();return home();
   case 'heroes':case 'solo':case 'host':case 'join':return setup(act);
+  case 'pose':galleryPose=n;return gallery(true);
   case 'coop':return coop();
   case 'book':return book();
   case 'bookTab':return book(n);

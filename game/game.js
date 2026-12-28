@@ -4,15 +4,42 @@ function hero(config,id){
  const h=config.h,it=Object.fromEntries(items.map(t=>[t[0],0]));
  return {id,h,it,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
 }
+function hopHeight(p){
+ return p.h===1&&p.special>0?Math.abs(sin(p.special*Math.PI*4))*22:0
+}
 function grip(p,i,t){
+ const y=p.y-hopHeight(p);
  let a=p.ws[i].a,hand=p.mount===0&&!i;
- if(hand)return {x:p.x+cos(a)*16,y:p.y+4+sin(a)*11-Math.abs(sin(p.walk))*p.motion*3};
+ if(hand){
+  const w=p.ws[0],bearing=w.bearing??a,dx=cos(bearing),dy=sin(bearing);
+  const side=w.side||(Math.abs(dx)<.15?p.face:Math.sign(dx));
+  const rise=Math.abs(sin(p.walk))*p.motion*2;
+  // Move the grip to the shoulder as the barrel aims up. The same position
+  // drives both the illustrated paws and the projectile origin.
+  if(p.h===3)return {x:p.x+dx*15+side*31*Math.max(0,-dy)**3,y:y+12+dy*8-rise};
+  return {x:p.x+dx*16+side*22*Math.max(0,-dy)**3,y:y+1+dy*10-rise}
+ }
  let order=p.mount===0?i-1:i,count=p.ws.length-(p.mount===0?1:0);
- if(p.mount===1||p.mount===0){let an=t*.94+order*TAU/count;return {x:p.x+cos(an)*46,y:p.y+sin(an)*41-5}}
+ if(p.mount===1||p.mount===0){let an=t*.94+order*TAU/count;return {x:p.x+cos(an)*46,y:y+sin(an)*41-5}}
  // Springy rear-mounted arms follow the stride. An outer elbow on each side bends backwards.
  const side=order%2?1:-1, row=Math.floor(order/2),s=sin(p.walk+order*2.1)*p.motion;
  const offsets=[[-35,36],[10,48],[-11,56],[31,32]][row];
- return {x:p.x+side*(offsets[1]+s*3)-p.dx*p.motion*4,y:p.y+offsets[0]+cos(p.walk+order)*p.motion*3+sin(t*3+order)*2}
+ return {x:p.x+side*(offsets[1]+s*3)-p.dx*p.motion*4,y:y+offsets[0]+cos(p.walk+order)*p.motion*3+sin(t*3+order)*2}
+}
+// Both the gallery and the simulation use the same shoulder, barrel and muzzle.
+function poseWeapon(p,i,t,bearing,target){
+ const w=p.ws[i];
+ w.a=bearing;
+ if(p.mount===0&&i===0){
+  w.bearing=bearing;
+  const dx=cos(bearing);
+  if(Math.abs(dx)>.3||!w.side)w.side=Math.abs(dx)<.15?p.face:Math.sign(dx);
+  if(target)w.a=angle(grip(p,i,t),target)
+ }else{delete w.bearing;delete w.side}
+}
+function muzzle(p,i,t){
+ const w=p.ws[i],o=grip(p,i,t),length=w.g===3?21:17;
+ return {x:o.x+cos(w.a)*length,y:o.y+sin(w.a)*length}
 }
 class Game{
  constructor(cfg,players){
@@ -156,14 +183,17 @@ class Game{
    let score=(unit.x-o.x)**2+(unit.y-o.y)**2;
    if(score<best){best=score;e=unit}
   }
-  let a=e?angle(o,e):(p.face===1?0:Math.PI);
+  const aim=e?angle(o,e):(p.face===1?0:Math.PI);
   const g=w.g,def=guns[g],it=p.it;
-  const delta=Math.atan2(sin(a-w.a),cos(a-w.a));
-  w.a=mod(w.a+clamp(delta,-dt*23,dt*23)+Math.PI,TAU)-Math.PI;
-  if(!e||Math.abs(delta)>dt*23){w.cd=Math.max(0,w.cd);return}
+  const hand=p.mount===0&&i===0,from=hand?(w.bearing??w.a):w.a;
+  const delta=Math.atan2(sin(aim-from),cos(aim-from)),locked=Math.abs(delta)<=dt*23;
+  const bearing=mod(from+clamp(delta,-dt*23,dt*23)+Math.PI,TAU)-Math.PI;
+  const close=e&&dist(o,e)<(hand?50:42);
+  poseWeapon(p,i,this.t,bearing,locked&&!close?e:null);
+  if(!e||!locked){w.cd=Math.max(0,w.cd);return}
   if(w.cd>0||this.shots.length>210)return;
   w.n++;w.cd=Math.max(0,w.cd)+def[2]/(1+it.rate*.15+(p.motion>.6?it.skates*.20:0));w.k=1;
-  const m=grip(p,i,this.t),reachTip=g===3?21:17,tip={x:m.x+cos(a)*reachTip,y:m.y+sin(a)*reachTip};
+  const a=w.a,tip=muzzle(p,i,this.t);
   this.effect('fire',tip.x,tip.y,def[7],a,g);
   let count=def[3]+it.multi+(w.r>=5?1:0);
   const chill=it.quartz&&w.n%5===0,echo=it.echo&&w.n%4===0;
@@ -172,7 +202,7 @@ class Game{
    const crit=(p.h===0&&p.special>0)||Math.random()<.05+(p.h===0?.20:0)+it.crit*.09;
    const dmg=def[1]*gpower(w.r)*(1+it.power*.18+(p.planted>=.6?it.anchor*.35:0)+(p.hp<maxhp(p)*.5?it.rage*.4:0))*(crit?2+it.force*.55:1);
    let dir=a+(j-(count-1)/2)*(g===1?.112:.061)+(g===6?rand(-.074,.074):0);
-   const origin=dist(o,e)<42?o:tip;
+   const origin=close?o:tip;
    this.launch(p,origin,dir,g,dmg,crit,boost,false,chill);
    if(echo&&this.echoes.length<48)this.echoes.push({owner:p.id,x:origin.x,y:origin.y,a:dir,g,n:dmg*.5*it.echo,crit,boost,chill,at:this.t+.18})
   }

@@ -86,26 +86,110 @@ function book(group=0,chosen=-1,stay=false){
  const grid=ids.map(i=>'<button data-go="bookItem" data-n="'+i+'" class="'+(i===bookItem?'on':'')+'" aria-label="'+items[i][1]+'" aria-pressed="'+(i===bookItem)+'">'+img(itemSprites[i])+'</button>').join('');
  show('book',top('Предметы')+'<div class="bookTop"><div class="bar">'+tabs+'</div>'+detail+'</div><div class="label">'+bookGroups[group]+' · '+ids.length+' из '+items.length+'</div><div class="picks bookGrid">'+grid+'</div>','catalog',stay)
 }
+let galleryPose=1;
+const heroText=a=>a[3].replace(/(\d) (с|ед)(?=\.| )/g,'$1&nbsp;$2');
+function heroPicks(){
+ return '<div class="picks">'+heroes.map((a,i)=>'<button class="'+(i===cfg.h?'on':'')+'" data-go="hero" data-n="'+i+'" aria-label="'+a[0]+'" aria-pressed="'+(i===cfg.h)+'">'+img(faceSprites[i])+'</button>').join('')+'</div>'
+}
+function gallery(stay=false){
+ const a=heroes[cfg.h],armed=galleryPose===2,running=galleryPose===1;
+ const tabs=(names,act,value)=>'<div class="bar">'+names.map((label,i)=>btn(act,label,value===i?'on':'',i)).join('')+'</div>';
+ let html=top('Герои')+heroPicks()+'<div class="galleryCard panel"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2><b>'+a[1]+'</b></div>'+
+  '<canvas id="heroStage" width="320" height="196" aria-label="'+a[0]+(armed?' · Выстрелить':'')+'"'+(armed?' tabindex="0" role="button"':'')+'></canvas>'+
+  (armed?'<div class="targetTip">'+img(weaponSprites[cfg.g])+'Нажми на сцену, чтобы выстрелить</div>':'')+'</div>'+
+  tabs(['Покой','Бег','С оружием'],'pose',galleryPose);
+ if(armed)html+=tabs(mounts,'mount',cfg.styles[cfg.h]);
+ html+='<div class="panel bio"><div class="row"><strong>'+a[2]+' · '+a[8]+' с</strong><b>'+img(itemSprites[5])+a[6]+'</b></div><p>'+heroText(a)+'</p></div>'+
+  '<div class="bottom">'+btn('solo','Выбрать оружие','gold cta')+'</div>';
+ show('setup',html,'loadout gallery',stay);
+ const cv=$('#heroStage'),d=cv.getContext('2d'),p=hero(config(),0);
+ d.imageSmoothingEnabled=false;
+ p.motion=running?1:0;p.ws[0].a=.01;
+ const rig=armed&&p.mount!==0,scale=rig?1.58:armed?2.02:2.4,center=rig?103:armed?128:138;
+ // Paint the static backdrop once. It does not run the combat simulation.
+ const bg=sheet(320,196),b=bg.getContext('2d'),tone=a[4];
+ let grad=b.createLinearGradient(0,0,0,196);
+ grad.addColorStop(0,'#24153c');grad.addColorStop(.73,'#59417c');grad.addColorStop(1,'#302054');
+ b.fillStyle=grad;b.fillRect(0,0,320,196);light(b,162,96,143,tone,.43);
+ for(let i=0;i<39;i++){
+  let x=i*97%320,y=9+(i*i*3+i*5)%94;
+  box(b,x,y,2,2,'#fff6db96');
+  if(i%6===1){box(b,x-2,y,6,2,'#fffada');box(b,x,y-2,2,6,'#fffada')}
+ }
+ for(let j=0;j<2;j++)for(let i=0;i<20;i++){
+  const x=i*18-5-j*5,y=73+(i*37+j*73)%48+j*18+Math.floor(35*sin(i*.17));
+  const fill=j?'#261844':'#463361';
+  box(b,x,y,19,174-y,fill);box(b,x+3,y-6,9,6,fill);box(b,x+8,y-12,1,8,fill);
+  for(let k=0;k<4;k++)box(b,x+3+(i+k)%2*8,y+5+k*8,4,3,k%3?'#e1b6f451':'#ffdc83a8')
+ }
+ box(b,0,152,320,44,'#22183f');box(b,0,152,320,3,'#ab88be');
+ const foot=center+Math.round(scale*16);
+ oval(b,160,foot+5,113,14,'#170e31');oval(b,160,foot+1,113,14,tone);
+ oval(b,160,foot-1,111,13,'#392954');oval(b,160,foot,89,10,'#5b4078');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let last=-100,shot=null;
+ const start=performance.now(),w=p.ws[0];
+ function draw(t){
+   d.drawImage(bg,0,0);
+   if(running)for(let j=0;j<5;j++){
+    let v=mod(t*1.9+j*.2,1);box(d,88-45*v,foot-8+sin(j*23)*6,7-5*v,2,tone)
+   }
+   p.walk=t*(p.h===1?10:p.h===2?6:8);
+   d.save();d.translate(160,center);d.scale(scale,scale);
+   if(armed){
+    w.k=shot&&!reduced?clamp(1-(t-shot.t)*7,0,1):0;
+    body(d,p,t);
+    if(shot&&t-shot.t<.63)showFx(d,shot,t,cfg.full)
+   }
+   else {oval(d,0,14,p.h===3?37:22,4,'#180d3188');drawActor(d,p,t)}
+   d.restore()
+ }
+ function paint(ms){
+  if(!cv.isConnected)return;
+  // The first animation timestamp can precede the click handler in this frame.
+  if(ms-last>55){last=ms;draw(Math.max(0,ms-start)/1000)}
+  requestAnimationFrame(paint)
+ }
+ function tryShot(e){
+  const now=performance.now(),t=reduced?0:(now-start)/1000;
+  const rect=cv.getBoundingClientRect();
+  const x=e.detail?((e.clientX-rect.left)*cv.width/rect.width-160)/scale:72;
+  const y=e.detail?((e.clientY-rect.top)*cv.height/rect.height-center)/scale:-25;
+  const target={x,y},from=rig?grip(p,0,t):p;
+  if(Math.abs(x)>3)p.face=Math.sign(x);
+  poseWeapon(p,0,t,angle(from,target),dist(p,target)>=50?target:null);
+  // The preview never fires a real projectile or changes saved progress.
+  if(!reduced&&(!shot||t-shot.t>.19)){
+   shot={k:'fire',...muzzle(p,0,t),id:1,t,r:w.a,b:w.g,c:guns[w.g][7]}
+  }
+  last=now;draw(t)
+ }
+ if(armed){
+  cv.addEventListener('click',tryShot);
+  cv.addEventListener('keydown',e=>{
+   if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tryShot(e)}
+  })
+ }
+ draw(0);
+ if(!reduced)requestAnimationFrame(paint)
+}
 function setup(type,stay=false){
- setupType=type;let H=heroes[cfg.h],intro=type==='heroes',driver=type!=='join';
- let html=top(intro?'Герои':type==='solo'?'Перед боем':'Кооператив')+
- '<div class="picks">'+heroes.map((a,i)=>btn('hero',img(faceSprites[i]),i===cfg.h?'on':'',i)).join('')+'</div>'+
- '<div class="panel champ"><canvas id="heroPic" width="112" height="110"></canvas><div><h2 style="color:'+H[4]+'">'+H[0]+' <small>'+H[1]+'</small></h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+H[3]+'</p></div></div>'+
+ setupType=type;if(type==='heroes')return gallery(stay);
+ let H=heroes[cfg.h],driver=type!=='join';
+ let html=top(type==='solo'?'Перед боем':'Кооператив')+heroPicks()+
+ '<div class="panel champ"><canvas id="heroPic" width="112" height="110"></canvas><div><h2 style="color:'+H[4]+'">'+H[0]+' <small>'+H[1]+'</small></h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+heroText(H)+'</p></div></div>'+
  '<div class="bar">'+mounts.map((a,i)=>btn('mount',a,cfg.styles[cfg.h]===i?'on':'',i)).join('')+'</div>';
- if(intro){
-  html+='<div class="stack"><div class="panel"><h3>Здоровье · '+H[6]+'</h3><p>Оружие выбирается отдельно. Стиль крепления можно менять между волнами. На примере показаны две пушки.</p></div>'+btn('solo','Выбрать оружие','gold cta')+'</div>'
- }else{
+
   html+='<div class="picks">'+guns.map((a,i)=>btn('gun',img(weaponSprites[i]),i===cfg.g?'on':'',i)).join('')+'</div><div class="gdesc"><span>'+guns[cfg.g][0]+' · '+guns[cfg.g][1]+(guns[cfg.g][3]>1?' × '+guns[cfg.g][3]:'')+' урона</span><p>'+guns[cfg.g][8]+'</p></div>';
   if(driver){
    html+='<div class="bar">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="center">'+['20 волн в одном мире','40 волн · по 10 на каждый мир','Без лимита · смена мира каждые 10 волн'][cfg.mode]+'</p>';
    if(cfg.mode!==1)html+='<div class="label">Стартовый мир · '+worlds[cfg.world][1]+'</div><div class="grid">'+worlds.map((a,i)=>btn('world',a[0],cfg.world===i?'on':'',i)).join('')+'</div>'
   }else html+=(nativeApp?'<div class="label">IP первого телефона</div><input id="wifi-ip" type="text" maxlength="15" style="letter-spacing:.04em" placeholder="192.168.1.12" autocomplete="off">':'')+'<div class="label">Код с первого телефона</div><input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">';
   html+='<div class="bottom">'+btn('start',ico.play+(type==='solo'?'В БОЙ':type==='host'?'СОЗДАТЬ КОМНАТУ':'ВОЙТИ'),'gold cta')+'</div>';
- }
  show('setup',html,'loadout',stay);
  const cv=$('#heroPic'),d=cv.getContext('2d');d.imageSmoothingEnabled=false;
- const p=hero(config(),0);p.x=56;p.y=66;p.ws[0].a=.03;if(intro)p.ws.push(weapon(1));
- const zoom=intro?.8:p.mount===0?1.08:.87;
+ const p=hero(config(),0);p.x=56;p.y=66;p.ws[0].a=.03;
+ const zoom=p.mount===0?(p.h===3?1:1.08):.82;
  d.translate(56,55);d.scale(zoom,zoom);d.translate(-56,-55);
  let last=-200;
  function preview(ms){
@@ -176,7 +260,7 @@ function syncUI(force=false){
 function hudUpdate(){
  let p=game.ps[me],h=heroes[p.h],id=p.h+'-'+p.ws.map(w=>w.g+':'+w.r).join(',')+'-'+p.slots+'-'+game.wave;
  if(bind!==id){
-  bind=id;$('#avatar').classList.toggle('wide',p.h===3);$('#avatar').innerHTML=img(faceSprites[p.h]);$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<div style="border-color:'+tiers[p.ws[i].r]+'">'+img(weaponSprites[p.ws[i].g])+'</div>':'<div></div>').join('');
+  bind=id;$('#avatar').innerHTML=img(faceSprites[p.h]);$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<div style="border-color:'+tiers[p.ws[i].r]+'">'+img(weaponSprites[p.ws[i].g])+'</div>':'<div></div>').join('');
   $('#round').textContent='ВОЛНА '+game.wave+'/'+([20,40,'∞'][game.mode]);$('#skill').innerHTML=moons[p.h]+'<span></span>';$('#skill').setAttribute('aria-label',h[2])
  }
  $('#hp').style.width=100*p.hp/maxhp(p)+'%';$('#hpNum').textContent=Math.ceil(p.hp)+'/'+maxhp(p);
