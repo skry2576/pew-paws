@@ -2,6 +2,10 @@
 
 Для Windows нужны PowerShell 7, JDK 17 или новее, Node.js 22+, Android SDK Platform 35 и Android Build Tools 35.0.1. Задайте JAVA_HOME и ANDROID_HOME или передайте -Jdk, -Tools и -Platform в build.ps1. Параметр -Platform указывает на android.jar. Зависимостей npm и подключения к сервису сборки нет.
 
+## Веб-версия
+
+Внесите изменения в общие исходники игры в `game`. Обновите описание версии в `game/web.html` и выполните `node game/build.cjs --web`. Проверьте `docs/index.html` в браузере, затем опубликуйте исходники и оба файла `docs/index.html` и `docs/version.json` вместе в ветке `main`. GitHub Pages раздаёт каталог `/docs`. Сборка не требует ключей Android или токенов GitHub. Автономную копию HTML можно открыть с диска без интернета.
+
 ## Проверки
 
 ```powershell

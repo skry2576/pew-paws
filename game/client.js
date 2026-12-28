@@ -97,10 +97,11 @@ function doClick(act,n){
   case 'abandon':if(!net)forget();return home();
   case 'heroes':case 'solo':case 'host':case 'join':return setup(act);
   case 'coop':return coop();
+  case 'notes':if($('#desktop'))webNotes();return;
   case 'settings':return settings();
   case 'backPause':return pauseScreen();
   case 'full':{
-   let r=document.fullscreenElement?document.exitFullscreen():shell.requestFullscreen?.();
+   let r=document.fullscreenElement?document.exitFullscreen():($('#desktop')?document.documentElement:shell).requestFullscreen?.();
    if(!r)toast('Для полного экрана добавь игру на экран «Домой»');else r.catch(()=>toast('Полноэкранный режим недоступен'));return
   }
   case 'fx':cfg.full=!cfg.full;persist();return settings();

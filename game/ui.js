@@ -44,7 +44,7 @@ function toast(txt){clearTimeout(toastTid);$('#toast').hidden=false;$('#toast').
 function home(){
  closeNet();game=null;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
  let v=saved();
- show('home','<img class="art" alt="" src="@ROOF@"><img class="titleimg" alt="Pew Paws" src="@LOGO@"><div class="homeTools"><button class="square" data-go="full" aria-label="Во весь экран">'+ico.grow+'</button><button class="square" data-go="settings" aria-label="Настройки">'+ico.set+'</button></div><div class="actions">'+(v?btn('continue','Продолжить · '+heroes[v.p.h][0]+' · Волна '+(v.wave+1),'save'):'')+btn('solo',ico.play+(v?'НОВАЯ ИГРА':'ИГРАТЬ'),'gold')+btn('coop',ico.team+'КООПЕРАТИВ')+btn('heroes',ico.paw+'ГЕРОИ')+'</div>','home')
+ show('home','<img class="art" alt="" src="@ROOF@"><img class="titleimg" alt="Pew Paws" src="@LOGO@"><div class="homeTools"><button class="square" data-go="full" aria-label="Во весь экран">'+ico.grow+'</button><button class="square" data-go="settings" aria-label="Настройки">'+ico.set+'</button></div><div class="actions">'+(v?btn('continue','Продолжить · '+heroes[v.p.h][0]+' · Волна '+(v.wave+1),'save'):'')+btn('solo',ico.play+(v?'НОВАЯ ИГРА':'ИГРАТЬ'),'gold')+($('#desktop')?btn('notes',styleSvg('M4 2h16v20H4zM7 6v2h10V6zM7 11v2h10v-2zM7 16v2h6v-2z',gold)+'ВЕРСИЯ'):btn('coop',ico.team+'КООПЕРАТИВ'))+btn('heroes',ico.paw+'ГЕРОИ')+'</div>','home')
 }
 function setup(type,stay=false){
  setupType=type;let H=heroes[cfg.h],intro=type==='heroes',driver=type!=='join';
@@ -135,7 +135,7 @@ function hudUpdate(){
  let boss=game.en.find(e=>e.boss);$('#boss').hidden=!boss;
  if(boss){$('#boss i').style.width=(boss.hp*100/boss.max)+'%';$('#boss b').textContent=game.elite?worlds[game.world][2]:'ЭЛИТА'}
  $('#skill span').textContent=p.cd>0?Math.ceil(p.cd):'';$('#skill svg').style.opacity=p.cd>0?.28:1;
- $('#hint').textContent=p.hp<=0?'Напарник может закончить волну':game.time<1.9?worlds[game.world][0]+' · Волна '+game.wave:game.wave===1&&game.time<5&&p.motion<.1?'Веди пальцем по арене\nСтрельба автоматическая':''
+ $('#hint').textContent=p.hp<=0?'Напарник может закончить волну':game.time<1.9?worlds[game.world][0]+' · Волна '+game.wave:game.wave===1&&game.time<5&&p.motion<.1?($('#desktop')&&matchMedia('(pointer:fine)').matches?'Двигайся на WASD или стрелками':'Веди пальцем по арене')+'\nСтрельба автоматическая':''
 }
 function coop(){
  if(nativeApp)return show('coop','<div class="modal"><h1>Кооператив</h1><p>Два телефона с одинаковой версией игры в одной доверенной сети Wi-Fi. Компьютер не нужен. Комната действует, пока открыта игра.</p>'+btn('host','Создать комнату','gold')+btn('join','Войти по коду')+btn('home','Назад')+'</div>','overlay');
