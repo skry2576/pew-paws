@@ -27,7 +27,7 @@ function openPath(tab=0,focus=-1){
   if(!['lost','won'].includes(game.phase)||net)return;
   syncSparks();home()
  }
- selectedPoint=-1;
+ selectedPoint=-1;atlasCompact=false;atlasCamera=null;
  pathOrigin={screen:screenName,type:setupType,y:el.scrollTop};
  pathTab=clamp(tab,0,3);skinPeek=pathTab===3&&focus>=0?focus:cfg.looks[cfg.h];
  if(pathTab===1&&focus>=10){pathSchool=schoolOf(cfg.h,focus);focusArm=designDepth(focus)<=weaponHorizon(cfg.h,focus)?focus:familyOf(focus)+10*(account.path[cfg.h][familyOf(focus)]+1)}
@@ -124,6 +124,11 @@ function basePage(echo=false){
  return intro+pathMap(echo?heartIcon:sparkIcon,nodes,v.id,echo?'#ffa4c9':'#ffe17d',echo?'Дерево перерождений':'Общее дерево')+
   treeHint+pointDetail(v,text,action)+(echo?'':'<p class="mapTip">Усиления действуют для всех героев со следующего забега.</p>'+rules)
 }
+function finalTalent(h,k,rank){
+ if(h!==3||rank!==talentMax)return '';
+ const [name,desc]=engineerFinal[k];
+ return '<p class="finalTalent"><strong>IV · '+name+'</strong> '+desc+'</p>'
+}
 let lesson=-1;
 function talentMap(p){
  const h=p.h,tree=skillTrees[h],nodes=[];
@@ -136,8 +141,9 @@ function talentMap(p){
     color:tiers[j-1],kind:'basic',icon:talentPins[h][k],owned:j<=rank,ready:j===rank+1,parents:[j>1?id-1:-1]})
   }
  }
- const v=nodes.find(a=>a.id===lesson)||nodes.find(a=>a.ready)||nodes[0];
- const [,desc,effect]=tree[v.k],text='<p>'+tint(desc)+'</p><p>'+tint(effect(v.j))+'</p>';
+ const planned=currentPlan(h)?.skill;
+ const v=nodes.find(a=>a.id===lesson)||nodes.find(a=>a.ready&&a.k===planned)||nodes.find(a=>a.ready)||nodes[0];
+ const [,desc,effect]=tree[v.k],text='<p>'+tint(desc)+'</p><p>'+tint(effect(v.j))+'</p>'+finalTalent(h,v.k,v.j);
  const action=v.owned?'':v.ready?btn('talent','Взять · 1 очко','gold',v.k):btn('lesson','К узлу','',v.id-1);
  return pathMap(Wardrobe.portrait(h,p.skin),nodes,v.id,heroes[h][4],'Таланты на этот забег','lesson')+pointDetail(v,text,action)
 }
@@ -152,6 +158,10 @@ function schoolTabs(value,act,all=false){
   schools.map(([title,a,id],s)=>'<button data-go="'+act+'" data-n="'+s+'" style="--school:'+a+'" class="'+(value===s?'active':'')+'" aria-pressed="'+(value===s)+'">'+img(sigils[id])+'<span>'+title+'</span></button>').join('')+'</div>'
 }
 function coachItems(h,i){
+ if(h===3){
+  const plan=loadoutPlans[h].find(a=>a.style===i);
+  return [...bonds[plan.pair].ids,plan.extra].map(n=>'<span>'+img(gearIcon(h,n))+gearList(h)[n][1]+'</span>').join('')
+ }
  const s=planBranch(i),j=i%3;
  const ids=[wearKeys['tale'+h+'_'+(s*4+[0,2,1][j])],wearKeys['channel'+s+[3,2,1][j]],wearKeys['cast'+h+((s+j)%4)]];
  return ids.map(n=>'<span>'+img(gearIcon(h,n))+items[n][1]+'</span>').join('')
@@ -252,7 +262,7 @@ function showPath(stay=false){
  const body=pathTab===0?basePage():pathTab===1?gunTree():pathTab===2?basePage(true):skinPage();
  show('paths',top('Развитие','treeBack')+pathWallet()+(progressNotice?'<p>'+progressNotice+'</p>':'')+
  '<div class="bar pathBar">'+tabs+'</div>'+select+body+'<div class="bottom">'+btn('treeBack','Готово','cta')+'</div>','pathView',stay);
- if(pathTab===3)drawSuit()
+ if(pathTab===3)drawSuit();else openAtlas()
 }
 function weaponChoices(h,g){
  const ids=armPage<0?Array.from({length:10},(_,i)=>i):Array.from({length:8},(_,i)=>byLine(h,2*armPage+Math.floor(i/4),1+i%4));
@@ -270,11 +280,11 @@ function pathTap(act,n){
   case 'paths':return openPath(n);
   case 'treeBack':return closePath();
   case 'treeHero':selectHero(n);chooseBranch(0);skinPeek=cfg.looks[cfg.h];persist();return showPath(true);
-  case 'treeTab':selectedPoint=-1;pathTab=n;return showPath();
+  case 'treeTab':selectedPoint=-1;atlasCompact=false;pathTab=n;return showPath();
   case 'branch':chooseBranch(n);return showPath(true);
   case 'treePoint':
-   selectedPoint=n;showPath(true);
-   $('.treePanel')?.scrollIntoView({block:'nearest',inline:'nearest'});return;
+   selectedPoint=n;atlasCompact=false;showPath(true);
+   return;
   case 'learnStudy':return invest('study',n);
   case 'sparkBuy':return invest('core',n);
   case 'echoBuy':return invest('echo',n);
@@ -306,7 +316,7 @@ function pathTap(act,n){
     if(styleReady(account,cfg.h,challengeStyle[cfg.h]))selectedPoint=100+challengeStyle[cfg.h]
    }return showPath();
   case 'trackSchool':
-   if(!game){fieldBack=null;selectHero(fieldHero);persist();setup('solo');openPath(1)}
+   if(!game){fieldBack=null;selectHero(fieldHero);persist();setup('solo');if(fieldHero===3)armPage=planSchool;openPath(1)}
    return;
   case 'rackPage':armPage=n;return setup(setupType,true);
   case 'lockArm':return openPath(1,n);

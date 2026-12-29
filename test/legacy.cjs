@@ -24,7 +24,7 @@ for(let n=start;n<=end;n++){
    const cfg={mode:0,world:0,h,g,difficulty:2,mount:h===2?index%2:0,rules:n?Rule.rebirth:0,legacy};
    const a=new Game(cfg,[cfg]),p=a.ps[0];
    if(n)assert.equal(p.it[items[legacy][0]],1);
-   for(let t=1;t<=1322&&a.phase==='play';t++){
+   for(let t=1;t<=1560&&a.phase==='play';t++){
     const angle=t*.018+repeat*1.45+index*.21;
     a.step(1/60,[{x:Math.cos(angle),y:Math.sin(angle)}])
    }

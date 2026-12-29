@@ -84,12 +84,13 @@ for(let r=0;r<=4;r++){
  {
   const [g,p]=start(3);p.talents=range;
   p.ws=[weapon(3,3),weapon(7,1),weapon(1,0)];
-  g.skill(p);assert.equal(g.pets.length,1+r);
+  g.skill(p);const total=1+r+(r===4?2:0);assert.equal(g.pets.length,total);
   for(let [i,o] of g.pets.entries()){
    assert.equal(o.k,0);eq(o.life,18+3*r);
-   assert.equal(o.g,p.ws[i%3].g);assert.equal(o.r,p.ws[i%3].r);
+   const j=i>=1+r?i-1-r:i%3;assert.equal(o.heavy,i>=1+r);
+   assert.equal(o.g,p.ws[j].g);assert.equal(o.r,p.ws[j].r);
   }
-  g.updatePets(18+3*r-.2);assert.equal(g.pets.length,r+1);
+  g.updatePets(18+3*r-.2);assert.equal(g.pets.length,total);
   g.updatePets(.201);assert.equal(g.pets.length,0)
  }
  {
@@ -112,7 +113,7 @@ for(let r=0;r<=4;r++){
   a.talents=[4,4,4];a.it.sentry=2
  }
  for(let n=0;n<2;n++)for(const a of [p,q]){a.cd=0;g.skill(a)}
- assert.equal(g.pets.length,28);
+ assert.equal(g.pets.length,18);assert.equal(g.pets.filter(o=>o.heavy).length,4);
  for(const [i,a] of g.pets.entries()){
   for(const b of g.pets.slice(0,i))assert(Math.hypot(a.x-b.x,a.y-b.y)>=32);
   for(const b of [p,q])assert(Math.hypot(a.x-b.x,a.y-b.y)>=42)

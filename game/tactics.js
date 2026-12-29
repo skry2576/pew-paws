@@ -1,9 +1,22 @@
 // The tactical guide reads the same gear, enemies and difficulty profiles
 // as the arena. Tracking a plan is local to this player, also in co-op.
-let fieldBack=null,fieldHero=0,fieldWorld=0,fieldTab=0;
-cfg.plans=heroes.map((_,h)=>[0,1].includes(cfg.plans?.[h])?cfg.plans[h]:-1);
+let planSchool=0,fieldBack=null,fieldHero=0,fieldWorld=0,fieldTab=0;
+cfg.plans=heroes.map((_,h)=>smallInt(cfg.plans?.[h],loadoutPlans[h].length-1)?cfg.plans[h]:-1);
 cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.max(0,cfg.records[i]):0);
 function currentPlan(h){return loadoutPlans[h]?.[cfg.plans[h]]}
+function planStart(h,a){
+ if(a.target===undefined)return a.g;
+ return a.g+10*Math.min(account.path[h][a.g],designDepth(a.target))
+}
+function planWeapon(p,g){
+ const a=currentPlan(p.h);
+ if(!a||![a.g,a.partner].includes(familyOf(g)))return '';
+ return '<small class="pairBonus">'+(a.partner===familyOf(g)?'Поддержка':'Основа')+' · '+a.name+'</small>'
+}
+function focusPlans(){
+ const i=currentPlan(fieldHero)?.style??(game?.ps[me]?.style??account.using[fieldHero]);
+ planSchool=i>=0?planBranch(i):0
+}
 const enemyRoles=[
  ['Толпа','Обходит с флангов. Оставь себе просвет. Пробивай ряды насквозь или бей по площади.'],
  ['Бегун','С шестой волны ищи стрелки над головой. Этот бегун живучее обычного. Перед рывком он выбирает направление. Шагни поперёк жёлтой дорожки.'],
@@ -18,7 +31,7 @@ const bossWays=[
 ];
 function fieldOpen(tab=0){
  fieldBack={page:screenName,y:el.scrollTop,stats:$('.buildStats')?.open};
- fieldHero=game?.ps[me].h??cfg.h;
+ fieldHero=game?.ps[me].h??cfg.h;focusPlans();
  fieldWorld=game?.world??(cfg.mode===1?0:cfg.world);
  fieldPage(tab)
 }
@@ -37,7 +50,11 @@ function trackPlan(i){
  }
  cfg.plans[h]=i;
  if(!game){
-  selectHero(h);currentArm(h,plan.g);armPage=-1;
+  const g=planStart(h,plan);
+  selectHero(h);currentArm(h,g);armPage=g<10?-1:schoolOf(h,g);
+  if(plan.style!==undefined&&ownsStyle(account,h,plan.style)){
+   account.using[h]=plan.style;writeProfile()
+  }
   if(h===2)cfg.styles[h]=i
  }
  persist();
@@ -66,20 +83,30 @@ function pairPanel(h,b,p){
 function planPage(p){
  const picks=p?'':'<div class="picks">'+heroes.map(([name],i)=>'<button class="'+(fieldHero===i?'on':'')+'" data-go="planHero" data-n="'+i+'" aria-label="'+name+'" aria-pressed="'+(fieldHero===i)+'">'+img(Wardrobe.portrait(i,cfg.looks[i]))+'</button>').join('')+'</div>';
  const h=fieldHero,hero=heroes[h];
- const guide=loadoutPlans[h].map((a,i)=>{
-  const pair=bonds[a.pair],gun=arsenal(h)[a.g],track=cfg.plans[h]===i;
+ const dock=h===3,rack=arsenal(h);
+ const guide=loadoutPlans[h].map((a,i)=>({a,i})).filter(({a})=>!dock||planBranch(a.style)===planSchool)
+ .sort((u,v)=>(u.a.style||0)-(v.a.style||0)).map(({a,i})=>{
+  const start=p?a.g:planStart(h,a);
+  const pair=bonds[a.pair],gun=rack[start],track=cfg.plans[h]===i;
+  const locked=dock&&!ownsStyle(account,h,a.style);
+  const detail=dock?'<div class="dockPlan"><b style="color:'+schools[planSchool][1]+'">'+styleNames[h][a.style]+
+   ((p?p.style:account.using[h])===a.style?' ✓':locked?' · в развитии':'')+'</b><p>'+styleTriggers[h][a.style%3]+'</p>'+
+   (start!==a.target?'<p>Цель ветки · '+rack[a.target].name+'</p>':'')+
+   '<div>'+img(armArt(h,a.partner))+'<span>'+rack[a.partner].name+'</span><b style="color:'+mutations[a.mutation][3]+'">'+mutations[a.mutation][1]+'</b></div>'+
+   '<p>IV · '+engineerFinal[a.skill][0]+'</p></div>':'';
   const parts=pair.ids.map(k=>pairArt(h,k,p)).join('<b>+</b>');
-  return '<article class="panel route" style="--accent:'+hero[4]+'">'+
-   '<div class="routeTitle">'+img(armArt(h,a.g))+'<div><h2>'+a.name+'</h2><strong>'+gun.name+' · талант «'+skillTrees[h][a.skill][0]+'»</strong></div></div>'+
-   '<div class="parts">'+parts+'</div>'+
+  return '<article class="panel route'+(track?' routeOn':'')+'" style="--accent:'+(dock?schools[planSchool][1]:hero[4])+'">'+
+   '<div class="routeTitle">'+img(armArt(h,start))+'<div><h2>'+a.name+'</h2><strong>'+gun.name+' · талант «'+skillTrees[h][a.skill][0]+'»</strong></div></div>'+
+   detail+'<div class="parts">'+parts+'</div>'+
    '<p><b>'+tone(pair.color,pair.name)+'</b> · '+tint(pair.desc)+'</p>'+
    '<p>'+tint(a.tip)+'</p><div class="lastPart"><span>Дальше</span>'+pairArt(h,a.extra,p)+'</div>'+
-   btn('trackPlan',p?(track?'✓ Снять отметку':'Отмечать в магазине'):(track&&cfg.h===h&&cfg.g===a.g?'✓ Выбрано':'Выбрать оружие и сборку'),track?'on':'',i)+'</article>'
+   btn('trackPlan',p?(track?'✓ Снять отметку':'Отмечать в магазине'):(track&&cfg.h===h&&cfg.g===start&&(!dock||locked||account.using[h]===a.style)?'✓ Выбрано':'Выбрать оружие и сборку'),track?'on':'',i)+'</article>'
  }).join('');
  const track=p?'<div class="panel route"><b>'+(p.style>=0?'Стиль · '+styleNames[h][p.style]:'Без постоянного стиля')+'</b>'+
   (p.style>=0?'<p>'+styleTriggers[h][p.style%3]+'</p><div class="styleItems">'+coachItems(h,p.style)+'</div>':'<p>Выбери стиль в разделе «Развитие» перед следующим забегом.</p>')+'</div>':btn('trackSchool','15 стилей для героя · Развитие ›','fieldLink');
- return picks+track+'<div class="row fieldTitle"><h2 style="color:'+hero[4]+'">'+hero[0]+'</h2><span>'+hero[1]+'</span></div>'+
-  '<p>'+(p?'Отметь сборку, чтобы видеть подсказки при покупке и прокачке.':'Выбери сборку. В бою прокачай указанный талант, а в магазине ищи отмеченные вещи.')+'</p>'+guide
+ return picks+track+'<div class="row fieldTitle"><h2 style="color:'+hero[4]+'">'+hero[0]+'</h2><span>'+(dock?'15 сборок':hero[1])+'</span></div>'+
+  (dock?schoolTabs(planSchool,'planSchool')+'<p>'+(p?'Отметка подскажет, какое оружие, предметы и мутацию взять. Стиль можно сменить перед забегом.':'Выбор экипирует доступное устройство и открытый стиль. Закрытый стиль можно освоить в развитии, пока сохранится текущий.')+'</p>'+guide:
+  '<p>'+(p?'Отметь сборку, чтобы видеть подсказки при покупке и прокачке.':'Выбери сборку. В бою прокачай указанный талант, а в магазине ищи отмеченные вещи.')+'</p>'+guide)
 }
 function enemyPage(){
  const tabs='<div class="grid grounds">'+worlds.map((w,i)=>btn('fieldWorld',w[0],i===fieldWorld?'on':'',i)).join('')+'</div>';
@@ -102,7 +129,7 @@ function enemyPage(){
 function riskPage(p){
  const value=game?.difficulty??cfg.difficulty,pc=n=>Math.round(n*100)+'%';
  const details=[
-  'Дольше видно прицел. В конце волны достанется вся валюта и опыт.',
+  'Дольше видно прицел. Враги медленнее, а их удары слабее.',
   'Стартовый баланс. Есть время среагировать на прицел и сменить позицию.',
   'Громилы крепче, а вожаки появляются чаще.',
   'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
@@ -112,7 +139,7 @@ function riskPage(p){
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
    '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+sparkRate(i)+' · '+waveSparks(20,i)+' за 20 волн</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' '+waves(cfg.records[i])+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
-  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. На 11-м уровне новые враги получают в 2,2 раза больше здоровья, чем на первом при той же волне. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>После 20-й волны враги с каждой волной быстрее атакуют и больнее бьют. При смене мира сила врагов сохраняется. Время от прицела до взрыва зависит только от сложности.</p><p>С 25-й волны первые 3 с голубой щит защищает половину здоровья босса. Если время вышло, босс продолжит стрелять, а твои атаки будут бить всё сильнее.</p><p>В конце волны ты получишь все предметы, но лишь половину несобранных монет и опыта, кроме «Прогулки». Временные усиления надо подобрать в бою.</p></div>'
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. На 11-м уровне новые враги получают в 2,2 раза больше здоровья, чем на первом при той же волне. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>После 20-й волны враги с каждой волной быстрее атакуют и больнее бьют. При смене мира сила врагов сохраняется. Время от прицела до взрыва зависит только от сложности.</p><p>С 25-й волны первые 3 с голубой щит защищает половину здоровья босса. Если время вышло, босс продолжит стрелять, а твои атаки будут бить всё сильнее.</p><p>После боя у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За монеты и опыт ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
 }
 function fieldPage(tab){
  fieldTab=tab;

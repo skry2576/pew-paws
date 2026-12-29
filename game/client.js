@@ -87,9 +87,11 @@ function doClick(act,n){
   case 'classHelp':return classHelp();
   case 'previewRank':return classHelp(n,true);
   case 'closeClass':return setup(setupType);
-  case 'growthTab':lesson=-1;personalTab=n===1;return levelScreen(game.ps[me]);
+  case 'atlasExpand':case 'atlasShrink':
+   atlasCompact=act==='atlasShrink';return game?levelScreen(game.ps[me]):showPath();
+  case 'growthTab':atlasCompact=false;atlasCamera=null;lesson=-1;personalTab=n===1;return levelScreen(game.ps[me]);
   case 'lesson':
-   lesson=n;levelScreen(game.ps[me]);$('.treePanel')?.scrollIntoView({block:'nearest'});return;
+   lesson=n;atlasCompact=false;return levelScreen(game.ps[me]);
   case 'talent':lesson=n*10+Math.min(talentMax,talent(game.ps[me],n)+2);break;
   case 'seeItem':return showDetail('gear',n);
   case 'hideItem':return hideDetail();
@@ -112,7 +114,8 @@ function doClick(act,n){
   case 'fieldOpen':return fieldOpen(n);
   case 'fieldDone':return closeField();
   case 'fieldTab':return fieldPage(n);
-  case 'planHero':fieldHero=n;return fieldPage(0);
+  case 'planHero':fieldHero=n;focusPlans();return fieldPage(0);
+  case 'planSchool':planSchool=n;return fieldPage(0);
   case 'fieldWorld':fieldWorld=n;return fieldPage(2);
   case 'trackPlan':return trackPlan(n);
   case 'setRisk':

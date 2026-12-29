@@ -59,6 +59,9 @@ function validState(g){
    !array(g.hazardsAt,36)||!g.hazardsAt.every(b=>position(b)&&Number.isFinite(b.r)&&Number.isFinite(b.t))||
    g.lab&&(!position(g.lab)||typeof g.lab.open!=='boolean')||
    g.learner!=null&&!index(g.learner,2)||g.symbol!==-1&&!index(g.symbol,symbols.length))return false;
+ const c=g.collection;
+ if(c!=null&&(!['play','pause'].includes(g.phase)||!Number.isFinite(c.elapsed)||c.elapsed<0||c.elapsed>collectSeconds+reelSeconds+.1||
+   typeof c.flying!=='boolean'||c.flying&&typeof c.hadLoot!=='boolean'))return false;
  const found=f=>{
   if(f==null)return true;
   if(!index(f.k,9)||!index(f.r,4))return false;
@@ -76,8 +79,10 @@ function validState(g){
     !array(p.seals,4)||p.seals.length!==4||!p.seals.every(n=>Number.isSafeInteger(n)&&n>=0)||
     !array(p.talents,3)||p.talents.length!==3||!p.talents.every(n=>index(n,talentMax+1))||
     !distinct(p.mutations,mutations.length)||!p.mutations.every(mutation)||
-    !distinct(p.labMenu,3)||!p.labMenu.every(mutation)||!array(p.followers,3)||!p.followers.every(validGift)||
-    g.lab?.open&&(!p.labMenu.length&&!p.mutations.length||p.labUsed&&!p.mutations.length)||
+    !distinct(p.labMenu,labSlots(g))||!p.labMenu.every(i=>mutation(i)&&!p.mutations.includes(i))||!array(p.followers,3)||!p.followers.every(validGift)||
+    !isVector(p.scrap,4,9)||!smallInt(p.mutagen,1e12)||!smallInt(p.mutagenWave,1e12)||
+    p.returned!=null&&(!Number.isFinite(p.returned.coins)||p.returned.coins<0||!Number.isFinite(p.returned.xp)||p.returned.xp<0||
+     p.returned.built!==undefined&&(!array(p.returned.built,540)||!p.returned.built.every(r=>index(r,4))))||
     hasRule(g,'enigma')&&!index(p.surprise,4)||
     p.wearNow!==undefined&&!index(p.wearNow,actionCount+heroes.length*3)||
     !distinct(p.worn,actionCount)||!p.worn.every(i=>index(i,actionCount))||!found(p.found)||
@@ -100,16 +105,17 @@ function validState(g){
    (e.dash===undefined||e.dash&&Number.isFinite(e.dash.a)&&Number.isFinite(e.dash.t)&&Number.isFinite(e.dash.length)&&e.dash.length>=0&&e.dash.length<=230)&&
    (e.biome===undefined||index(e.biome,4))&&(e.copy===undefined||index(e.copy,5)&&index(e.skin,6)&&index(e.gun,armCount)))&&
   array(g.pets,96)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,6)&&(o.k!==5||index(o.i,g.ps[o.owner].followers.length))&&(o.g===undefined||index(o.g,armCount))&&
-   (o.k!==0||o.g===undefined||index(o.r,7)&&Number.isFinite(o.kick)))&&
+   (o.k!==0||o.g===undefined||index(o.r,7)&&Number.isFinite(o.kick)&&typeof o.heavy==='boolean'&&Number.isFinite(o.stride)))&&
   array(g.loot,1800)&&g.loot.every(l=>position(l)&&Number.isFinite(l.age)&&(l.item===undefined||validGift(l.item))&&
-   (l.boost===undefined||index(l.boost,boosts.length)))&&
+   (l.boost===undefined||index(l.boost,boosts.length))&&
+   (!c?.flying||index(l.home,2)&&Number.isFinite(l.ox)&&Number.isFinite(l.oy)&&Number.isFinite(l.bend)&&Number.isFinite(l.wait)&&l.wait>=0&&l.wait<.15))&&
   array(g.shots,450)&&g.shots.every(s=>position(s)&&(s.enemy===true||index(s.g,guns.length))&&
    (s.arm===undefined||index(s.arm,armCount)&&familyOf(s.arm)===s.g)&&
    (s.device===undefined||index(s.device,armCount)&&[0,1,3].includes(familyOf(s.device))))&&
   array(g.fx,165)&&g.fx.every(f=>position(f)&&Number.isFinite(f.t)&&Number.isFinite(f.r)&&Number.isFinite(f.b)&&
    (f.k!=='treasure'||index(f.b,items.length)&&index(f.r,4))&&
    (f.k!=='cut'||index(f.g,martial.length)&&(f.side===undefined||f.side===1||f.side===-1))&&
-   (f.k!=='ray'||Number.isFinite(f.size)))
+   (f.k!=='mutagen'||index(f.r,2))&&(f.k!=='ray'||Number.isFinite(f.size)))
 }
 function sanitize(k,v){
  if(k==='__proto__'||k==='prototype'||k==='constructor'||k==='toString'||k==='valueOf')throw Error();

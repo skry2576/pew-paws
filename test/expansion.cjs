@@ -15,7 +15,11 @@ function start(rules=0,count=1,options={}){
 }
 function empty(g){g.en=[];g.spawnCD=1e6;g.shots=[];g.loot=[]}
 function fakeStore(g){g.phase='shop';for(const p of g.ps){p.coins=1000;g.offers(p)}}
-function checkWave(g){g.time=g.dur;g.step(dt,[{},{}]);assert.equal(g.phase,'shop')}
+function checkWave(g){
+ g.time=g.dur;g.step(dt,[{},{}]);
+ for(let j=0;j<240&&g.collection;j++)g.step(dt,[{},{}]);
+ assert.equal(g.phase,'shop')
+}
 const all=ruleCount-1;
 assert.equal(ruleCount,1<<20);assert.equal(new Set(artifacts.map(x=>x[0])).size,20);
 assert.equal(artifacts.filter(([k,t,d,c],i)=>Rule[k]===(1<<i)&&t&&d.length>40&&c.length===7).length,20);
@@ -66,9 +70,9 @@ assert.equal(new Set(netActions).size,netActions.length);
 {
  const [g,p,s]=start(0,2);assert(g.lab);assert(!g.lab.open);g.action(0,'mutate',0);assert.equal(p.mutations.length,0);
  g.discover(p);assert(!g.lab.open);s.x=g.lab.x;s.y=g.lab.y;g.step(dt,[{},{}]);assert(g.lab.open);
- assert.equal(g.lab.by,1);assert.equal(new Set(p.labMenu).size,3);assert.equal(new Set(s.labMenu).size,3);
+ assert.equal(g.lab.by,1);assert.equal(new Set(p.labMenu).size,5);assert.equal(new Set(s.labMenu).size,5);
  g.action(0,'mutate',p.labMenu[0]);assert.equal(p.mutations.length,0);
- empty(g);checkWave(g);const prev=p.coins;
+ empty(g);checkWave(g);const prev=p.coins;p.mutagen=s.mutagen=4;
  g.action(0,'mutate',77);assert.equal(p.mutations.length,0);
  const i=p.labMenu[0];g.action(0,'mutate',i);assert.equal(p.coins,prev);
  g.action(0,'mutate',p.labMenu[1]);assert.deepEqual(p.mutations,[i]);
@@ -82,8 +86,8 @@ assert.equal(new Set(netActions).size,netActions.length);
  assert.equal(mutations.length,30);p.coins=3000;
  for(let i=0;i<mutations.length;i++){
   p.labUsed=false;p.labMenu=[i];const spent=mutationCost(p),prev=p.coins;
-  if(spent){p.coins=spent-1;g.action(0,'mutate',i);assert(!p.labUsed);p.coins=prev}
-  g.action(0,'mutate',i);assert(p.labUsed);assert.equal(p.coins,prev-spent)
+  p.mutagen=spent-1;g.action(0,'mutate',i);assert(!p.labUsed);p.mutagen=spent;
+  g.action(0,'mutate',i);assert(p.labUsed);assert.equal(p.coins,prev);assert.equal(p.mutagen,0)
  }
  assert.equal(p.mutations.length,30);assert.equal(maxhp(p),191);assert.equal(attr(p,'regen'),3);
  assert.equal(attr(p,'armor'),12);assert.equal(attr(p,'haste'),30);assert.equal(attr(p,'mech'),24);

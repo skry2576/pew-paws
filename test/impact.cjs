@@ -24,7 +24,7 @@ function offense(g,p){
    else act('choose',[...p.choices].sort((a,b)=>score(b)-score(a))[0]);
   }
  }
- if(g.lab?.open&&p.labMenu.length&&p.coins>=mutationCost(p))act('mutate',[7,1,3,9,5,4,0].find(k=>p.labMenu.includes(k))??p.labMenu[0]);
+ if(p.labMenu.length&&p.mutagen>=mutationCost(p))act('mutate',[7,1,3,9,5,4,0].find(k=>p.labMenu.includes(k))??p.labMenu[0]);
  for(let r=0;r<4;r++){
   for(let i=p.ws.length-1;i>=0;i--)act('merge',i);
   for(const [i,o] of p.shop.entries())if(o&&o.g!==undefined&&p.ws.some(w=>w.g===o.g&&w.r===o.r))act('buy',i);

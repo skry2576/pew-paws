@@ -4,11 +4,28 @@ function pointText(n){
  const many=n%100>=11&&n%100<=14;
  return n+' '+(many?'очков':n%10===1?'очко':n%10>=2&&n%10<=4?'очка':'очков')+' усиления'
 }
+const serum=n=>'<span class="serum">'+img(mutagenIcon)+n+'</span>';
+function gatherHud(stage){
+ const note=$('#gather');
+ const active=!!stage;
+ if(note.hidden===active){
+  note.hidden=!active;hud.classList.toggle('collecting',active);
+  $('#skill').disabled=active
+ }
+ if(!active)return;
+ const flying=stage.flying&&stage.hadLoot;
+ if(note.dataset.kind!==String(flying)){
+  note.dataset.kind=flying;
+  note.querySelector('b').textContent=flying?'Сбор остатков':'Волна пройдена';
+  note.querySelector('span').textContent=flying?'Зачисляется 30% добычи':'Подбирай сейчас · получишь 100%'
+ }
+ note.querySelector('i').style.transform='scaleX('+(flying?clamp((stage.elapsed-collectSeconds)/reelSeconds,0,1):Math.max(0,1-stage.elapsed/collectSeconds))+')'
+}
 function hudExtras(p,boss){
  const {t,lab,time}=game,points=$('#points'),dock=$('#fieldMail');
  const alert=p.spare>0&&t-p.levelAt<2.55,amt=pointText(p.spare);
  const buttonId=p.spare+'-'+p.lv+'-'+alert;
- points.hidden=!p.spare||p.hp<=0;dock.classList.toggle('bossUp',!!boss);
+ points.hidden=!!game.collection||!p.spare||p.hp<=0;dock.classList.toggle('bossUp',!!boss);
  if(points.dataset.key!==buttonId){
   points.dataset.key=buttonId;
   points.className=alert?'newPoint':'';
@@ -19,8 +36,9 @@ function hudExtras(p,boss){
  for(let i=0;i<p.boosts.length;i++)if(activeBoost(p,i))html+='<span style="--tone:'+boosts[i][2]+'">'+img(itemSprites[boosts[i][3]])+'<b>'+Math.ceil(p.boosts[i])+'</b></span>';
  const strip=$('#timers');if(strip.dataset.v!==html){strip.innerHTML=html;strip.dataset.v=html}
  let text='',color=cy,icon;
- if(lab?.open&&t-lab.at<2.6){
-  text='Лавка открыта · мутации после волны';color='#71ffc6';icon=labs[1]
+ if(game.collection)text='';
+ else if(lab?.open&&t-lab.at<2.6){
+  text='Лаборатория · +1 мутация на выбор';color='#71ffc6';icon=labs[1]
  }else if(game.symbol>=0&&time<4.65){
   text='Запомни знак · '+symbols[game.symbol];color=gold;icon=artifactIcons[17]
  }else if(p.found&&t-p.lootAt<2.1){
@@ -35,11 +53,11 @@ function hudExtras(p,boss){
   if(k===3){text=mutations[i][1];color=mutations[i][3];icon=anatomy[i]}
   if(k===4){text=coursesFor(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
   if(k===5){text='Загадка · '+surpriseName(p.h,i);color=artifacts[15][3];icon=artifactIcons[15]}
-  if(k===7){text=skillTrees[p.h][i][0]+' · '+numerals[r];color=tiers[r];icon=talentPins[p.h][i]}
+  if(k===7){text=capstone(p,i)?'IV · '+engineerFinal[i][0]:skillTrees[p.h][i][0]+' · '+numerals[r];color=tiers[r];icon=talentPins[p.h][i]}
   if(k===8){text=gearList(p.h)[i][1]+' · спасение';color=tiers[3];icon=gearIcon(p.h,i)}
   if(k===6){text='Компенсация · +'+i;color=gold;icon=coinSprite}
  }else if(lab&&!lab.open&&game.wave===1&&time>5&&time<8){
-  text='Подойди к домику со спиралью';color='#71ffc6';icon=labs[0]
+  text='Домик со спиралью · +1 вариант мутации';color='#71ffc6';icon=labs[0]
  }
  const badge=$('#findBadge');badge.hidden=!text;
  if(text&&badge.dataset.note!==text){
@@ -110,7 +128,7 @@ function equipmentPanel(id=-1,stay=false){
  function details(i){
   if(i>=actionCount){
    const j=(i-actionCount)%3,[name,,effect]=skillTrees[p.h][j],rank=talent(p,j);
-   return [name+' '+numerals[rank-1],effect(rank),talentPins[p.h][j],tiers[rank-1],heroes[p.h][1]]
+   return [name+' '+numerals[rank-1],effect(rank)+(capstone(p,j)?' · '+engineerFinal[j].join('. '):''),talentPins[p.h][j],tiers[rank-1],heroes[p.h][1]]
   }
   if(i<items.length){
    const [key,name,desc,,,r]=gearList(p.h)[i];return [name+' ×'+p.it[key],desc,gearIcon(p.h,i),tiers[r],rarities[r]]
@@ -142,22 +160,39 @@ let storePage=0,storeWave=-1,mutationPreview=-1,sealTier=-1;
 function shelfHead(p,title){
  return '<div class="row">'+btn('store','‹','square',0)+'<h1>'+title+'</h1>'+money(p.coins)+'</div>'
 }
+function storeTabs(p,selected){
+ const price=mutationCost(p),count=p.labMenu.length,ready=count&&p.mutagen>=price;
+ const tag=count?(ready?'Доступна покупка':'Мутаген · '+p.mutagen+' / '+price):'Всё собрано';
+ return '<nav class="storeTabs" aria-label="Магазины">'+
+  btn('store',img(coinSprite)+'<span>Снаряжение<small>Монеты · '+numText(p.coins)+'</small></span>',selected?'':'active',0)+
+  btn('store',img(mutagenIcon)+'<span>Мутации<small>'+tag+'</small></span>','bioShop'+(selected?' active':'')+(ready?' funded':''),1)+'</nav>'
+}
+function waveReceipt(p){
+ const q=p.returned;
+ const haul=q&&(q.coins||q.xp)?'<span>Сбор 30% <b>+'+numText(q.coins)+' мон.</b> <b>+'+numText(q.xp)+' опыта</b></span>':'';
+ const parts=p.scrap.map((n,r)=>n?'<strong style="color:'+tiers[r]+'">'+rarities[r]+' '+numText(n/10)+'</strong>':'').filter(Boolean).join(' ');
+ const built=q?.built?.length?'Собрано целых · '+q.built.length:'';
+ const progress=parts||built?'<details class="partsMeter"><summary>Доли предметов · '+[parts,built].filter(Boolean).join(' · ')+'</summary>'+
+  '<p>За оставленный предмет получаешь 0,3 его редкости. Доли копятся между волнами. При целой единице получишь вещь, заполнившую шкалу, или доступную замену той же редкости.</p></details>':'';
+ return '<div class="waveReceipt">'+haul+serum('+'+p.mutagenWave+' за волну · '+p.mutagen+' всего')+'</div>'+progress
+}
 function labPage(p,stay){
- let html=shelfHead(p,'Мутации');
- if(p.labUsed||!p.labMenu.length){
-  const j=p.mutations.at(-1);
-  html+='<div class="labStage">'+outfitView+'</div><div class="panel center"><h2 style="color:'+mutations[j][3]+'">'+mutations[j][1]+'</h2><p>'+tint(mutationInfo(p.h,j)[2])+'</p></div><p class="labLead">'+(p.mutations.length===mutations.length?'Собраны все мутации.':'Активно мутаций · '+p.mutations.length+' из '+mutations.length+'. Ищи ещё домики, чтобы добавить новые.')+'</p>'+btn('store','В МАГАЗИН','gold cta',0);
+ const price=mutationCost(p),plan=currentPlan(p.h);
+ let html='<div class="row">'+btn('store',ico.back,'square',0)+'<h1>Мутации</h1>'+serum(p.mutagen)+'</div>'+storeTabs(p,1);
+ if(!p.labMenu.length){
+  html+='<div class="labStage">'+outfitView+'</div><div class="panel center"><h2>Активно · '+p.mutations.length+' из '+mutations.length+'</h2><p>'+(p.mutations.length===mutations.length?'Все мутации собраны.':'Новая партия появится после следующей волны.')+'</p></div>'+btn('store','В МАГАЗИН','gold cta',0);
   show('shop',html,'labPage',false);dressedPreview(p);return
  }
- if(!p.labMenu.includes(mutationPreview))mutationPreview=p.labMenu[0];
- html+='<div class="labStage">'+outfitView+'<div class="labTag">Примерка · '+mutations[mutationPreview][1]+'</div></div>';
- html+='<p class="labLead">'+(p.mutations.length?'Активно · '+p.mutations.length+' из '+mutations.length+'. Выбери ещё одну. Все мутации действуют вместе.':'Выбери одну мутацию. Первая бесплатна. Следующие добавятся к ней.')+'</p>';
+ if(!p.labMenu.includes(mutationPreview))mutationPreview=p.labMenu.includes(plan?.mutation)?plan.mutation:p.labMenu[0];
+ html+='<div class="labStage">'+outfitView+'<div class="labTag">Примерка · '+mutations[mutationPreview][1]+'</div></div>'+
+  '<p class="labLead">Активно · '+p.mutations.length+' / '+mutations.length+' · Мутации складываются. Каждый враг с шансом 5% даёт 1 мутаген.'+
+  (game.lab?.open?' Лаборатория открыла пятый вариант.':'')+'</p>';
  html+='<div class="stack">'+p.labMenu.map(i=>{
   const [,name,desc,tone]=mutationInfo(p.h,i);
-  return '<button class="ruleCard'+(i===mutationPreview?' chosen':'')+'" style="--tone:'+tone+'" data-go="tryMutation" data-n="'+i+'" aria-pressed="'+(i===mutationPreview)+'">'+img(anatomy[i])+'<div><strong>'+name+'</strong><p>'+tint(desc)+'</p></div><span>'+(i===mutationPreview?'✓':'›')+'</span></button>'
+  const tip=plan?.mutation===i?'<small class="pairBonus">Сборка «'+plan.name+'»</small>':'';
+  return '<button class="ruleCard'+(i===mutationPreview?' chosen':'')+'" style="--tone:'+tone+'" data-go="tryMutation" data-n="'+i+'" aria-pressed="'+(i===mutationPreview)+'">'+img(anatomy[i])+'<div><strong>'+name+'</strong><p>'+tint(desc)+'</p>'+tip+'</div><span>'+(i===mutationPreview?'✓':'›')+'</span></button>'
  }).join('')+'</div>';
- const price=mutationCost(p);
- html+='<div class="bottom">'+btn('mutate','Активировать · '+(price?money(price):'бесплатно'),'gold cta',mutationPreview,price>p.coins)+'</div>';
+ html+='<div class="bottom">'+btn('mutate',mutations[mutationPreview][1]+' · '+serum(price),'cta buyMutation',mutationPreview,price>p.mutagen)+'</div>';
  show('shop',html,'labPage',stay);dressedPreview(p,mutationPreview)
 }
 function hasShelf(p){
@@ -203,7 +238,6 @@ function artifactShelf(p,stay){
 function storeTools(p){
  let h='<div class="storeTools">';
  if(p.spare)h+=btn('points','↑ '+pointText(p.spare)+' ›','trainBtn');
- if(game.lab?.open)h+=btn('store',img(labs[1])+'Мутации'+(p.labUsed?' ✓':!p.mutations.length?' · бесплатно':' ›'),'labBtn',1);
  if(hasShelf(p))h+=btn('store',img(artifactIcons[0])+'Артефакты'+(p.seals.some(n=>n>0)?' · '+p.seals.reduce((a,b)=>a+b,0):' ›'),'',2);
  h+='</div>';
  if(hasRule(game,'sacrifice'))h+='<p>«Добыча» · предметы только с врагов. Здесь доступны оружие и лечение.</p>';

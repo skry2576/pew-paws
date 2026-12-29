@@ -625,3 +625,96 @@ button.pair{min-height:19cqw;padding:2cqw 2.5cqw}
  #view.loadout:not(.gallery) .picks{gap:1cqw}
  #view.loadout:not(.gallery) .schoolTabs{margin:1cqw 0}
 }
+
+/* End-of-wave recovery. The wallet keeps the exact fractional balance. */
+#wallet{height:12.4cqw;width:21.5cqw;align-content:center;line-height:1.05;gap:.35cqw}
+#wallet .price,#wallet .serum{display:flex;align-items:center;gap:.65cqw;font-size:3.35cqw}
+#wallet .price img,#wallet .serum img{width:4.4cqw;height:4.4cqw;object-fit:contain}
+.serum{display:inline-flex;align-items:center;gap:.85cqw;color:#8dffdb;font-variant-numeric:tabular-nums}
+.serum img{width:5.6cqw;height:6cqw;object-fit:contain}
+#gather{position:absolute;inset:calc(var(--top) + 17cqw) auto auto 50%;transform:translateX(-50%);min-width:61cqw;white-space:nowrap;overflow:hidden;text-align:center;padding:2cqw 4cqw 3cqw;background:#151432e8;box-shadow:0 .75cqw #110924,inset 0 0 0 .4cqw #8dffdb;border:.65cqw solid #140f25;border-radius:2.8cqw;animation:gatherIn .32s ease-out}
+#gather b,#gather span{display:block}
+#gather b{font-size:4.45cqw;letter-spacing:.1cqw;color:#8dffdb}
+#gather span{font-size:3.25cqw;color:ivory;margin:.4cqw 0}
+#gather div{height:1.2cqw;position:absolute;bottom:.4cqw;left:0;right:0;background:#4c3c69}
+#gather div i{width:100%;transform-origin:left center;background:#7af5c8;box-shadow:none}
+#gather[data-kind=true] b{color:#ffdf83}
+#gather[data-kind=true] i{background:#ffd151}
+.collecting #fieldMail,.collecting #skill,.collecting #belt{display:none}
+.collecting #timer{color:#93ffdf}
+@keyframes gatherIn{from{opacity:0;transform:translate(-50%,-25%)}}
+@keyframes bringShop{0%{opacity:0;transform:translateY(17%)}65%{opacity:1}86%{transform:translateY(-.65%)}100%{opacity:1;transform:none}}
+@keyframes shopControls{0%,60%{pointer-events:none}100%{pointer-events:auto}}
+#view.shopArrival{animation:bringShop .48s cubic-bezier(.16,.75,.22,1) both,shopControls .54s linear}
+#view.shopArrival .storeTabs{animation:gatherInShelf .34s .11s ease-out backwards}
+@keyframes gatherInShelf{from{opacity:0;transform:translateY(4cqw)}}
+.storeTabs{display:grid;grid-template-columns:1fr 1.07fr;gap:1.6cqw;margin:2cqw 0}
+.storeTabs button{justify-content:flex-start;text-align:left;font-size:3.55cqw;min-height:14cqw;gap:1.65cqw;padding:1.7cqw 2cqw;background:#372b51}
+.storeTabs button>img{width:8.6cqw;height:9.2cqw;object-fit:contain}
+.storeTabs span{display:grid;gap:.3cqw}
+.storeTabs small{font-size:2.86cqw;color:#ded4ec}
+.storeTabs button.active{background:#614982;box-shadow:inset 0 0 0 .56cqw #ffda6e,inset 0 -1.3cqw #42325b,0 .7cqw #110a20}
+.storeTabs .bioShop{background:linear-gradient(#1f615c,#1e3f54);color:#a9ffdc;box-shadow:inset 0 0 0 .44cqw #4bbaa0,inset 0 -1.15cqw #15273f,0 .7cqw #110a20}
+.storeTabs .bioShop.active,.storeTabs .bioShop.funded,.buyMutation{background:linear-gradient(#25786a 50%,#205663 50%);box-shadow:inset 0 0 0 .56cqw #84ffce,inset 0 -1.3cqw #163747,0 .75cqw #110a20}
+.storeTabs .bioShop.funded:not(.active)::after{content:"";position:absolute;right:-.5cqw;top:-.6cqw;width:2.9cqw;height:2.9cqw;background:#affe79;border:.6cqw solid var(--ink);border-radius:50%;box-shadow:0 0 2.5cqw #79ffbf}
+.storeTabs .bioShop small{color:#b6ffec;line-height:1.1}
+.waveReceipt{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.2cqw 2cqw;font-size:2.93cqw;margin:0 0 1cqw;color:#d8c5ff}
+.waveReceipt img{width:4cqw;height:4.4cqw}
+.waveReceipt b:nth-child(1){color:var(--yellow)}
+.waveReceipt b:nth-child(2){color:#7df6ff}
+#view.labPage{background:radial-gradient(ellipse at 50% 0,#265c68,#211b38 64%)}
+.labPage .bottom{position:sticky;bottom:calc(-1 * var(--bottom));z-index:2;background:linear-gradient(transparent,#201738 40%);padding:2cqw 0 var(--bottom)}
+.labPage .buyMutation{font-size:4.1cqw}
+.labPage .buyMutation:disabled{opacity:1;filter:saturate(.4);color:#c2bdcd}
+.labPage .buyMutation:disabled .serum{color:#ffbcad}
+#view .finalTalent{border-left:.72cqw solid #ff8866;color:#ffedc0;padding-left:1.7cqw;margin-top:1cqw}
+.finalTalent strong{color:#ff9982;display:block}
+.dockPlan{background:#1d1532;border-radius:2cqw;margin:2cqw 0;padding:2cqw;text-align:left}
+.dockPlan div{display:flex;gap:1.4cqw;align-items:center;font-size:3.1cqw}
+.dockPlan div img{width:7cqw;height:7cqw;object-fit:contain}
+.dockPlan div b{margin-left:auto}
+.dockPlan p:last-child{color:#ffab8d}
+.route.routeOn{outline:.5cqw solid var(--accent)}
+@media(prefers-reduced-motion:reduce){#gather,#view.shopArrival,#view.shopArrival .storeTabs{animation:none}}
+
+/* A separate viewport for the moving tree keeps the purchase action stationary. */
+#view.atlasView{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0;overflow:hidden;padding:var(--top) 0 var(--bottom);background:linear-gradient(155deg,#3c2c61,#241933 65%)}
+.atlasView header{padding:0 2.2cqw 1.6cqw;z-index:1;box-shadow:0 1cqw 3.5cqw #100a254d}
+.atlasHead{display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+.atlasHead .pathWallet{margin:0;font-size:3.15cqw}
+.atlasHead .atlasBrief{font-size:3.15cqw;min-height:9.8cqw;padding:1.4cqw 2.35cqw}
+.atlasView .pathBar,.atlasView .growthTabs{position:static;display:flex;gap:1cqw;padding:1.2cqw 0 .25cqw;margin:0;background:transparent}
+.atlasView .bar button{min-height:9.7cqw;margin:0}
+.atlasClasses{display:flex;gap:1cqw;align-items:center;margin:1.2cqw 0 0}
+.atlasClasses .schoolTabs{flex:1;margin:0}
+.atlasClasses button{font-size:2.72cqw;padding:.4cqw;min-height:10.5cqw}
+.atlasClasses>button{gap:.3cqw}
+.atlasClasses>button img{width:8.5cqw;height:8.5cqw}
+.atlasView .ascend{font-size:3.1cqw;display:flex;gap:1.5cqw;width:100%;min-height:8cqw;padding:1cqw 0;margin:1.3cqw 0 0}
+#atlasWindow{overflow:hidden;overflow:clip;min-width:0;min-height:0;position:relative;cursor:grab;isolation:isolate;background:radial-gradient(ellipse at 50% 20%,#543c7566,transparent 80%),radial-gradient(#c9b5ff30 .25cqw,transparent .32cqw) 0 0/5.7cqw 5.7cqw,#17102c}
+#atlasWindow,#atlasWindow *{touch-action:none;overscroll-behavior:none}
+#atlasWindow:active{cursor:grabbing}
+#atlasWindow .pathMap{position:absolute;top:0;left:0;width:97%;margin:0;transform-origin:0 0;will-change:transform;background:none;box-shadow:none;border:none}
+#atlasWindow svg{overflow:visible}
+#atlasWindow .orbit{stroke:#baa3f027}
+#atlasWindow .treePin{width:13cqw;height:13cqw}
+#atlasWindow .treePin *{pointer-events:none}
+#atlasWindow .treePin[aria-pressed=true]:before{box-shadow:0 0 4cqw #fbbd67a8}
+#atlasWindow .route.lit{filter:drop-shadow(0 0 3px #67fadf77)}
+.atlasView .treePanel{margin:0 2.25cqw;max-height:29cqh;overflow:auto;overscroll-behavior:contain;padding:2.4cqw 2.7cqw}
+.atlasView .treePanel button{min-height:10.3cqw}
+.atlasTools{display:flex;align-items:center;gap:1cqw;padding:1.35cqw 2.2cqw 1.9cqw;z-index:1;border-top:.43cqw solid #5b4976}
+.atlasTools small{flex:1;line-height:1.18;font-size:2.9cqw;color:#d8c6ed}
+.atlasTools button{min-height:9cqw;padding:.8cqw 1.8cqw;min-width:10cqw;font-size:5cqw}
+.atlasTools button:nth-of-type(2){font-size:3.1cqw;min-width:14cqw;color:#ffe997}
+.atlasExpand{width:100%;margin:1.6cqw 0;font-size:3.4cqw}
+@media(max-aspect-ratio:1/2){.atlasView .treePanel{min-height:23cqw}}
+.dockLine{display:flex;margin-top:2cqw;align-items:center;gap:2cqw;padding:1.3cqw 2.4cqw;background:#1d1633;border-radius:2cqw;border:.45cqw solid #594878}
+.dockLine img{width:8cqw;height:8cqw;image-rendering:pixelated}
+.dockLine b,.dockLine small{display:block}
+.dockLine b{color:#ffcb83;font-size:3.25cqw}
+.dockLine small{margin-top:.55cqw;color:#aadeff}
+.partsMeter{margin:.5cqw 0 1.6cqw;padding:1.3cqw 2.4cqw;background:#170f2a88;border-radius:1.7cqw;color:#d2bae6;font-size:3cqw}
+.partsMeter summary{cursor:pointer}
+.partsMeter strong{white-space:nowrap}
+.partsMeter p{margin:1.4cqw 0 .4cqw;font-size:3.1cqw}

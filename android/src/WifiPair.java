@@ -11,7 +11,7 @@ import java.util.concurrent.*;
 final class WifiPair {
     private static final int PORT=41873;
     // Both devices must understand timed danger zones and their exact shape.
-    private static final String PROTOCOL="PP/5 ";
+    private static final String PROTOCOL="PP/6 ";
     private final Play owner;
     private final BlockingQueue<String> queue=new ArrayBlockingQueue<>(15);
     private volatile boolean closed;

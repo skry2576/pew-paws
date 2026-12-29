@@ -13,6 +13,7 @@ for(let mode=0;mode<3;mode++){
   assert.equal(g.wave,i);assert.equal(g.world,mode?Math.floor((i-1)/10)%4:0);
   g.time=g.dur;g.step(dt,[{}]);
   if(i%5===0){assert(g.en.some(e=>e.boss));g.en=[];g.step(dt,[{}])}
+  for(let j=0;j<240&&g.collection;j++)g.step(dt,[{}]);
   if(i===g.max){assert.equal(g.phase,'won');if(mode===1){g.action(0,'extend');assert.equal(g.mode,2)}}
   else {assert.equal(g.phase,'shop');g.action(0,'ready')}
  }

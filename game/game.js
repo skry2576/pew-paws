@@ -1,6 +1,15 @@
 // Shared fixed-step simulation. No DOM or external resources.
 const swarmLimit=384,openingCount=28,hpScale=1.12;
 function weapon(g,r=0){return {g,r,cd:0,a:0,k:0,n:0}}
+function followMount(p,o,dt){
+ const x=p.x+o.anchorX-o.x,y=p.y+o.anchorY-o.y,d=Math.hypot(x,y);
+ const walk=Math.min(dt*(d>145?325:192),Math.max(0,d-11));
+ o.walking=walk>0;
+ if(walk>0){
+  o.x+=x*walk/d;o.y+=y*walk/d;
+  o.stride=((o.stride||0)+walk/34)%1
+ }
+}
 function hero(config,id){
  const h=config.h,it=Object.fromEntries(items.map(t=>[t[0],0]));
  const looks=looksFor(config.looks),card=validCard(config.card)?config.card:trainingCard(profileOf(),h);
@@ -212,7 +221,7 @@ class Game{
  initRules(cfg,players){
   this.rules=ruleBits(cfg.rules);this.evolution=[0,0,0,0];this.oaths=0;this.oathWave=0;this.labMiss=0;
   for(const p of this.ps){
-   p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);p.coins=5*p.core[2];
+   p.mutagen=0;p.scrap=[0,0,0,0];p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);p.coins=5*p.core[2];
    if(hasRule(this,'rebirth')){
     const id=players[p.id].legacy;
     this.addItem(p,claimable(p,id)&&!lastChance(id)?id:drawItem(this.pool(p),0))
@@ -235,7 +244,7 @@ class Game{
    this.labMiss=0
   }else this.labMiss++;
   for(const p of this.ps){
-   p.labMenu=[];p.labUsed=false;p.guess=-1;p.offered=false;p.waveItems=0;p.perkCD=0;p.trinketCD=0;
+   p.labMenu=[];p.labUsed=false;p.mutagenWave=0;p.returned=null;p.guess=-1;p.offered=false;p.waveItems=0;p.perkCD=0;p.trinketCD=0;
    p.proc={};p.series=0;p.distance=0;p.signals=0;p.bark=0;
    p.thorns=2;p.arc=3;p.splinters=4;p.toxinHits=0;p.levelAt=-10;if(this.wave>1||!p.found)p.lootAt=-10;
    if(hasRule(this,'metamorph')){
@@ -250,11 +259,14 @@ class Game{
   if(!this.lab||this.lab.open||p.hp<=0||dist(p,this.lab)>39)return;
   this.lab.open=true;this.lab.at=this.t;this.lab.by=p.id;
   this.effect('ring',this.lab.x,this.lab.y,'#70fbd2',108);
-  for(const q of this.ps){
-   const available=mutations.map((_,i)=>i).filter(i=>!mutated(q,i));
-   q.labMenu=[];
-   while(available.length&&q.labMenu.length<3)q.labMenu.push(available.splice(Math.floor(rand(0,available.length)),1)[0])
-  }
+  for(const q of this.ps)this.stockLab(q)
+ }
+ stockLab(p){
+  const open=new Set(mutations.map((_,i)=>i).filter(i=>!mutated(p,i)));
+  // A legacy save may already have three offers. Keep them in their order.
+  p.labMenu=(p.labMenu||[]).filter(i=>open.delete(i)).slice(0,labSlots(this));
+  const pool=[...open];
+  while(pool.length&&p.labMenu.length<labSlots(this))p.labMenu.push(pool.splice(Math.floor(rand(0,pool.length)),1)[0])
  }
  sign(p,k,i,r=0){
   p.lootAt=this.t;p.found={k,i,r};
@@ -285,17 +297,25 @@ class Game{
    p.perkCD=3.45
   }
  }
- collectExtra(p,l){
+ collectExtra(p,l,share=1){
   if(l.boost!==undefined){
    const i=l.boost,d=boosts[i];
-   if(i===6)this.restore(p,25);
-   else p.boosts[i]=Math.min(2*d[1],p.boosts[i]+d[1]);
+   if(i===6)this.restore(p,25*share);
+   else p.boosts[i]=Math.min(2*d[1],p.boosts[i]+d[1]*share);
    this.effect('ring',p.x,p.y,d[2],56);
-   if(i===4)for(const z of this.loot)z.pull=true;
+   if(i===4&&share===1)for(const z of this.loot){z.pull=true;z.magnetic=true}
    this.sign(p,0,i,d[5])
   }
   if(l.item!==undefined){
    const r=items[l.item][5];
+   // Integer tenths avoid rounding a third, sixth or tenth partial drop.
+   // Each rarity has its own meter, including seals under Command.
+   if(share<1){
+    p.scrap[r]+=Math.round(10*share);
+    if(p.scrap[r]<10)return;
+    p.scrap[r]-=10;
+    if(p.returned)(p.returned.built??=[]).push(r)
+   }
    if(!usableSeal(p,r)){earn(p,12+6*r);this.sign(p,6,12+6*r);return}
    if(hasRule(this,'command')){p.seals[r]++;this.sign(p,2,r,r)}
    else this.addItem(p,claimable(p,l.item)?l.item:drawItem(this.pool(p),r));
@@ -369,8 +389,9 @@ class Game{
   }
  }
  shopRule(p,act,n){
-  if(act==='mutate'&&this.lab?.open&&!p.labUsed&&p.labMenu.includes(n)&&!mutated(p,n)&&p.coins>=mutationCost(p)){
-   let prev=maxhp(p);p.coins-=mutationCost(p);p.mutations.push(n);p.labUsed=true;rebuildGear(p);
+  if(act==='mutate'&&p.labMenu.includes(n)&&!mutated(p,n)&&p.mutagen>=mutationCost(p)){
+   const prev=maxhp(p);p.mutagen-=mutationCost(p);p.mutations.push(n);p.labUsed=true;
+   p.labMenu=p.labMenu.filter(i=>i!==n);rebuildGear(p);
    p.hp=Math.min(maxhp(p),p.hp+maxhp(p)-prev);this.sign(p,3,n);
    return
   }
@@ -397,7 +418,7 @@ class Game{
  }
  startWave(){
   this.wave++;this.world=this.mode===0?this.start:mod(this.start+Math.floor((this.wave-1)/10),4);
-  this.phase='play';this.time=0;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.traps=[];this.echoes=[];this.blasts=[];this.fx=[];
+  this.phase='play';this.time=0;this.collection=null;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.traps=[];this.echoes=[];this.blasts=[];this.fx=[];
   this.dur=Math.min(34,21+this.wave);this.spawnCD=.4;this.bossIn=this.wave%5===0;this.elite=this.wave%((this.mode===0)?20:10)===0;
   this.d=this.wave;
   this.formation=formationFor(this.wave);
@@ -691,14 +712,19 @@ class Game{
   this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?powerColors.crit:powerColors[kind],Math.max(1,Math.round(n)),crit?1:0);
   if(e.hp>0)return;
   this.cancelAttacks(e);p.kills++;this.onSlain(p,e);
+  // Mutagen is a separate roll on every credited kill. It is never gated
+  // by the late-wave thinning of experience drops or by the coin roll.
+  if(Math.random()<mutagenChance){
+   p.mutagen++;p.mutagenWave++;this.effect('mutagen',e.x,e.y,'#91ffc6',p.id)
+  }
   if(sparkRoll(p.book)){
    p.book.drops++;this.effect('spark',e.x,e.y,'#8dffee',p.id)
   }
   const boss=e.boss, worth=boss?9:e.chief?5:e.kind===2?3:1;
   if(it.mist&&e.poison>0)for(const z of this.en)if(z.hp>0&&dist(e,z)<=90)this.poison(p,z,e.toxin||4);
-  if(it.wick&&e.fire>0){
-   const z=this.nearest(e,this.en,null,95);
-   if(z)this.ignite(p,z,e.burn||6)
+  if(e.fire>0){
+   if(it.wick)this.jumpFire(p,e,true);
+   else if(e.leapAt)this.jumpFire(this.ps[e.arson],e,false)
   }
   if(it.snow&&(e.ice>0||e.stasis>0))this.blasts.push([p,e.x,e.y,63,38*it.snow,powerColors.ice,0,'ice']);
   if(it.meteor&&p.kills%12===0){
@@ -746,9 +772,28 @@ class Game{
    if(e.boss)e.ice=Math.max(e.ice,seconds);else e.stasis=Math.max(e.stasis||0,seconds)
   }
  }
- ignite(p,e,n){
+ jumpFire(p,e,wick){
+  if(!wick){
+   if(!e.leapAt||this.t<(p.proc.spread||0))return;
+   e.leapAt=0
+  }
+  let target=null,best=(wick?95:68)**2;
+  for(const q of this.en){
+   if(q===e||q.hp<=0||q.fire>0||q.emberAt)continue;
+   const d=(q.x-e.x)**2+(q.y-e.y)**2;
+   if(d<best){target=q;best=d}
+  }
+  if(!target)return;
+  if(!wick)p.proc.spread=this.t+.3;
+  target.emberAt=this.t+.25;target.emberOwner=p.id;
+  target.emberDamage=(e.burn||6)*(wick?1:.5);target.fullEmber=wick;
+  this.effect('kindle',e.x,e.y-8,'#ff8536',target.x,target.y-5).to=target.id
+ }
+ ignite(p,e,n,secondary=false){
   if(e.hp<=0)return;
-  e.burn=Math.max(e.fire>0?e.burn:0,n);e.fire=3;e.arson=p.id;
+  const fresh=!(e.fire>0);
+  if(fresh){e.tick=.01;e.leapAt=secondary?0:this.t+.35}
+  e.burn=Math.max(fresh?0:e.burn,n);e.fire=secondary?1.5:3;e.arson=p.id;
   if(e.ice>0&&p.it.flask&&!(e.thermal>0)){
    e.thermal=1;this.blasts.push([p,e.x,e.y,65,60,powerColors.fire,0,'fire'])
   }
@@ -972,7 +1017,7 @@ class Game{
    this.useSave(p,'phoenix',Math.ceil(h*.3),2);this.bomb(p,p.x,p.y,156,200,powerColors.fire,360,'fire')
   }else if(it.heart)this.useSave(p,'heart',Math.ceil(h*.5),3)
  }
- deploy(p,count,life,start=0,aux=false){
+ deploy(p,count,life,start=0,aux=false,heavy=false){
   // A battery inherits the selected devices, fusion ranks and attack patterns.
   // Spread overlapping deployments while keeping the engineer's path clear.
   const placed=this.pets.filter(o=>o.k===0&&o.life>0);
@@ -980,29 +1025,29 @@ class Game{
   for(const q of near)if(q.h===3)q.ws.forEach((_,i)=>pods.push(grip(q,i,this.t)));
   const turn=placed.length*2.4+(aux?1.4:0);
   for(let j=0;j<count;j++){
-   const startAngle=TAU*j/count+(count===1?2.44:count===2?.66:Math.PI/2)+turn;
+   const startAngle=heavy?Math.PI*j-.28:TAU*j/count+(count===1?2.44:count===2?.66:Math.PI/2)+turn;
    // Try the intended formation first, then fill gaps in nearby rings.
    let x,y,a,best=-1;
-   const rings=[74,97,122,146,165,184];
+   const rings=heavy?[101,129,152,177,198]:[74,97,122,146,165,184];
    for(let k=0;k<24*rings.length;k++){
     const r=Math.floor(k/24);
     const dir=startAngle+((k%2?1:-1)*Math.ceil((k%24)/2)+(r%2)*.5)*TAU/24;
     const u=p.x+cos(dir)*rings[r],v=p.y+sin(dir)*rings[r]*.94;
     let room=1;
-    for(const q of near)room=Math.min(room,((u-q.x)**2+(v-q.y)**2)/61**2);
-    for(const pod of pods)room=Math.min(room,((u-pod.x)**2+(v-pod.y)**2)/43**2);
-    for(const o of placed)room=Math.min(room,((u-o.x)**2+(v-o.y)**2)/48**2);
+    for(const q of near)room=Math.min(room,((u-q.x)**2+(v-q.y)**2)/(heavy?82:61)**2);
+    for(const pod of pods)room=Math.min(room,((u-pod.x)**2+(v-pod.y)**2)/(heavy?58:43)**2);
+    for(const o of placed)room=Math.min(room,((u-o.x)**2+(v-o.y)**2)/(heavy&&o.heavy?81:heavy||o.heavy?66:48)**2);
     if(room>best){x=u;y=v;a=dir;best=room}
     if(best>=1)break
    }
    const w=p.ws[(j+start)%p.ws.length];
    const o={owner:p.id,k:0,x,y,a,life,duration:life,cd:0};
-   if(p.h===3)Object.assign(o,{g:w.g,r:w.r,n:0,kick:0});
-   placed.push(o);this.pets.push(o);this.effect('ring',x,y,powerColors.mech,22)
+   if(p.h===3)Object.assign(o,{g:w.g,r:w.r,n:0,kick:0,heavy,aux,stride:0,walking:false,anchorX:x-p.x,anchorY:y-p.y});
+   placed.push(o);this.pets.push(o);this.effect('plant',x,y,powerColors.mech,heavy?34:22,heavy?1:0)
   }
  }
  skill(p){
-  if(p.cd>0||p.hp<=0||this.phase!=='play')return;
+  if(p.cd>0||p.hp<=0||this.phase!=='play'||this.collection)return;
   p.cd=cool(p);this.ruleSkill(p);this.effect('ring',p.x,p.y,heroes[p.h][4],104);
   if(p.it.stasis)this.freeze(p,205,2);
   if(p.h===0)p.special=p.inv=3+.5*talent(p,2)+.75*castGear(p,0);
@@ -1012,7 +1057,13 @@ class Game{
    p.afters=talent(p,0)+p.it.sentry+castGear(p,1);p.afterCD=.6;
    this.bomb(p,p.x,p.y,148+26*castGear(p,0),140*(1+powder(p)),'#ffd461',0,'melee')
   }
-  if(p.h===3)this.deploy(p,batterySize(p),serviceLife(p));
+  if(p.h===3){
+   // Each engineer controls a separate formation, even with two identical heroes.
+   // Refresh placement, never stack another army by reducing cooldown.
+   this.pets=this.pets.filter(o=>o.owner!==p.id||o.k!==0);
+   this.deploy(p,batterySize(p),serviceLife(p));
+   if(heavyCount(p))this.deploy(p,heavyCount(p),serviceLife(p),0,false,true)
+  }
   if(p.h!==2&&p.it.sentry)this.deploy(p,p.it.sentry,7,p.h===3?batterySize(p):0,true);
   if(p.h===4){
    const count=kennelSize(p);
@@ -1136,7 +1187,7 @@ class Game{
   const d=machines[w.g],it=p.it,o=fixed?w:grip(p,i,this.t);
   if(fixed)w.kick=Math.max(0,(w.kick||0)-dt*7);else w.k=Math.max(0,w.k-dt*7);
   w.cd-=dt;
-  const reach=Math.max(95,(d.reach+attr(p,'range')+15*tuning(p,w.g))*(fixed&&!mirror?.85:1));
+  const reach=deviceReach(p,w,fixed,mirror,w.heavy);
   const e=this.aimEnemy(p,o,reach);
   const aim=e?angle(o,e):fixed?w.a:(p.face===1?0:Math.PI);
   const delta=Math.atan2(sin(aim-w.a),cos(aim-w.a));
@@ -1150,19 +1201,36 @@ class Game{
    w.foe=e.id
   }
   const crit=p.dark>0||(!fixed||it.gyro>0)&&Math.random()<critPct(p)*.01;
-  const n=attackPower(p,w)*(mirror?.6:fixed?.72:1)*(crit?critScale(p):1)*(1+(w.heat||0)*.125);
-  const v={owner:p.id,x:o.x,y:o.y,a:w.a,g:w.g,n,crit,reach,foe:e.id,tx:e.x,ty:e.y,
+  const n=attackPower(p,w)*mountPower(fixed,mirror,w.heavy)*(crit?critScale(p):1)*(1+(w.heat||0)*.125);
+  const v={owner:p.id,x:o.x,y:o.y,a:w.a,g:w.g,n,crit,heavy:w.heavy,reach,foe:e.id,tx:e.x,ty:e.y,
    boost:it.star>0&&w.n%Math.max(2,9-it.star)===0,chill:it.quartz&&w.n%5===0,
    freeze:w.n%3===0,extra:it.multi+(w.r>=5?1:0)+(it.salvo&&w.n%5===0?4:0)};
   this.runDevice(p,v);
+  if(!mirror&&capstone(p,1)&&w.n%5===0)this.harpoon(p,v,d);
   if(it.echo&&w.n%4===0&&this.echoes.length<48)this.echoes.push({...v,kind:2,n:n*.5*it.echo,at:this.t+.18})
+ }
+ harpoon(p,v,d){
+  // A single follow-up per attack, including multi-round launchers.
+  const end=v.reach+46,x=cos(v.a),y=sin(v.a);
+  let first=null,next=null,a=Infinity,b=Infinity;
+  for(const e of this.en){
+   if(e.hp<=0)continue;
+   const dx=e.x-v.x,dy=e.y-v.y,dot=dx*x+dy*y;
+   if(dot<0||dot>end+e.rad||Math.abs(dx*y-dy*x)>e.rad+6)continue;
+   if(dot<a){next=first;b=a;first=e;a=dot}
+   else if(dot<b){next=e;b=dot}
+  }
+  const length=next?Math.min(end,b+15):end;
+  this.effect('harpoon',v.x,v.y,'#8efaff',v.x+x*length,v.y+y*length);
+  const n=v.n*d.count*harpoonFactor;
+  for(const e of [first,next])if(e)this.hurt(p,e,n,false,'piercing')
  }
  runDevice(p,v){
   const d=machines[v.g],it=p.it,dx=cos(v.a),dy=sin(v.a);
   const target=this.en.find(e=>e.id===v.foe&&e.hp>0);
   const x=target?.x??v.tx,y=target?.y??v.ty;
   const type=d.key;
-  const tip=type==='rail'||type==='laser'?18:12;
+  const tip=(type==='rail'||type==='laser'?18:12)*(v.heavy?1.35:1);
   const ox=v.x+dx*tip,oy=v.y+dy*tip;
   if(type==='twin'||type==='saw'||type==='hive'){
    const count=d.count+v.extra,rocket=type==='hive',saw=type==='saw';
@@ -1180,11 +1248,11 @@ class Game{
      device:v.g,n:v.n*(saw?1+.08*it.pierce+(v.crit?it.nail*.12:0):1),crit:v.crit,chill:v.chill,blast:v.boost?62:rocket?43:0,
      pierce:saw?999:it.pierce+(v.crit?it.nail:0),turn:saw?run:0,seek:z?.id})
    }
-   this.effect('pulse',ox,oy,d.color,v.a,v.g);return
+   this.effect('pulse',ox,oy,d.color,v.a,v.g).heavy=v.heavy;return
   }
   const n=v.n*(1+v.extra*.24+.08*it.pierce+(v.crit?it.nail*.12:0));
   const ray=(endX,endY,width)=>{
-   this.effect('ray',ox,oy,d.color,endX,endY).size=width
+   this.effect('ray',ox,oy,d.color,endX,endY).size=width*(v.heavy?1.35:1)
   };
   if(type==='miner'){
    const a=target?angle(target,this.nearest(target,this.ps)||p):v.a;
@@ -1205,7 +1273,7 @@ class Game{
   if(type==='rail'||type==='torch'){
    const beam=type==='rail';
    if(beam)ray(v.x+dx*v.reach,v.y+dy*v.reach,4);
-   else this.effect('flame',v.x,v.y,d.color,v.a,v.reach);
+   else this.effect('flame',v.x,v.y,'#ff762e',v.a,v.reach).heavy=v.heavy;
    for(const e of this.en)if(e.hp>0&&inCut(v.x,v.y,v.a,v.reach,beam?0:68,e)){
     if(!beam)this.ignite(p,e,n*.48);
     hit(e,beam?'mech':'fire')
@@ -1389,13 +1457,19 @@ class Game{
   }
   this.traps=this.traps.filter(m=>m.life>0)
  }
- updateHero(p,input,dt){
-  if(p.hp<=0)return;
+ steer(p,input,dt){
   let x=input?.x||0,y=input?.y||0,n=Math.hypot(x,y);
   p.advancing=n>.06||p.h===1&&p.special>0;
   if(n>.06){p.dx=x/n;p.dy=y/n;if(Math.abs(x)>.1)p.face=Math.sign(x)}
   p.motion+=(Math.min(1,n)-p.motion)*(1-Math.exp(-dt*18));
   p.planted=n<.06?Math.min(1,p.planted+dt):0;
+ }
+ walk(p,step,dt){
+  p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=Math.min(dt*15.4,step*(p.h===2?.054:.062));this.discover(p)
+ }
+ updateHero(p,input,dt){
+  if(p.hp<=0)return;
+  this.steer(p,input,dt);
   if(p.it.compass&&(p.compass-=dt)<=0){
    p.compass=8;for(const l of this.loot)l.pull=true;
    this.effect('ring',p.x,p.y,'#92aaff',178)
@@ -1416,7 +1490,7 @@ class Game{
    p.afters--;p.afterCD+=.6;
    this.bomb(p,p.x,p.y,148+26*castGear(p,0),70*(1+powder(p)),heroes[2][4],p.special>0?0:265,'melee')
   }
-  p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=Math.min(dt*15.4,step*(p.h===2?.054:.062));this.discover(p);
+  this.walk(p,step,dt);
   this.travelProcs(p,step);
   if(p.h===0&&p.special>0&&p.special<=dt&&castGear(p,2))this.freeze(p,160,1.4);
   p.inv-=dt;p.cd=Math.max(0,p.cd-dt);p.special=Math.max(0,p.special-dt);p.guard-=dt;
@@ -1568,7 +1642,12 @@ class Game{
     this.hurt(this.ps[e.source],e,e.doses*e.toxin,false,'poison');e.toxicTick+=.5
    }
   }
+  if(e.emberAt&&this.t>=e.emberAt){
+   e.emberAt=0;
+   if(!(e.fire>0))this.ignite(this.ps[e.emberOwner],e,e.emberDamage,!e.fullEmber)
+  }
   if(e.fire>0){
+   if(e.leapAt&&this.t>=e.leapAt)this.jumpFire(this.ps[e.arson],e,false);
    e.fire-=dt;e.tick-=dt;
    if(e.tick<=0){
     const src=this.ps[e.arson],extra=src.it.ember?healthSlice(src,e,'ember',this.t,.015):0;
@@ -1657,7 +1736,10 @@ class Game{
   for(let o of this.pets){
    o.life-=dt;if(o.life<=0)continue;
    const p=this.ps[o.owner],it=p.it;
-   if(o.k===0&&o.g!==undefined){this.operate(p,o,0,dt,true);continue}
+   if(o.k===0&&o.g!==undefined){
+    if(capstone(p,2))followMount(p,o,dt);
+    this.operate(p,o,0,dt,true);continue
+   }
    o.cd-=dt;
    if(o.k===5){
     let a=this.t*1.5+TAU*o.i/p.followers.length;
@@ -1714,11 +1796,17 @@ class Game{
    const candidates=this.ps.filter(p=>p.h===h&&claimable(p,l.item));
    const recipient=this.nearest(l,candidates);if(recipient)return recipient
   }
-  return this.nearest(l,this.ps)
+  return this.nearest(l,this.ps,null,Infinity)
  }
- take(p,l,inCombat=true){
-  this.collectExtra(p,l);
-  earn(p,(l.g||0)*(1+p.it.gold*.25));p.xp+=(l.v||0)*(1+p.it.xp*.25+p.it.compass*.1);
+ take(p,l,inCombat=true,share=1){
+  this.collectExtra(p,l,share);
+  const coins=wrapNumber((l.g||0)*(1+p.it.gold*.25)*share);
+  const xp=wrapNumber((l.v||0)*(1+p.it.xp*.25+p.it.compass*.1)*share);
+  earn(p,coins);p.xp=wrapNumber(p.xp+xp);
+  if(share<1&&p.returned){
+   p.returned.coins=wrapNumber(p.returned.coins+coins);
+   p.returned.xp=wrapNumber(p.returned.xp+xp)
+  }
   if(inCombat){
    p.finds=(p.finds||0)+1;
    if(mutated(p,22)&&p.finds%10===0)this.transmit(p,p,2,4,173);
@@ -1733,13 +1821,77 @@ class Game{
    p.picked=((p.picked||0)+1)%5;
    if(!p.picked)this.bomb(p,p.x,p.y,80,maxhp(p)*.18*p.it.cracker,'#ff95bc')
   }
-  while(p.xp>=need(p)){p.xp-=need(p);p.lv++;p.spare++;if(mutated(p,21))earn(p,6);p.levelAt=this.t;if(p.it.acorn){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}this.effect('ring',p.x,p.y,'#6ffeff',70)}
+  while(p.xp>=need(p)){p.xp=wrapNumber(p.xp-need(p));p.lv++;p.spare++;if(mutated(p,21))earn(p,6);p.levelAt=this.t;if(p.it.acorn){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}this.effect('ring',p.x,p.y,'#6ffeff',70)}
  }
  defeated(){
   return this.ps.every(p=>p.hp<=0)||hasRule(this,'death')&&this.ps.some(p=>p.hp<=0)
  }
+ collectNearby(dt,safe=false){
+  for(const l of this.loot){
+   l.age+=dt;const p=this.recipient(l);if(!p)continue;
+   if(activeBoost(p,4))l.magnetic=true;
+   if(l.item!==undefined&&l.age<.38)continue;
+   const distTo=dist(l,p);
+   if(distTo>=lootRadius(p)&&!l.pull&&!l.magnetic)continue;
+   l.pull=true;
+   const step=Math.min(1,dt*Math.max(375/Math.max(.01,distTo),l.magnetic?7:0));
+   l.x+=(p.x-l.x)*step;l.y+=(p.y-l.y)*step;
+   if(dist(l,p)<17&&(l.item===undefined||l.age>=.42)){this.take(p,l,!safe);l.gone=true}
+  }
+  this.loot=this.loot.filter(l=>!l.gone)
+ }
+ finishCombat(){
+  this.collection={elapsed:0,flying:false};
+  for(const e of this.en.slice(-20))this.effect('pop',e.x,e.y,'#cca4fe',e.rad);
+  for(const k of ['en','shots','shells','pools','traps','hazardsAt','echoes','blasts','pets'])this[k]=[];
+  for(const p of this.ps){
+   p.heat=0;p.special=0;p.inv=0;p.jump=0;p.returned={coins:0,xp:0};
+   p.ws.forEach(w=>{w.k=0})
+  }
+ }
+ collectStep(dt,inputs){
+  this.t+=dt;this.fx=this.fx.filter(f=>this.t-f.t<.76);
+  const phase=this.collection;
+  phase.elapsed+=dt;
+  if(!phase.flying){
+   for(const p of this.ps){
+    if(p.hp<=0)continue;
+    this.steer(p,inputs[p.id],dt);
+    this.walk(p,dt*moveSpeed(p)*p.motion,dt);
+    // Combat buffs keep their remaining duration until the next wave.
+   }
+   this.collectNearby(dt,true);
+   if(phase.elapsed+1e-8<collectSeconds)return;
+   phase.flying=true;phase.hadLoot=this.loot.length>0;
+   for(const p of this.ps){p.motion=0;p.advancing=false}
+   // Fix recipients at the cutoff so neither a nearby partner nor a late
+   // magnet can change shares after the flight begins.
+   this.loot.forEach((l,i)=>{
+    const q=this.recipient(l)||this.ps.find(p=>p.hp>0);l.home=q.id;l.ox=l.x;l.oy=l.y;
+    l.wait=(i*7%17)*.009;l.bend=(i%2?-1:1)*Math.min(38,dist(l,q)*.22)
+   });
+   if(this.loot.length)this.effect('reel',this.ps[0].x,this.ps[0].y,'#90fff4')
+  }
+  const time=phase.elapsed-collectSeconds;
+  for(const l of this.loot){
+   const p=this.ps[l.home];l.age+=dt;
+   const u=clamp((time-l.wait)/.68,0,1),f=u*u*(3-2*u),arc=4*u*(1-u);
+   l.x=l.ox+(p.x-l.ox)*f+l.bend*arc;
+   l.y=l.oy+(p.y-l.oy)*f-arc*(22+Math.abs(l.bend));
+   if(u>=1){
+    this.take(p,l,false,l.magnetic?1:salvageShare);
+    l.gone=true
+   }
+  }
+  this.loot=this.loot.filter(l=>!l.gone);
+  if(this.loot.length||time<.16||phase.hadLoot&&time<reelSeconds)return;
+  this.collection=null;
+  for(const p of this.ps)this.rewardWave(p);
+  this.phase=this.wave>=this.max?'won':'shop'
+ }
  step(dt,inputs){
   if(this.phase!=='play')return;
+  if(this.collection){this.collectStep(dt,inputs);return}
   this.time+=dt;this.t+=dt;this.ruleStep(dt);this.artillery(dt);
   this.fx=this.fx.filter(f=>this.t-f.t<.76);
   if(this.time<this.dur&&(this.spawnCD-=dt)<=0&&(this.en.length<swarmLimit||this.time>=this.nextShell)){
@@ -1758,29 +1910,9 @@ class Game{
   for(let i=0;i<8&&this.blasts.length;i++)this.bomb(...this.blasts.shift());
   this.en=this.en.filter(e=>e.hp>0);
   if(this.defeated()){this.phase='lost';return}
-  for(let l of this.loot){
-   l.age+=dt;const p=this.recipient(l);if(!p)continue;
-   if(l.item!==undefined&&l.age<.38)continue;
-   if(dist(l,p)<lootRadius(p)||l.pull||activeBoost(p,4)){
-    l.pull=true;const a=angle(l,p),step=Math.min(dist(l,p),dt*375);
-    l.x+=cos(a)*step;l.y+=sin(a)*step;
-    if(dist(l,p)<17&&(l.item===undefined||l.age>=.42)){this.take(p,l);l.gone=true}
-   }
-  }
-  this.loot=this.loot.filter(l=>!l.gone);
-  // On-pickup explosions can also end a run with Chaos or One Life.
+  this.collectNearby(dt);
   if(this.defeated()){this.phase='lost';return}
-  if(this.time>=this.dur&&!this.en.some(e=>e.hp>0&&(e.boss||e.warden||e.copy!==undefined))){
-   // Permanent drops are safe. Unclaimed temporary buffs expire. Salvage
-   // half the loose currency and XP, or all if already drawn to a player.
-   for(const l of this.loot){
-    const p=this.recipient(l),share=l.pull||!this.difficulty?1:.5;
-    this.take(p,{...l,boost:undefined,v:(l.v||0)*share,g:(l.g||0)*share},false)
-   }
-   this.loot=[];
-   for(let p of this.ps)this.rewardWave(p)
-   this.phase=this.wave>=this.max?'won':'shop'
-  }
+  if(this.time>=this.dur&&!this.en.some(e=>e.hp>0&&(e.boss||e.warden||e.copy!==undefined)))this.finishCombat()
  }
  pool(p){return items.map((_,i)=>i).filter(i=>claimable(p,i))}
  choose(p){
@@ -1850,6 +1982,7 @@ class Game{
   p.hp=Math.min(current,p.hp+Math.max(0,current-prev))
  }
  rewardWave(p){
+  this.stockLab(p);
   if(p.it.crown){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.up.dmg=(p.up.dmg||0)+2;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}
   if(p.it.press){
    let candidate=null;
@@ -1868,7 +2001,7 @@ class Game{
   if(act==='pause'&&this.phase==='play'){this.phase='pause';return}
   if(act==='resume'&&this.phase==='pause'){this.phase='play';return}
   if(act==='extend'&&this.phase==='won'&&this.mode===1){this.mode=2;this.max=Infinity;this.phase='shop';return}
-  if(act==='points'&&(this.phase==='play'||this.phase==='shop')&&p.spare>0&&!p.ready&&(p.hp>0||this.phase==='shop')){
+  if(act==='points'&&!this.collection&&(this.phase==='play'||this.phase==='shop')&&p.spare>0&&!p.ready&&(p.hp>0||this.phase==='shop')){
    this.after=this.phase;this.learner=id;
    if(!p.choices.length)this.choose(p);
    this.phase='upgrade';return
@@ -1884,6 +2017,10 @@ class Game{
     if(!Number.isInteger(n)||n<0||n>=skillTrees[p.h].length||talent(p,n)>=talentMax)return;
     const before=maxhp(p);
     p.talents[n]++;
+    if(capstone(p,n)){
+     this.effect('ascend',p.x,p.y,'#ffe996',n,p.id);
+     if(n===0)p.cd=0
+    }
     this.sign(p,7,n,talent(p,n)-1);
     if(p.hp>0)p.hp+=maxhp(p)-before
    }else{

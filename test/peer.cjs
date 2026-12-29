@@ -77,7 +77,11 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  second.x=g.lab.x;second.y=g.lab.y;h.step();assert(g.lab.open);
  g.take(second,{item:0});g.take(second,{boost:7});h.sendWifi();
  assert.equal(j.game().ps[1].seals[0],1);assert.equal(j.game().ps[1].boosts[7],6);
- g.time=g.dur;h.step();h.sendWifi();assert.equal(j.game().phase,'shop');
+ first.mutagen=second.mutagen=4;
+ g.loot.push({x:900,y:850,v:1,g:1,age:1});g.time=g.dur;h.step();h.sendWifi();
+ assert.equal(j.game().collection.flying,false);
+ for(let frame=0;frame<240&&g.collection;frame++){h.step();if(frame===185){h.sendWifi();assert(j.game().collection.flying)}}
+ h.sendWifi();assert.equal(j.game().phase,'shop');
  const guestPick=j.game().ps[1].labMenu[0];j.wifiAction('mutate',guestPick);h.sendWifi();
  assert.deepEqual(j.game().ps[1].mutations,[guestPick]);assert.equal(first.mutations.length,0);
  j.wifiAction('mutate',second.labMenu[1]);assert.equal(second.mutations.length,1);
@@ -85,7 +89,7 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  assert.equal(j.game().ps[1].it.power,1);assert.equal(second.seals[0],0);assert.equal(first.mutations.length,1);
  h.wifiAction('ready',0);j.wifiAction('ready',0);h.sendWifi();assert.equal(j.game().wave,2);
  assert.equal(j.game().ps[1].mutations[0],guestPick);assert.equal(j.game().ps[0].spare,2);
- for(const [k,v] of [['mutations',[30]],['mutations',[0,0]],['worn',[291]],['seals',[1,2]],['labMenu',[999]],['skin',7],['found',{k:1,r:0,i:275}]]){
+ for(const [k,v] of [['mutations',[30]],['mutations',[0,0]],['worn',[291]],['seals',[1,2]],['labMenu',[999]],['skin',7],['found',{k:1,r:0,i:275}],['mutagen',-1],['labMenu',[0,1,2,3,4,5]]]){
   const invalid=structuredClone(j.game());invalid.ps[1][k]=v;
   assert.throws(()=>j.receiveWifi(JSON.stringify({state:invalid})))
  }

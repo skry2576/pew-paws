@@ -43,7 +43,7 @@ function improve(g,p,defend=false){
    }
   }
  }
- if(g.lab?.open&&p.labMenu.length&&p.coins>=mutationCost(p))act('mutate',p.labMenu[0]);
+ if(p.labMenu.length&&p.mutagen>=mutationCost(p))act('mutate',p.labMenu[0]);
  for(let k=0;k<3;k++){
   for(let i=p.ws.length-1;i>=0;i--)act('merge',i);
   if(defend)for(const [i,o] of p.shop.entries())if(o&&o.key!==undefined&&wall.includes(items[o.key][0]))act('buy',i);

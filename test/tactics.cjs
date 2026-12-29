@@ -61,7 +61,7 @@ function init(h=2,difficulty=1,wave=1,duo=false){
  console.log(attempts+' mirrored attack poses, rigid grips and planted feet OK.')
 }
 // Loadout plans refer to real weapons, colours, talents and purchasable item IDs.
-assert.equal(bonds.length,10);assert.equal(loadoutPlans.flat().length,10);
+assert.equal(bonds.length,10);assert.equal(loadoutPlans.flat().length,23);assert.equal(loadoutPlans[3].length,15);
 assert.equal(new Set(bonds.flatMap(b=>b.ids)).size,20);
 assert.equal(new Set(loadoutPlans.flat().map(a=>a.pair)).size,10);
 for(const plan of loadoutPlans.flat()){
@@ -130,9 +130,10 @@ console.log('10 builds, 10 conditional bonuses, individual ownership and removal
  for(const i of [0,1,2,3]){
   const [g,p]=init(0,i);g.time=g.dur;
   g.loot=[{x:p.x+500,y:p.y,g:8,v:6,age:0,boost:6},{x:p.x+500,y:p.y,item:0,v:0,g:0,age:0}];
-  p.hp=35;g.step(dt,[{}]);
-  assert.equal(g.phase,'shop');assert.equal(p.it.power,1);assert.equal(p.hp,35);
-  assert.equal(p.xp,i?3:6);assert.equal(p.coins,36+(i?4:8)+difficulties[i].bonus)
+  p.hp=35;g.step(dt,[{}]);assert(g.collection);
+  for(let j=0;j<240&&g.collection;j++)g.step(dt,[{}]);
+  assert.equal(g.phase,'shop');assert.equal(p.it.power,0);assert.equal(p.scrap[0],3);near(p.hp,42.5);
+  near(p.xp,1.8);near(p.coins,36+2.4+difficulties[i].bonus)
  }
 }
 // Warnings are fixed at launch. Leaving the hazard immediately restores healing.
@@ -170,7 +171,7 @@ let idle=0,moving=0;
 for(const move of [0,1])for(let h=0;h<5;h++)for(let arm=0;arm<10;arm++){
  seed=19133+h*9401+arm*571;
  const cfg={h,g:arm,difficulty:1,mount:h===2?arm%3:0,mode:0,world:0},game=new Game(cfg,[cfg]);
- for(let step=1;step<=1322&&game.phase==='play';step++){
+ for(let step=1;step<=1560&&game.phase==='play';step++){
   const a=step*.018+arm*1.45;
   game.step(dt,[move?{x:Math.cos(a),y:Math.sin(a)}:{}])
  }

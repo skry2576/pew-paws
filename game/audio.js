@@ -10,7 +10,11 @@ const gameAudio=(()=>{
   ray:    ['attack',.132,620,154,.137,.10,.11,.006],
   well:   ['attack',.168,171, 46,.219,.14,.20,.014],
   frost:  ['attack',.144,345,644,.179,.09,.31,.011],
-  flame:  ['attack',.177,126, 58,.182,.13,.81,.016],
+  flame:  ['attack',.249,126, 58,.275,.107,.88,.029],
+  plant:  ['aura',  .620,178, 63,.192,.14,.19,.008],
+  harpoon:['attack',.235,307, 96,.174,.102,.17,.005],
+  reel:   ['loot',  .680,285,551,.387,.097,.08,.037],
+  ascend: ['level', .770,290,704,.345,.112,.02,.028],
   zap:    ['attack',.134,475,113,.108,.11,.38,.004],
   boom:   ['blast', .255,137, 44,.304,.20,.49,.008],
   ring:   ['aura',  .520,310,487,.171,.063,.05,.012],
@@ -63,7 +67,7 @@ const gameAudio=(()=>{
   // Local noise must never advance gameplay's random sequence. Precompute the
   // short tail once, so a full arena costs no more oscillators than one gun.
   let seed=7,phase=0,noise=0;
-  const filter=k==='boom' ? .14:k==='cut' ? .48:.32;
+  const filter=k==='boom'||k==='flame' ? .14:k==='cut' ? .48:.32;
   for(let i=0;i<a.length;i++){
    const t=i/rate,u=t/d;
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -90,7 +94,10 @@ const gameAudio=(()=>{
    if(d2>490000)return;
    gain=1/(1+d2/115600);count++
   }
-  const r=k==='treasure'?clamp(f?.r|0,0,3):0,rank=r+gain;
+  // Seven mounts may deploy on the same tick. Only one heavy latch
+  // competes for the aura voice. Winning it does not raise the mix gain.
+  const r=k==='treasure'?clamp(f?.r|0,0,3):0;
+  const rank=r+gain+(k==='plant'?(f?.b?3:2):k==='ascend'||k==='harpoon'?1.2:0);
   if((pending.get(group)?.rank??-1)<rank)pending.set(group,{k,r,gain,rank})
  }
  function play(group,c,t){

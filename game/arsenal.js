@@ -552,12 +552,48 @@ function drawMelee(c,p,w,t){
  c.restore()
 }
 // A fixed base and a mobile sled use the same bearings and attack frames.
-function drawModule(c,o,w,t,i=0,fixed=false){
+// Articulated legs use a stance phase followed by a short, raised swing.
+// They stay anchored to the same chassis across recoil and aim changes.
+const crawlerFrames=Array.from({length:8},(_,n)=>pixels(37,23,(R,E,L,P,S)=>{
+ for(const rear of [true,false])for(const side of [-1,1]){
+  const u=mod(n/8+(side<0?.5:0)+(rear?.5:0),1),a=u*TAU;
+  const x=18+side*(rear?12:14)+Math.round(cos(a)*2);
+  const y=(rear?12:20)-Math.max(0,Math.round(sin(a)*5));
+  const hip=18+side*4,knee=18+side*(rear?10:12),top=(rear?3:10)-Math.round(sin(a)*2);
+  for(const [col,size] of [[ink,5],[rear?'#526284':'#7494b2',3],[rear?'#88aabc':'#b4f2f4',1]]){
+   const off=(size-1)/2;
+   L(hip-off,9-off,knee-off,top-off,col,size);L(knee-off,top-off,x-off,y-off,col,size)
+  }
+  E(knee,top,2,2,iron[0]);R(knee-1,top-1,3,2,rear?gold:cy);
+  R(x-2,y-1,5,3,iron[0]);R(x-2,y-1,4,1,brass[3])
+ }
+}));
+const siegeBase=pixels(35,25,(R,E,L,P,S)=>{
+ E(17,14,15,8,iron[0]);E(17,12,14,7,iron[3]);E(17,11,11,6,iron[1]);
+ for(const side of [-1,1]){
+  const x=17+side*11;
+  R(x-3,5,7,15,iron[0]);R(x-2,4,5,14,brass[1]);R(x-2,5,5,5,brass[3]);
+  R(x-2,5,4,2,brass[4]);R(x-2,10,5,8,iron[1]);
+  for(let i=0;i<3;i++)R(x-1,11+i*2,3,1,i<2?'#ffb142':'#ff632e');
+  R(x-3,19,7,4,iron[0]);R(x-2,19,5,2,iron[3]);R(x-2,19,3,1,ivory);
+  E(x+side*3,9,2,2,iron[0]);R(x+side*3-1,8,2,2,cy)
+ }
+ E(17,11,7,7,ink);E(17,11,6,6,brass[2]);E(17,10,4,4,iron[2]);
+ R(10,14,15,6,iron[0]);R(11,15,13,4,'#2e3458');
+ for(let j=-1;j<=1;j++){L(15+j*4,16,17+j*4,18,gold);L(17+j*4,18,19+j*4,16,ivory)}
+ R(12,20,11,2,iron[2]);R(14,20,7,1,cy)
+});
+function drawModule(c,o,w,t,i=0,fixed=false,crawler=false){
  const d=machines[w.g],a=w.a,dx=cos(a),dy=sin(a),x=Math.round(o.x),y=Math.round(o.y);
  const kick=clamp((fixed?w.kick:w.k)||0,0,1);
  if(fixed){
-  oval(c,x,y+20,21,5,'#180d2e88');pic(c,turretBase,x,y+9,1.66);
-  box(c,x-10,y+23,21,4,ink);box(c,x-9,y+24,Math.ceil(19*clamp(o.life/(o.duration||7),0,1)),2,o.life<3?hot:d.color)
+  const heavy=o.heavy,width=heavy?33:21,baseY=y+(heavy?28:23)+(crawler?5:0);
+  oval(c,x,baseY-4,heavy?31:21,heavy?8:5,'#180d2e88');
+  if(crawler)pic(c,crawlerFrames[o.walking?Math.floor(o.stride*8)%8:0],x,y+10,heavy?1.94:1.55);
+  pic(c,heavy?siegeBase:turretBase,x,y+9,heavy?1.78:1.66);
+  if(heavy)for(const side of [-1,1])light(c,x+side*20,y+13,13,'#ff9e44',.4+.21*sin(t*12));
+  box(c,x-(width>>1),baseY,width,4,ink);
+  box(c,x-(width>>1)+1,baseY+1,Math.ceil((width-2)*clamp(o.life/(o.duration||7),0,1)),2,o.life<3?hot:heavy?gold:d.color)
  }else{
   const jet=2+Math.round(1.2*sin(21*t+i));
   for(const off of [-9,9]){
@@ -566,10 +602,10 @@ function drawModule(c,o,w,t,i=0,fixed=false){
   pic(c,gunCradle,x,y+8,1.16);box(c,x-3,y+9,6,2,d.color)
  }
  const upright=[4,6,7,9].includes(familyOf(w.g));
- c.save();c.translate(x,y-(fixed?1:0));
+ c.save();c.translate(x,y-(fixed?o.heavy?5:1:0));
  if(upright){c.translate(0,-kick*3);if(dx<0)c.scale(-1,1)}
  else{c.rotate(a);if(dx<0)c.scale(1,-1);c.translate(-kick*3,0)}
- pic(c,modulesArt[w.g],0,0,fixed?1.20:1.08);
+ pic(c,modulesArt[w.g],0,0,fixed?o.heavy?1.72:1.20:1.08);
  if(w.r){box(c,-10,-9,8,4,ink);box(c,-9,-8,6,2,tiers[rankTier(w.r)])}
  c.restore();
  if(kick>.1)light(c,x+dx*13,y+dy*13,20,d.color,.62*kick)
@@ -587,7 +623,7 @@ function previewAttack(p,w,t,o,target){
  if(familyOf(w.g)===5)return {...f,k:'flame',b:103};
  if(familyOf(w.g)===4)return {...f,x,y,k:'zap',r:target.x,b:target.y};
  if(familyOf(w.g)===7||familyOf(w.g)===9)return {...f,...target,k:familyOf(w.g)===7?'frost':'well',r:familyOf(w.g)===7?43:62};
- if(familyOf(w.g)===6)return {...f,...target,k:'plant',r:29};
+ if(familyOf(w.g)===6)return {...f,...target,k:'minePlant',r:29};
  if(familyOf(w.g)===2||familyOf(w.g)===8)return {...f,x,y,k:'ray',r:target.x,b:target.y,size:familyOf(w.g)===2?4:2.5};
  return {...f,x,y,travel:true}
 }
@@ -643,60 +679,11 @@ function swingFx(c,f,u,full){
  }
  c.restore()
 }
-const effectTime={cut:.225,ray:.16,flame:.24,pulse:.14,well:.4,frost:.34,plant:.6};
-function classFx(c,f,t,full){
- const {k,x,y,c:col,r,b}=f,age=t-f.t;
- if(!Object.hasOwn(effectTime,k))return false;
- const duration=f.travel?.34:effectTime[k],u=age/duration;
- if(u<0||u>=1)return true;
- if(k==='cut'){swingFx(c,f,u,full);return true}
- c.save();c.globalAlpha=1-u;
- if(k==='pulse'){
-  c.translate(x,y);c.rotate(r);
-  if(full)light(c,0,0,23,col,.81);
-  for(const j of [-1,0,1]){
-   const d=j===0?18:10;
-   line(c,0,0,d*(1-u),j*7,col,4);line(c,0,0,d*(1-u)*.8,j*6,ivory,2)
-  }
-  if(f.travel){
-   c.translate(105*u,0);
-   if(familyOf(b)===1){c.rotate(12*u);pic(c,sawBlade,0,0)}
-   else if(familyOf(b)===3)for(const j of [-1,0,1])pic(c,missile,0,j*22*u);
-   else for(const j of [-1,1])box(c,0,j*5,9,3,gold)
-  }
- }else if(k==='ray'){
-  const w=clamp(f.size||2,1,6);
-  line(c,x,y,r,b,col,w*(2-u));
-  if(full){line(c,x,y,r,b,ivory,w*.7);light(c,r,b,27,col,.9)}
- }else if(k==='flame'){
-  c.translate(x,y);c.rotate(r);
-  for(let j=-3;j<=3;j++){
-   const a=j*.19,l=b*(.52+.42*u+.11*sin(j*4+f.id)),dx=cos(a),dy=sin(a);
-   line(c,dx*9,dy*9,dx*l*.87,dy*l*.87,j%2?col:gold,5);
-   const n=10+6*sin(j*4+f.id);
-   box(c,dx*l-n*.5,dy*l-n*.5,n,n,j%2?gold:col);
-   if(full){light(c,dx*l,dy*l,26,col,.54);box(c,dx*l-2,dy*l-2,5,5,ivory)}
-  }
- }else if(k==='plant'){
-  pic(c,chargeMine,x,y);ring(c,x,y,r*(.4+u),col,1)
- }else{
-  const cold=k==='frost',radius=clamp(r,1,280),size=radius*(cold?.6+.4*smoothStep(1.6*u):1-u*.85);
-  if(full)light(c,x,y,size*1.3,col,.48);
-  ring(c,x,y,size,col,3);
-  if(cold){
-   for(let j=0;j<10;j++){
-    const a=j*TAU/10;
-    line(c,x+cos(a)*size*.52,y+sin(a)*size*.52,x+cos(a)*size,y+sin(a)*size,'#cffbff',3)
-   }
-  }else{
-   oval(c,x,y,size*.33,size*.33,'#1c1134');ring(c,x,y,size*.34,ivory,2);
-   for(let j=0;j<3;j++){
-    const a=j*TAU/3+u*5;
-    arcBand(c,x,y,size*.78,a,a+1.16,ivory,2)
-   }
-  }
- }
- c.restore();return true
+function classFx(c,f,t,full,g){
+ if(f.k!=='cut')return PixelFire.play(c,f,t,full,g);
+ const u=(t-f.t)/.225;
+ if(u>=0&&u<1)swingFx(c,f,u,full);
+ return true
 }
 
 function drawDohyo(c,p,t,full){
