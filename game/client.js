@@ -15,10 +15,11 @@ function audioStart(){
 }
 function sound(kind){
  if(!cfg.sound||!audioCtx)return;
- const t=audioCtx.currentTime;if(kind==='fire'&&t-lastSound<.072)return;
+ const t=audioCtx.currentTime,attack=['fire','cut','pulse','ray','flame','well','frost'].includes(kind);
+ if(attack&&t-lastSound<.072)return;
  const osc=audioCtx.createOscillator(),amp=audioCtx.createGain(),end=kind==='boom'?.26:.08;
- if(kind==='fire')lastSound=t;
- const [fr,to,type,vol]=({boom:[123,24,'sawtooth',.065],fire:[163,39,'square',.024],hit:[258,63,'triangle',.05],click:[610,378,'sine',.05],zap:[920,112,'triangle',.035],ring:[425,1250,'sine',.048]})[kind]||[104,49,'sine',.06];
+ if(attack)lastSound=t;
+ const [fr,to,type,vol]=({cut:[244,34,'triangle',.10],pulse:[370,91,'square',.022],ray:[1370,219,'sine',.034],well:[230,42,'sine',.068],frost:[515,1200,'triangle',.035],flame:[92,48,'sawtooth',.038],boom:[123,24,'sawtooth',.065],fire:[163,39,'square',.024],hit:[258,63,'triangle',.05],click:[610,378,'sine',.05],zap:[920,112,'triangle',.035],ring:[425,1250,'sine',.048]})[kind]||[104,49,'sine',.06];
  osc.type=type;osc.frequency.setValueAtTime(fr,t);osc.frequency.exponentialRampToValueAtTime(to,t+end);amp.gain.setValueAtTime(vol,t);amp.gain.exponentialRampToValueAtTime(.0001,t+end);
  osc.connect(amp);amp.connect(audioCtx.destination);osc.start();osc.stop(t+end)
 }
@@ -109,9 +110,10 @@ function doClick(act,n){
   case 'store':storePage=n;return shop(game.ps[me],false);
   case 'tryMutation':mutationPreview=n;return labPage(game.ps[me],true);
   case 'sealTier':sealTier=n;return artifactShelf(game.ps[me],true);
+  case 'testArm':galleryPose=2;styleBack=setupType;return setup('heroes');
   case 'dress':styleBack=setupType;return setup('heroes');
   case 'look':cfg.looks[cfg.h]=n;persist();return gallery(true);
-  case 'heroes':styleBack='solo';return setup(act);
+  case 'heroes':styleBack='home';return setup(act);
   case 'solo':case 'host':case 'join':return setup(act);
   case 'pose':galleryPose=n;return gallery(true);
   case 'coop':return coop();
@@ -132,7 +134,12 @@ function doClick(act,n){
   case 'fx':cfg.full=!cfg.full;persist();return settings();
   case 'sound':cfg.sound=!cfg.sound;persist();audioStart();return settings();
   case 'hero':case 'mount':case 'mode':case 'world':case 'gun':{
-   if(act==='mount')cfg.styles[cfg.h]=n;else cfg[({hero:'h',gun:'g'})[act]||act]=n;
+   if(act==='mount')cfg.styles[cfg.h]=n;
+   else if(act==='hero'){
+    cfg.byRack[rackType(cfg.h)]=cfg.g;
+    cfg.h=n;cfg.g=cfg.byRack[rackType(n)]
+   }else if(act==='gun')cfg.byRack[rackType(cfg.h)]=cfg.g=n;
+   else cfg[act]=n;
    persist();return setup(setupType,true)
   }
   case 'retry':return local();
@@ -145,7 +152,7 @@ function doClick(act,n){
   case 'returnShop':return syncUI(true);
   case 'selectGun':inventory=inventory===n?-1:n;return syncUI(true);
   case 'merge':case 'main':case 'sell':inventory=-1;break;
-  case 'style':cfg.styles[cfg.h]=(game.ps[me].mount+1)%3;persist();break;
+  case 'style':cfg.styles[game.ps[me].h]=(game.ps[me].mount+1)%3;persist();break;
  }
  action(act,n)
 }

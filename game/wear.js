@@ -121,13 +121,14 @@ function drawLab(c,g,p,z,width,height,full){
   const u=mod(t*.86+i*.25,1);box(c,x-13+i*9,y-36-u*18,3,3,i%2?ivory:v)
  }
 }
-function extraLoot(c,g,l,full){
+function extraLoot(c,g,l,full,h){
  const gift=l.item!==undefined,b=boosts[l.boost],r=gift?items[l.item][5]:b[5],a=gift?tiers[r]:b[2];
  const x=l.x,y=l.y-5+sin(l.age*5)*2;
  oval(c,x,l.y+6,10,4,'#17133490');
  if(full)light(c,x,y,29,a,.82);
  oval(c,x,y,12,12,ink);ring(c,x,y,11,a,2);
- pic(c,gift?hasRule(g,'command')?artifactIcons[0]:itemSprites[l.item]:itemSprites[b[3]],x,y,.88);
+ const icon=gift?hasRule(g,'command')?artifactIcons[0]:gearIcon(h,l.item):itemSprites[b[3]];
+ pic(c,icon,x,y,Math.min(.88,21/Math.max(icon.width,icon.height)));
  if(gift){for(let j=0;j<=r;j++)box(c,x-r*2-1+j*4,y+10,3,3,a)}
  else{box(c,x+4,y-11,10,5,ink);box(c,x+7,y-14,5,10,ink);box(c,x+5,y-10,8,3,a);box(c,x+8,y-13,3,9,a)}
 }
@@ -258,7 +259,7 @@ function genome(c,p,t,front){
  if(has(6))stamp(6,0,-shelf-(p.it?.crown?10:2),.72);
  if(has(3))stamp(3,p.h===3?9:p.h===1?6:3,-head+1,.48);
  if(has(11))stamp(11,0,-peak-11+beat,.88);
- if(has(7)&&!(p.mount===0&&p.ws.length&&p.h!==3)){
+ if(has(7)&&!(p.ws.length&&handHeld(p,0))){
   for(const j of [-1,1]){
    const running=p.motion>.1,arm=running?Wardrobe.gait(p.h,runPose(p)).leg(j).arm:0;
    const raised=p.h===2&&!running&&(p.skin===1||p.skin===5)&&j<0;
@@ -372,16 +373,16 @@ const wearShapes={
   P('#663b47',1,2,8,4,17,2,16,6,11,8,5,7,1,5);L(3,3,6,4,gold);L(13,4,16,3,gold)
  })
 };
-function gearArt(id){
+function gearArt(id,h){
  if(id>=actionCount){
   const h=Math.floor((id-actionCount)/3),j=(id-actionCount)%3;
   return {icon:talentPins[h][j],col:heroes[h][4],stat:true}
  }
- const stat=id>=items.length,t=stat?training[id-items.length]:null;
- return {icon:itemSprites[stat?t[4]:id],col:stat?powerColors[t[6]]:tiers[items[id][5]],stat}
+ const stat=id>=items.length,t=stat?coursesFor(h)[id-items.length]:null;
+ return {icon:stat?itemSprites[t[4]]:gearIcon(h,id),col:stat?powerColors[t[6]]:tiers[items[id][5]],stat}
 }
-function charm(c,id,x,y,size){
- const {icon,col,stat}=gearArt(id);
+function charm(c,id,x,y,size,h){
+ const {icon,col,stat}=gearArt(id,h);
  if(stat){
   oval(c,x,y,size*.51,size*.51,ink);ring(c,x,y,size*.46,col,Math.max(.75,size*.1))
  }
@@ -396,7 +397,7 @@ function pinFocus(c,x,y,s,col){
 }
 // Bake the straps once per inventory revision at the arena's 2x resolution.
 // They stay attached to the shoulder as a single animated layer.
-function shoulderRack(plan,tone){
+function shoulderRack(plan,tone,h){
  const {s,points,width}=plan,H=94,X=Math.ceil(width);
  const plate=sheet(X*4,H*2),c=plate.getContext('2d');
  c.imageSmoothingEnabled=false;c.setTransform(2,0,0,2,2*X,138);
@@ -420,22 +421,22 @@ function shoulderRack(plan,tone){
   }
   if(s>5){box(c,x-s*.4,y-s*.4,s*.8,s*.8,ink);box(c,x-s*.28,y-s*.28,s*.56,s*.56,'#584066')}
  }
- for(let a of points)charm(c,a.id,a.x,a.y,s);
+ for(let a of points)charm(c,a.id,a.x,a.y,s,h);
  return plate
 }
 function wear(c,p,t,focus=-1){
- const plan=kitPlan(p),{s,shape,torso,anchors,points}=plan;
+ const plan=kitPlan(p),{s,shape,torso,anchors,points}=plan,h=p.h;
  const lift=gaitOffset(p),shift=weightShift(p),tone=heroes[p.h][4];
  const newest=t-p.wearAt<1.75?(p.wearNow??p.worn[0]):-1;
  const hot=focus>=0?focus:newest;
  c.save();c.translate(Math.round(shift),Math.round(lift));
  if(points.length){
-  const plate=plan.plate||(plan.plate=shoulderRack(plan,tone));
+  const plate=plan.plate||(plan.plate=shoulderRack(plan,tone,h));
   c.drawImage(plate,-plate.width/4,-69,plate.width/2,plate.height/2);
   if(hot>=0)for(const q of points)if(q.id===hot)pinFocus(c,q.x,q.y,s,gold)
  }
  for(const {id,j} of torso){
-  const {col,stat}=gearArt(id),key=stat?null:items[id][0];
+  const {col,stat}=gearArt(id,h),key=stat?null:items[id][0];
   const [x,y]=anchors[j],selected=hot===id;
   if(selected)light(c,x,y,10,col,.47);
   if(key==='crown'){
@@ -466,7 +467,7 @@ function wear(c,p,t,focus=-1){
   if(j===4)pic(c,wearShapes.band,x-2,y-2,.83);
   if(j===5){line(c,x-4,y+5,x,y,ink,3);line(c,x-4,y+5,x,y,col,1)}
   if(j===7||j===6)pic(c,wearShapes.pack,x,y,.75);
-  charm(c,id,x,y,10);
+  charm(c,id,x,y,10,h);
   if(selected)pinFocus(c,x,y,11,gold)
  }
  c.restore()
@@ -500,6 +501,6 @@ function shadowHero(c,e,t){
  oval(c,x,y+11,20,6,'#942858');light(c,x,y-4,35,'#fe176d',.4);
  const q={h:e.copy,skin:e.skin,id:0,walk:e.phase,motion:1};
  c.save();c.translate(x,y);c.scale(e.face*.84,.84);c.filter='brightness(0.55) sepia(1) hue-rotate(260deg) saturate(5)';
- drawActor(c,q,t,true);c.filter='none';pic(c,weaponSprites[e.gun],14,0,.95);c.restore();
+ drawActor(c,q,t,true);c.filter='none';pic(c,armArt(e.copy,e.gun),e.copy===3?-34:20,e.copy===3?-38:0,.95);c.restore();
  print(c,'ТЕНЬ',x,y-58,10,'#ffa6dc');box(c,x-16,y-51,32,4,ink);box(c,x-15,y-50,Math.ceil(30*e.hp/e.max),2,'#ff4894')
 }

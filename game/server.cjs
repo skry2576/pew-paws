@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const read=k=>fs.readFileSync(path.join(__dirname,k),'utf8');
-const {Game,actionCount,visibleEnemy,extraOptions,netActions}=new Function(read('data.js')+'\n'+read('game.js')+'\nreturn {Game,actionCount,visibleEnemy,extraOptions,netActions};')();
+const {Game,actionCount,visibleEnemy,visibleShot,extraOptions,netActions}=new Function(read('data.js')+'\n'+read('game.js')+'\nreturn {Game,actionCount,visibleEnemy,visibleShot,extraOptions,netActions};')();
 const file=path.join(__dirname,'Pew-Paws.html');
 if(!fs.existsSync(file))require('./build.cjs');
 const rooms=new Map(),host=process.env.LAN==='1'?'0.0.0.0':'127.0.0.1',port=Number(process.env.PORT)||8174;
@@ -21,7 +21,7 @@ function player(cfg){
 }
 function snapshot(g,last){
  const {blasts,echoes,...rest}=g;
- return {...rest,fx:g.fx.filter(x=>x.id>last),shots:g.shots.map(({x,y,a,g,enemy})=>({x,y,a,g,enemy})),en:g.en.map(visibleEnemy)}
+ return {...rest,fx:g.fx.filter(x=>x.id>last),shots:g.shots.map(visibleShot),en:g.en.map(visibleEnemy)}
 }
 const allowed=new Set(netActions);
 const server=http.createServer((req,res)=>{

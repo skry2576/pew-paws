@@ -2,9 +2,9 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const load=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
 const math=Object.assign(Object.create(Math),{random:()=>.67});
-const {Game,guns,heroes,items,talentMax,skillTrees,weapon,engineering,machine,grip,
+const {Game,guns,machines,heroes,items,talentMax,skillTrees,weapon,engineering,machine,grip,
  maxhp,Rule,netActions,gpower}=new Function('Math',load('data')+'\n'+load('game')+
- '\nreturn {Game,guns,heroes,items,talentMax,skillTrees,weapon,engineering,machine,grip,maxhp,Rule,netActions,gpower}')(math);
+ '\nreturn {Game,guns,machines,heroes,items,talentMax,skillTrees,weapon,engineering,machine,grip,maxhp,Rule,netActions,gpower}')(math);
 const dt=1/60,eq=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 function start(h,g=0,mount=0,count=1,rules=0){
  const cfg={h,g,mount,rules,world:0,mode:2};
@@ -70,11 +70,11 @@ for(let r=0;r<=4;r++){
  {
   const [g,p]=start(2);p.talents=range;
   eq(maxhp(p),150+15*r);
-  for(const d of [78,115]){
-   g.en=[];const e=target(g,d);p.ws=[weapon(0)];
-   g.shoot(p,p.ws[0],0,dt);
-   for(let k=0;k<14;k++)g.bullets(dt);
-   eq(e.hp,1e6-14*(d<95?1+.2*r:1))
+  for(const d of [78,105,160]){
+   g.en=[];const e=target(g,d);p.ws=[weapon(2)];
+   for(let k=0;k<18;k++){g.t+=dt;g.shoot(p,p.ws[0],0,dt)}
+   assert.equal(g.shots.length,0);
+   eq(e.hp,d>125?1e6:1e6-59*(d<95?1+.2*r:1))
   }
   const blasts=[];g.bomb=(...args)=>blasts.push(args);g.skill(p);
   eq(p.inv,3+.5*r);for(let k=0;k<190;k++)g.updateHero(p,{},dt);
@@ -105,7 +105,7 @@ for(let r=0;r<=4;r++){
  }
 }
 {
- // Overlapping deployment zones, eight guns each, repeated skill.
+ // Overlapping deployment zones, eight devices each, repeated skill.
  const [g,p,q]=start(3,0,0,2);
  for(const a of [p,q]){
   a.slots=8;a.ws=Array.from({length:8},(_,i)=>weapon(i,i%4));
@@ -122,16 +122,26 @@ let cases=0;
 for(let gun=0;gun<guns.length;gun++)for(let mount=0;mount<3;mount++)for(let rank=0;rank<=4;rank++){
  const [g,p]=start(3,gun,mount);p.talents=[0,rank,0];
  p.ws[0].r=rank;p.it.mech=1;p.it.power=1;p.it.pierce=2;p.up.mech=20;
- const def=guns[gun];eq(engineering(p),1.3*1.5);eq(machine(p),1.3*1.5*1.18);
+ const def=machines[gun];eq(engineering(p),1.3*1.5);eq(machine(p),1.3*1.5*1.18);
  const q=grip(p,0,g.t);assert(Math.hypot(q.x-p.x,q.y-p.y)>20);
- const dmg=def[1]*gpower(rank)*1.3*1.5*1.18*(1+rank*.2);
- target(g);for(let k=0;k<20&&!g.shots.length;k++)g.shoot(p,p.ws[0],0,dt);
- assert.equal(g.shots.length,def[3]);
- for(let s of g.shots){assert(s.pet);eq(s.n,dmg);assert.equal(s.g,gun);assert.equal(s.pierce,def[5]+2)}
- g.skill(p);let o=g.pets[0];g.shots=[];g.en=[];
- target(g,o.x-p.x+80,o.y-p.y);for(let k=0;k<20&&!g.shots.length;k++)g.updatePets(dt);
- assert.equal(g.shots.length,def[3]);
- for(const s of g.shots){assert.equal(s.g,gun);eq(s.n,dmg*.72);eq(s.blast,def[6]);eq(s.pierce,def[5]+2)}
+ const dmg=def.damage*gpower(rank)*1.3*1.5*1.18*(1+rank*.2);
+ const run=(o,scale)=>{
+  g.shots=[];g.traps=[];g.en=[];
+  const e=target(g,o.x-p.x+80,o.y-p.y);
+  const w=o.k===0?o:p.ws[0];
+  for(let k=0;k<20&&!w.n;k++)o.k===0?g.updatePets(dt):g.shoot(p,w,0,dt);
+  assert.equal(w.n,1);
+  const expected=dmg*scale*([0,3].includes(gun)?1:1.24);
+  if([0,1,3].includes(gun)){
+   assert.equal(g.shots.length,def.count);
+   for(const s of g.shots){
+    assert(s.pet);assert.equal(s.device,gun);eq(s.n,expected);assert.equal(s.pierce,gun===1?999:2);
+    assert.equal(s.blast,gun===3?43:0)
+   }
+  }else if(gun===6){assert.equal(g.traps.length,1);eq(g.traps[0].n,expected)}
+  else eq(1e6-e.hp,expected)
+ };
+ run(q,1);g.skill(p);let o=g.pets[0];run(o,.72);
  assert.equal(o.k,0);assert(o.kick>0);cases++
 }
 {
@@ -140,4 +150,4 @@ for(let gun=0;gun<guns.length;gun++)for(let mount=0;mount<3;mount++)for(let rank
  g.startWave();assert.notEqual(p.h,previous);assert.deepEqual(p.talents,[1,2,3]);
  assert(g.ps.every(o=>o.hp>0&&o.hp<=maxhp(o)))
 }
-console.log('15 talents × 4 ranks. All class actions, bonus caps and '+cases+' mobile / deployed gun pairs OK.');
+console.log('15 talents × 4 ranks. All class actions, bonus caps and '+cases+' mobile / deployed device pairs OK.');

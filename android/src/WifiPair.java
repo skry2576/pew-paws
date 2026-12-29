@@ -10,6 +10,8 @@ import java.util.concurrent.*;
 // A single, user-initiated match on a trusted local Wi-Fi network. Never a web/file server.
 final class WifiPair {
     private static final int PORT=41873;
+    // Class-specific loadouts give old slot numbers different meanings.
+    private static final String PROTOCOL="PP/2 ";
     private final Play owner;
     private final BlockingQueue<String> queue=new ArrayBlockingQueue<>(15);
     private volatile boolean closed;
@@ -67,8 +69,8 @@ final class WifiPair {
                     Socket s=listener.accept();peer=s;
                     try{
                         s.setSoTimeout(3500);
-                        if(sameSubnet(s.getInetAddress())&&read(new DataInputStream(s.getInputStream()),48).equals("PP/1 "+pin)){
-                            send(new DataOutputStream(s.getOutputStream()),"PP/1 OK");break;
+                        if(sameSubnet(s.getInetAddress())&&read(new DataInputStream(s.getInputStream()),48).equals(PROTOCOL+pin)){
+                            send(new DataOutputStream(s.getOutputStream()),PROTOCOL+"OK");break;
                         }
                     }catch(IOException ignored){}
                     s.close();peer=null;
@@ -80,8 +82,8 @@ final class WifiPair {
                 InetAddress ip=parseIPv4(arg[1]);if(!sameSubnet(ip))throw new IOException();
                 peer=wifi.getSocketFactory().createSocket();
                 peer.connect(new InetSocketAddress(ip,PORT),6000);peer.setSoTimeout(5000);
-                send(new DataOutputStream(peer.getOutputStream()),"PP/1 "+arg[2]);
-                if(!read(new DataInputStream(peer.getInputStream()),48).equals("PP/1 OK"))throw new IOException();
+                send(new DataOutputStream(peer.getOutputStream()),PROTOCOL+arg[2]);
+                if(!read(new DataInputStream(peer.getInputStream()),48).equals(PROTOCOL+"OK"))throw new IOException();
             }
             if(closed)return;
             peer.setTcpNoDelay(true);peer.setSoTimeout(15000);

@@ -26,7 +26,7 @@ function sendWifi(){
   if(!game)return;
   let {blasts,echoes,...state}=game;
   state.fx=game.fx.filter(f=>f.id>s.since);s.since=game.fxid;
-  state.shots=game.shots.map(({x,y,a,g,enemy})=>({x,y,a,g,enemy}));
+  state.shots=game.shots.map(visibleShot);
   state.en=game.en.map(visibleEnemy);
   if(game.phase!=='play'){state.en=[];state.loot=[];state.pets=[];state.shots=[];state.traps=[];state.pools=[];state.fx=[];}
   tell('packet '+JSON.stringify({state,rev:s.rev},(k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v))
@@ -72,14 +72,19 @@ function validState(g){
   if(!array(p.choices,5)||!p.choices.every(i=>index(i,actionCount)&&(i<items.length||index(p.grades?.[i],4)))||
     !array(p.shop,12)||!p.shop.every(a=>a===null||a&&Number.isFinite(a.cost)&&(a.g===undefined?index(a.key,items.length):gun(a))))return false
  }
- return array(g.pools,8)&&array(g.traps,32)&&g.traps.every(a=>position(a)&&index(a.k,2))&&
+ return array(g.pools,8)&&array(g.traps,96)&&g.traps.every(a=>position(a)&&index(a.k,3)&&
+   (a.k!==2||Number.isFinite(a.tick)&&Number.isFinite(a.r)))&&
   array(g.en,swarmLimit+4)&&g.en.every(e=>position(e)&&index(e.kind,5)&&
    (e.biome===undefined||index(e.biome,4))&&(e.copy===undefined||index(e.copy,5)&&index(e.skin,6)&&index(e.gun,guns.length)))&&
   array(g.pets,96)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,6)&&(o.k!==5||index(o.i,g.ps[o.owner].followers.length))&&(o.g===undefined||index(o.g,guns.length))&&
    (o.k!==0||o.g===undefined||index(o.r,7)&&Number.isFinite(o.kick)))&&
   array(g.loot,1800)&&g.loot.every(l=>position(l)&&Number.isFinite(l.age)&&(l.item===undefined||validGift(l.item))&&
    (l.boost===undefined||index(l.boost,boosts.length)))&&
-  array(g.shots,450)&&g.shots.every(s=>position(s)&&(s.enemy===true||index(s.g,guns.length)))&&array(g.fx,165)
+  array(g.shots,450)&&g.shots.every(s=>position(s)&&(s.enemy===true||index(s.g,guns.length))&&
+   (s.device===undefined||[0,1,3].includes(s.device)))&&
+  array(g.fx,165)&&g.fx.every(f=>position(f)&&Number.isFinite(f.t)&&Number.isFinite(f.r)&&Number.isFinite(f.b)&&
+   (f.k!=='cut'||index(f.g,martial.length)&&(f.side===undefined||f.side===1||f.side===-1))&&
+   (f.k!=='ray'||Number.isFinite(f.size)))
 }
 function sanitize(k,v){
  if(k==='__proto__'||k==='prototype'||k==='constructor'||k==='toString'||k==='valueOf')throw Error();
@@ -137,7 +142,7 @@ function nativeEvent(text){
  if(kind==='packet'){
   try{receiveWifi(text.slice(7));return}catch{home();toast('Несовместимые версии игры');return}
  }
- if(kind==='disconnected'){home();toast('Связь прервана. Проверь Wi-Fi, адрес и код комнаты.')}
+ if(kind==='disconnected'){home();toast('Связь прервана. Проверь версии игры, Wi-Fi, адрес и код комнаты.')}
 }
 if(nativeApp)window.addEventListener('message',e=>{
  if(channel||e.data!=='pew-paws'||e.ports.length!==1)return;

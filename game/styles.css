@@ -372,3 +372,19 @@ button.pair{min-height:19cqw;padding:2cqw 2.5cqw}
  .growthTabs{margin:.2cqw 0}
  .learnClass{font-size:3cqw;padding:.15cqw 1.35cqw}
 }
+
+/* Class armories */
+.rackNote{text-align:center;font-size:3.25cqw;line-height:1.23;color:#93eee9;margin:0 0 1.6cqw}
+.shop .rackNote{margin:1.6cqw 0 0}
+.gdesc small{display:inline-block;font-size:2.95cqw;color:#b3e6fb;white-space:nowrap}
+.rackPick img{object-fit:contain}
+@container (min-aspect-ratio: 1/2){
+ .loadout .rackNote{margin:0 0 1cqw;font-size:3.05cqw}
+}
+.loadout .rackNote{display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+.rackNote .learnClass{margin:0;flex:none;min-width:22cqw;font-size:3.12cqw;min-height:6.4cqw}
+.loadout .gdesc small{line-height:1.2;vertical-align:middle}
+@container (min-aspect-ratio: 14/25){
+ .loadout:not(.gallery) .rackNote{margin-bottom:.65cqw}
+ .loadout:not(.gallery) .gdesc p{margin:.5cqw 0;line-height:1.19}
+}

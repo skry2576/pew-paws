@@ -121,3 +121,34 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})));
  console.log('Two engineers. Separate point budgets and matching turret loadouts OK.');
 }
+{
+ let host,guest;
+ host=create(true,x=>guest.receiveWifi(x.slice(7)),{h:2,g:2});
+ guest=create(false,x=>host.receiveWifi(x.slice(7)),{h:3,g:6});
+ guest.join();
+ const g=host.game(),[tank,engineer]=g.ps;
+ g.en=[];g.spawnCD=20;
+ const e=g.spawn(0,50,0);e.x=tank.x+50;e.y=tank.y;e.hp=e.max=5000;
+ for(let k=0;k<12;k++)host.step();
+ host.sendWifi();const state=guest.game();
+ assert.equal(state.ps[0].ws[0].g,2);assert.equal(state.ps[1].ws[0].g,6);
+ assert(state.fx.some(f=>f.k==='cut'&&f.g===2));
+ assert(state.traps.some(a=>a.k===2&&a.owner===1));
+ const old=structuredClone(state);
+ for(const [i,gId] of [0,1,3].entries()){
+  g.shots=[];const w=engineer.ws[0];w.g=gId;w.cd=0;
+  g.operate(engineer,w,0,1);host.sendWifi();
+  const shots=guest.game().shots;
+  assert.equal(shots.length,[2,1,3][i]);
+  assert(shots.every(s=>s.device===gId&&s.hits===undefined&&s.seek===undefined));
+ }
+ for(const f of [
+  s=>{s.fx.find(o=>o.k==='cut').g=10},
+  s=>{s.traps[0].r=null},
+  s=>{s.shots=[{g:0,device:15,x:0,y:0}]}
+ ]){
+  const bad=structuredClone(old);f(bad);
+  assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})))
+ }
+ console.log('Mixed Wi-Fi team. Sword arcs, mines, twin nails, discs and rockets OK.')
+}

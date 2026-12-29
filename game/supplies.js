@@ -26,11 +26,11 @@ function hudExtras(p,boss){
  }else if(p.found&&t-p.lootAt<2.1){
   const {k,i,r}=p.found;
   if(k===0){text=boosts[i][0]+(boosts[i][1]?' · '+boosts[i][1]+' с':' · +25');color=boosts[i][2];icon=itemSprites[boosts[i][3]]}
-  if(k===1){text=items[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[i]}
+  if(k===1){text=gearList(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=gearIcon(p.h,i)}
   if(k===2){text='Печать · '+rarities[r];color=tiers[r];icon=artifactIcons[0]}
   if(k===3){text=mutations[i][1];color=mutations[i][3];icon=anatomy[i]}
-  if(k===4){text=training[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
-  if(k===5){text='Загадка · '+surprises[i];color=artifacts[15][3];icon=artifactIcons[15]}
+  if(k===4){text=coursesFor(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
+  if(k===5){text='Загадка · '+surpriseName(p.h,i);color=artifacts[15][3];icon=artifactIcons[15]}
   if(k===7){text=skillTrees[p.h][i][0]+' · '+numerals[r];color=tiers[r];icon=talentPins[p.h][i]}
   if(k===6){text='Компенсация · +'+i;color=gold;icon=coinSprite}
  }else if(lab&&!lab.open&&game.wave===1&&time>5&&time<8){
@@ -44,7 +44,7 @@ function hudExtras(p,boss){
 function ruleScreen(stay=false){
  const count=countRules(cfg.rules),rows=artifacts.map(([k,title,desc,col],i)=>{
   const on=!!(cfg.rules&Rule[k]);
-  const legend=i===19&&validGift(cfg.legacy)?'<small>Сейчас · '+items[cfg.legacy][1]+'</small>':'';
+  const legend=i===19&&validGift(cfg.legacy)?'<small>Сейчас · '+gearList(cfg.h)[cfg.legacy][1]+'</small>':'';
   return '<button class="ruleCard'+(on?' chosen':'')+'" aria-pressed="'+on+'" data-go="rule" data-n="'+i+'" style="--tone:'+col+'">'+
    img(artifactIcons[i])+'<div><strong>'+title+'</strong><p>'+tint(desc)+'</p>'+legend+'</div><span>'+(on?'✓':'+')+'</span></button>'
  }).join('');
@@ -58,7 +58,7 @@ function activeRules(p){
  const bits=artifacts.map(([k,title,desc,a],i)=>hasRule(game,k)?'<div class="miniRule">'+img(artifactIcons[i])+'<div><b style="color:'+a+'">'+title+'</b><p>'+tint(desc)+'</p></div></div>':'').join('');
  let foot='';
  if(hasRule(game,'evolution'))foot+='<p>У врагов · '+enemyGifts.map((x,i)=>x+' ×'+game.evolution[i]).join(' · ')+'</p>';
- if(hasRule(game,'enigma'))foot+='<p>Следующее умение · '+surprises[p.surprise]+'</p>';
+ if(hasRule(game,'enigma'))foot+='<p>Следующее умение · '+surpriseName(p.h,p.surprise)+'</p>';
  if(hasRule(game,'prestige'))foot+='<p>Клятвы · '+game.oaths+'/3</p>';
  return '<details class="activeRules panel"><summary>Артефакты · '+countRules(game.rules)+'</summary>'+foot+bits+'</details>'
 }
@@ -108,9 +108,9 @@ function equipmentPanel(id=-1,stay=false){
    return [name+' '+numerals[rank-1],effect(rank),talentPins[p.h][j],tiers[rank-1],heroes[p.h][1]]
   }
   if(i<items.length){
-   const [key,name,desc,,,r]=items[i];return [name+' ×'+p.it[key],desc,itemSprites[i],tiers[r],rarities[r]]
+   const [key,name,desc,,,r]=gearList(p.h)[i];return [name+' ×'+p.it[key],desc,gearIcon(p.h,i),tiers[r],rarities[r]]
   }
-  const [key,name,,unit,sprite,desc,color]=training[i-items.length];
+  const [key,name,,unit,sprite,desc,color]=coursesFor(p.h)[i-items.length];
   return [name+' '+plus(p.up[key])+unit,desc,itemSprites[sprite],powerColors[color],'Усиление']
  }
  let html=top('Снаряжение','inspectDone')+'<div class="kitTop"><h3>'+heading+'</h3>'+outfitView;
@@ -128,8 +128,8 @@ function equipmentPanel(id=-1,stay=false){
  const group=(name,cards)=>cards.length?'<h3 class="label">'+name+'</h3>'+cards.join(''):'';
  const row=(title,desc,icon,col)=>'<div class="miniRule">'+img(icon)+'<div><b style="color:'+col+'">'+title+'</b><p>'+tint(desc)+'</p></div></div>';
  html+=group('Временные эффекты',boosts.flatMap(([name,,col,icon,desc],i)=>activeBoost(p,i)?[row(name+' · '+Math.ceil(p.boosts[i])+' с',desc,itemSprites[icon],col)]:[]));
- html+=group('Мутации',p.mutations.map(i=>row(mutations[i][1],mutations[i][2],anatomy[i],mutations[i][3])));
- html+=group('Питомцы',p.followers.map(i=>row(items[i][1],'Стреляет с силой '+(20+items[i][5]*12)+' до бонуса инженерии.',allyBud,tiers[items[i][5]])));
+ html+=group('Мутации',p.mutations.map(i=>row(mutations[i][1],mutationInfo(p.h,i)[2],anatomy[i],mutations[i][3])));
+ html+=group('Питомцы',p.followers.map(i=>row(gearList(p.h)[i][1],(p.h===2?'Бьёт вблизи с силой ':'Стреляет с силой ')+(20+items[i][5]*12)+' до бонуса инженерии.',allyBud,tiers[items[i][5]])));
  html+=activeRules(p)+'<div class="bottom">'+btn('inspectDone',game.phase==='shop'?'В МАГАЗИН':'К ПАУЗЕ','gold cta')+'</div>';
  show('inspect',html,'gearViewer',stay);dressedPreview(p,-1,id)
 }
@@ -141,14 +141,14 @@ function labPage(p,stay){
  let html=shelfHead(p,'Мутации');
  if(p.labUsed||!p.labMenu.length){
   const j=p.mutations.at(-1);
-  html+='<div class="labStage">'+outfitView+'</div><div class="panel center"><h2 style="color:'+mutations[j][3]+'">'+mutations[j][1]+'</h2><p>'+tint(mutations[j][2])+'</p></div><p class="labLead">'+(p.mutations.length===mutations.length?'Собраны все мутации.':'Активно мутаций · '+p.mutations.length+' из '+mutations.length+'. Ищи ещё домики, чтобы добавить новые.')+'</p>'+btn('store','В МАГАЗИН','gold cta',0);
+  html+='<div class="labStage">'+outfitView+'</div><div class="panel center"><h2 style="color:'+mutations[j][3]+'">'+mutations[j][1]+'</h2><p>'+tint(mutationInfo(p.h,j)[2])+'</p></div><p class="labLead">'+(p.mutations.length===mutations.length?'Собраны все мутации.':'Активно мутаций · '+p.mutations.length+' из '+mutations.length+'. Ищи ещё домики, чтобы добавить новые.')+'</p>'+btn('store','В МАГАЗИН','gold cta',0);
   show('shop',html,'labPage',false);dressedPreview(p);return
  }
  if(!p.labMenu.includes(mutationPreview))mutationPreview=p.labMenu[0];
  html+='<div class="labStage">'+outfitView+'<div class="labTag">Примерка · '+mutations[mutationPreview][1]+'</div></div>';
  html+='<p class="labLead">'+(p.mutations.length?'Активно · '+p.mutations.length+' из '+mutations.length+'. Выбери ещё одну. Все мутации действуют вместе.':'Выбери одну мутацию. Первая бесплатна. Следующие добавятся к ней.')+'</p>';
  html+='<div class="stack">'+p.labMenu.map(i=>{
-  const [,name,desc,tone]=mutations[i];
+  const [,name,desc,tone]=mutationInfo(p.h,i);
   return '<button class="ruleCard'+(i===mutationPreview?' chosen':'')+'" style="--tone:'+tone+'" data-go="tryMutation" data-n="'+i+'" aria-pressed="'+(i===mutationPreview)+'">'+img(anatomy[i])+'<div><strong>'+name+'</strong><p>'+tint(desc)+'</p></div><span>'+(i===mutationPreview?'✓':'›')+'</span></button>'
  }).join('')+'</div>';
  const price=mutationCost(p);
@@ -163,7 +163,7 @@ function artifactShelf(p,stay){
  if(hasRule(game,'delusion')){
   html+='<div class="label">Наваждение</div><div class="panel">';
   if(p.guess===-1)html+='<h3>Какой знак был в начале волны?</h3><p>Верный ответ вернёт ставку и даст предмет. Ошибка стоит 10 монет.</p><div class="symbolGrid">'+symbols.map((s,i)=>btn('recall',moons[i]+'<span>'+s+'</span>','',i,p.coins<10)).join('')+'</div>';
-  else html+='<strong>'+(p.guess===game.symbol?'Верно! '+(p.found?.k===1?items[p.found.i][1]:'Бонус получен'):'Потрачено 10 монет')+'</strong><p>Знак волны · '+symbols[game.symbol]+'</p>';
+  else html+='<strong>'+(p.guess===game.symbol?'Верно! '+(p.found?.k===1?gearList(p.h)[p.found.i][1]:'Бонус получен'):'Потрачено 10 монет')+'</strong><p>Знак волны · '+symbols[game.symbol]+'</p>';
   html+='</div>'
  }
  if(hasRule(game,'prestige')){
@@ -174,9 +174,9 @@ function artifactShelf(p,stay){
  if(hasRule(game,'devotion')){
   const ids=items.map((_,i)=>i).filter(i=>validGift(i)&&p.it[items[i][0]]);
   html+='<div class="label">Преданность · '+p.followers.length+'/3</div><div class="panel">';
-  if(p.offered||p.followers.length>=3)html+='<strong>Питомец в команде</strong><p>'+p.followers.map(n=>items[n][1]).join(' · ')+'</p>';
+  if(p.offered||p.followers.length>=3)html+='<strong>Питомец в команде</strong><p>'+p.followers.map(n=>gearList(p.h)[n][1]).join(' · ')+'</p>';
   else if(!ids.length)html+='<p>Найди или купи предмет, чтобы отдать его питомцу.</p>';
-  else html+='<h3>Отдай предмет питомцу</h3><p>Бонус вещи исчезнет. Питомец останется до конца забега. Чем выше редкость, тем больше урон.</p><div class="tagList">'+ids.map(i=>btn('offer',img(itemSprites[i])+'Отдать · '+items[i][1],tierCss(items[i][5]),i)).join('')+'</div>';
+  else html+='<h3>Отдай предмет питомцу</h3><p>Бонус вещи исчезнет. Питомец останется до конца забега. Чем выше редкость, тем больше урон.</p><div class="tagList">'+ids.map(i=>btn('offer',img(gearIcon(p.h,i))+'Отдать · '+gearList(p.h)[i][1],tierCss(items[i][5]),i)).join('')+'</div>';
   html+='</div>'
  }
  if(hasRule(game,'command')){
@@ -189,7 +189,7 @@ function artifactShelf(p,stay){
    const ids=items.map((_,i)=>i).filter(i=>claimable(p,i)&&items[i][5]===sealTier);
    html+='<p>За одну печать выбери один предмет. Неиспользованные печати сохранятся.</p><div class="stack sealList">';
    if(!ids.length)html+=btn('cashSeal','Обменять печать на '+money(12+sealTier*6),'',sealTier);
-   else html+=ids.map(i=>btn('claim',itemInfo(i)+'<span class="buy">Взять</span>','item '+tierCss(sealTier),i)).join('');
+   else html+=ids.map(i=>btn('claim',itemInfo(p.h,i)+'<span class="buy">Взять</span>','item '+tierCss(sealTier),i)).join('');
    html+='</div>'
   }
  }
@@ -210,6 +210,9 @@ function rememberItem(){
  if(validGift(current)&&cfg.legacy!==current){cfg.legacy=current;persist()}
 }
 function specialBack(){
+ if(screenName==='setup'&&setupType==='heroes'){
+  if(styleBack==='home')home();else setup(styleBack);return true
+ }
  if(screenName==='classHelp'){setup(setupType);return true}
  if(screenName==='artifacts'){setup(setupType);return true}
  if(screenName==='inspect'){syncUI(true);return true}
