@@ -12,7 +12,7 @@ for(let mode=0;mode<3;mode++){
  let q={...cfg,mode};g=new Game(q,[q]);for(let i=1;i<=(mode===0?20:mode===1?40:115);i++){
   assert.equal(g.wave,i);assert.equal(g.world,mode?Math.floor((i-1)/10)%4:0);
   if(mode===2){
-   const gate=g.route.portal||((g.t=g.route.next),g.openGate(),g.route.portal);
+   g.t=g.route.next;g.updateField(dt);const gate=g.route.portal;
    p=g.ps[0];p.x=gate.x;p.y=gate.y;g.updateField(dt);
    g.hurt(p,g.en.find(e=>e.id===gate.guard),1e12);
    g.en=g.en.filter(e=>e.hp>0);g.action(0,'portal');assert.equal(g.phase,'shop');

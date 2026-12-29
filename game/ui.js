@@ -206,6 +206,7 @@ function loadRun(mode=0){
   // Never call startWave() or issue the reward a second time.
   game=Object.setPrototypeOf({...scene,ps:[v.p],views:[viewSize(currentView())],fx:[],max:Infinity,
    blasts:scene.blasts.map(([, ...tail])=>[v.p,...tail])},Game.prototype);
+  scheduledRoute(game,true);
   migrateRun(v,v.p,game)
  }else{
   const q={view:currentView(),mode:v.mode,difficulty:difficultyOf(v.difficulty),world:v.start,h:v.p.h,g:v.p.ws[0].g,mount:v.p.mount,looks:looksFor(v.p.looks||cfg.looks)};
@@ -602,7 +603,7 @@ function setup(type,stay=false){
   html+=prepPaths()+armoryUI(cfg.h,cfg.g,cfg.styles[cfg.h]);
   if(driver){
    html+=pickDanger();
-   html+='<div class="bar modePick">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="mapLead">'+['20 волн','40 волн · 4 мира, по 10 волн в каждом','Без волн · найди портал, победи стража и зайди в магазин. Новый мир каждые 10 порталов.'][cfg.mode]+(cfg.mode===0?' · '+worlds[cfg.world][1]:'')+'</p>';
+   html+='<div class="bar modePick">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="mapLead">'+['20 волн','40 волн · 4 мира, по 10 волн в каждом',type==='solo'?'Без остановок · портал каждую 3-ю волну, хранитель с сундуком каждую 5-ю. Новый мир через 10 порталов.':'Без волн · найди портал, победи стража и зайди в магазин. Новый мир каждые 10 порталов.'][cfg.mode]+(cfg.mode===0?' · '+worlds[cfg.world][1]:'')+'</p>';
    if(cfg.mode!==1)html+='<div class="grid mapPick" aria-label="Стартовый мир">'+worlds.map((a,i)=>btn('world',a[0],cfg.world===i?'on':'',i)).join('')+'</div>'
   }else html+=(nativeApp?'<div class="label">IP первого телефона</div><input id="wifi-ip" type="text" maxlength="15" style="letter-spacing:.04em" placeholder="192.168.1.12" autocomplete="off">':'')+'<div class="label">Код с первого телефона</div><input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">';
   const count=countRules(cfg.rules);
@@ -750,7 +751,7 @@ function buildStats(p,open=false){
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · '+(game.mode===2?'∞ '+clockText(game.t)+' · Угроза '+game.d:'Волна '+game.wave)+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+(!net&&game.mode===2?btn('saveExit','Сохранить и выйти','routeSave'):'')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen',game.mode===2?'Враги и порталы ›':'Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+talentsPanel(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+btn('settings','Настройки')+btn('exit','Завершить забег')+'<section class="pauseItems"><h2>Предметы</h2>'+collection(p,true,true)+'</section>'+'</div>','overlay');
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · '+(game.mode===2?'∞ '+clockText(game.t)+(huntClock(game)?' · Волна '+fieldWave(game):' · Угроза '+game.d):'Волна '+game.wave)+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+(!net&&game.mode===2?btn('saveExit','Сохранить и выйти','routeSave'):'')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen',game.mode===2?'Враги и порталы ›':'Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+talentsPanel(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+btn('settings','Настройки')+btn('exit','Завершить забег')+'<section class="pauseItems"><h2>Предметы</h2>'+collection(p,true,true)+'</section>'+'</div>','overlay');
  if(pendingWeapon>=0){const i=pendingWeapon;pendingWeapon=-1;showDetail('weapon',i,true)}
 }
 function dockLine(p){
@@ -827,7 +828,7 @@ function talentsPanel(p){
 }
 function classHelp(preview=1,stay=false){
  const q=hero(config(),0),a=heroes[q.h];
- let extra=q.h===3?'<p>Каждые 3 с установки перестраиваются вокруг героя. Повторяют устройства по порядку, начиная с первого слота. Первая опора наносит 50% урона с 85% дальности. На IV ранге «Батареи» добавляются две тяжёлые с дальностью 102%. В одиночном режиме больший строй делит мощность реактора. Точный урон опор указан в карточке устройства.</p><p>Прокачка таланта выбирает его ульту. Переключайся между открытыми ультами в паузе или магазине. Перезарядка у них общая.</p>':
+ let extra=q.h===3?'<p>Каждые 3 с установки перестраиваются вокруг героя. Повторяют устройства по порядку, начиная с первого слота. Первая опора наносит 50% урона с 85% дальности. На IV ранге «Батареи» добавляются две тяжёлые с дальностью 102%. В одиночном режиме опоры делят мощность реактора. От неё зависит и прибавка за попадание. Если залп разделён на несколько снарядов, они делят бонус между собой. Урон опор смотри в карточке устройства.</p><p>Прокачка таланта выбирает его ульту. Переключайся между открытыми ультами в паузе или магазине. Перезарядка у них общая.</p>':
   q.h===2?'<p>В лапах основное оружие. Остальные бьют сами, когда враг в зоне удара. Меняй стойку между волнами.</p><p>«Землетрясение» бьёт по площади и стягивает к тебе рядовых врагов в радиусе 245. Пока ты неуязвим, они преследуют тебя и оставляют напарника в покое. Боссы, стражи и тени сопротивляются.</p><p>'+dojoStances.map((a,i)=>a+' · '+stanceNotes[i]).join('<br>')+'</p>':'';
  show('classHelp',top(a[1],'closeClass')+'<div class="panel bio"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2><b>'+a[2]+' · '+a[8]+' с</b></div><p>'+heroText(a)+'</p>'+extra+'</div>'+
   '<div class="label">Таланты класса</div><p>В бою открой «Усилить» → «'+a[1]+'». Один ранг стоит одно очко уровня.</p>'+
@@ -880,8 +881,42 @@ function syncUI(force=false){
   show(phase,'<div class="modal center"><h1>'+(won?'Победа!':'Забег окончен')+'</h1><h3>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+'</h3><p>'+(game.mode===2?'Время · '+clockText(game.t)+'<br>Пройдено порталов · ':'Пройдено волн · ')+num+'<br>Побеждено врагов · '+p.kills+'<br>Уровень · '+p.lv+'</p>'+sparkSummary(p)+(net?'':btn('paths','Развитие · '+costArt(account.sparks),'',0))+collection(p)+(won&&game.mode===1?btn('extend','Продолжить без лимита','gold'):'')+(net?'':btn('retry','Ещё раз','gold'))+btn('home','Главное меню')+'</div>','overlay')
  }
 }
+const waitClock=(t,until)=>clockText(Math.max(0,Math.ceil(until-t-1e-7))).replace(/^0/,'');
+function encounterStrip(g){
+ const clock=huntClock(g),panel=$('#encounters');
+ if(!clock){
+  if(!panel.hidden){panel.hidden=true;hud.classList.remove('scheduled')}
+  return
+ }
+ panel.hidden=false;hud.classList.add('scheduled');
+ const gate=g.route.portal,t=g.t;
+ function set(id,icon,name,note,color,live){
+  const el=$(id),key=name+note+color;
+  if(el.dataset.signal===key)return;
+  el.dataset.signal=key;el.classList.toggle('live',!!live);el.style.setProperty('--tone',color);
+  el.innerHTML=img(icon)+'<div><b>'+name+'</b><span>'+note+'</span></div>'
+ }
+ if(!gate)set('#gateSignal',arches[0][0],'Портал','через '+waitClock(t,g.route.next),'#d4adff');
+ else if(gate.state===0)set('#gateSignal',arches[0][0],'К порталу',waitClock(t,gate.until),gate.until-t<=6?'#ff9773':'#edc2ff',true);
+ else if(gate.state===1)set('#gateSignal',arches[1][0],'Страж','в бою','#ffa377',true);
+ else set('#gateSignal',arches[2][0],'Магазин','открыт','#70ffbe',true);
+ if(clock.chests.length)set('#huntSignal',trophyBox,'Сундук','забери','#ffdf83',true);
+ else if(clock.lair)set('#huntSignal',hoardCrown,'Хранитель','найди','#ffcf63',true);
+ else if(g.en.some(e=>e.hoarder&&e.hp>0))set('#huntSignal',hoardCrown,'Хранитель','в бою','#ffa66f',true);
+ else set('#huntSignal',hoardCrown,'Охота','через '+waitClock(t,clock.huntAt),'#ffd784')
+}
 function routeHint(g,p){
- const gate=g.route?.portal;
+ const gate=g.route?.portal,c=huntClock(g);
+ if(c){
+  if(canEnterGate(g,p))return '';
+  if(g.t-c.opened<2.4)return '+2 мутагена · +'+(c.prize===-1?55:25)+' монет';
+  if(c.chests.length&&g.t-c.chests[c.chests.length-1].at<3)return 'Хранитель пал! Подойди к сундуку';
+  if(g.t-c.woke<2.4)return 'Хранитель проснулся!';
+  if(g.t-c.spotted<3.5)return 'Золотая корона указывает на хранителя\nПобеди его и забери сундук';
+  if(g.t-c.missed<2.5)return 'Портал погас. Следующий через две волны';
+  if(g.t<3.2)return 'Доживи до первого портала\nВолны идут без остановки боя';
+  if(!gate)return ''
+ }
  if(!gate)return g.route&&g.time<2.7?'Следующий портал через '+Math.ceil(Math.max(0,g.route.next-g.t))+' с':'';
  if(gate.state===0&&g.t-gate.born<3.8)return 'Иди к порталу по стрелке\nПобеди стража, чтобы открыть магазин';
  if(gate.state===1&&g.t-gate.called<2.4)return 'Страж приближается!';
@@ -892,7 +927,7 @@ function hudUpdate(){
  let p=game.ps[me],h=heroes[p.h],id=p.h+'-'+p.skin+'-'+(p.h===3?pilotChoice(p):0)+'-'+p.ws.map(w=>w.g+':'+w.r).join(',')+'-'+p.slots+'-'+game.wave+'-'+game.d;
  if(bind!==id){
   bind=id;$('#avatar').innerHTML=img(Wardrobe.portrait(p.h,p.skin));$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<button aria-label="'+arsenal(p.h)[p.ws[i].g].name+'" data-go="seeWeapon" data-n="'+i+'" class="'+tierCss(p.ws[i].r)+'">'+img(armArt(p.h,p.ws[i].g))+tierCorner(p.ws[i].r)+'</button>':'<div></div>').join('');
-  $('#round').textContent=game.mode===2?'УГРОЗА '+game.d:'ВОЛНА '+game.wave+'/'+([20,40,'∞'][game.mode]);const sk=$('#skill'),pilot=p.h===3;
+  $('#round').textContent=huntClock(game)?'∞ · ВОЛНА '+fieldWave(game):game.mode===2?'УГРОЗА '+game.d:'ВОЛНА '+game.wave+'/'+([20,40,'∞'][game.mode]);const sk=$('#skill'),pilot=p.h===3;
   sk.innerHTML=(pilot?img(talentPins[3][pilotChoice(p)]):moons[p.h])+'<span></span>';
   sk.setAttribute('aria-label',pilot?pilotSkills[pilotChoice(p)]:h[2])
  }
@@ -901,16 +936,17 @@ function hudUpdate(){
  const cash=$('#wallet'),balance=numText(p.coins)+'/'+p.mutagen;
  if(cash.dataset.n!==balance){cash.innerHTML=money(p.coins)+serum(p.mutagen);cash.dataset.n=balance}
  gatherHud(game.collection);
+ encounterStrip(game);
  $('#portalEnter').hidden=!canEnterGate(game,p);
  $('#timer').classList.toggle('longTime',game.mode===2&&game.t>=6000);
  let left=Math.max(0,Math.ceil(game.dur-game.time));$('#timer').textContent=game.mode===2?clockText(game.t):game.collection?(game.collection.flying?'СБОР':Math.max(1,Math.ceil(collectSeconds-game.collection.elapsed))+' с'):left?'00:'+String(left).padStart(2,'0'):'БОСС';
- let boss=game.en.find(e=>e.boss&&e.hp>0)||game.en.find(e=>e.hp>0&&(e.warden||e.copy!==undefined||e.chief));$('#boss').hidden=!boss;
+ let boss=game.en.reduce((a,e)=>e.boss&&e.hp>0&&(!a||dist(p,e)<dist(p,a))?e:a,null)||game.en.find(e=>e.hp>0&&(e.warden||e.copy!==undefined||e.chief));$('#boss').hidden=!boss;
  hudExtras(p,boss);
  if(boss){
   const hp=boss.hp*100/boss.max,bar=$('#boss i');
   bar.style.width=hp+'%';
   bar.style.background=boss.ward>0?'linear-gradient(to right,#2989ad '+(5000/hp)+'%,#c23965 0)':'';
-  $('#boss b').textContent=boss.keeper?'СТРАЖ ПОРТАЛА':boss.chief?'ВОЖАК':boss.warden?'СТРАЖ':boss.copy!==undefined?'ДВОЙНИК':(boss.ward>0?'ЩИТ '+Math.ceil(boss.ward)+' с · ':boss.fury?'⚡ ':'')+worlds[boss.biome??game.world][2]}
+  $('#boss b').textContent=boss.hoarder?'ХРАНИТЕЛЬ СУНДУКА':boss.keeper?'СТРАЖ ПОРТАЛА':boss.chief?'ВОЖАК':boss.warden?'СТРАЖ':boss.copy!==undefined?'ДВОЙНИК':(boss.ward>0?'ЩИТ '+Math.ceil(boss.ward)+' с · ':boss.fury?'⚡ ':'')+worlds[boss.biome??game.world][2]}
  $('#skill span').textContent=p.cd>0?Math.ceil(p.cd):'';$('#skill').firstElementChild.style.opacity=p.cd>0?.28:1;
  $('#hint').textContent=game.collection?'':p.hp<=0?'Напарник может продолжить':game.mode!==2&&game.time<1.9?difficulties[game.difficulty].name+' · Волна '+game.wave+'\n'+formations[game.formation][0]:
  scorched(game,p)?(p.heat>=overheatAt?'Перегрев! Уклонение не спасёт':p.heat>0?'До перегрева '+seconds(Math.ceil((overheatAt-p.heat)*10)/10):'Огонь блокирует лечение!')+'\nВыйди из круга':

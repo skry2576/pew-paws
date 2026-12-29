@@ -2,9 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=k=>fs.readFileSync(path.join(__dirname,'..','game',k+'.js'),'utf8');
 const math=Object.assign(Object.create(Math),{random:()=>.45});
-const {Game,moveSpeed,fieldHi,fieldLo,viewRect,inView,dist,gateRest,gateCall,gateReach,canEnterGate,dangerStep,
- pilotChoice,engineerPressure,reactorLoad,mountPower,weapon,batterySize,heavyCount,landmarks,flatGuard,weaponPoints}=
- new Function('Math',read('data')+'\n'+read('game')+'\nreturn {Game,moveSpeed,fieldHi,fieldLo,viewRect,inView,dist,gateRest,gateCall,gateReach,canEnterGate,dangerStep,pilotChoice,engineerPressure,reactorLoad,mountPower,weapon,batterySize,heavyCount,landmarks,flatGuard,weaponPoints}')(math);
+const {Game,moveSpeed,fieldHi,fieldLo,viewRect,inView,dist,gateRest,gateCall,gateReach,canEnterGate,dangerStep,huntWake,items,fieldWave,marketStage,scheduledRoute,
+ squadSize,initialFlow,pilotChoice,engineerPressure,reactorLoad,mountPower,weapon,batterySize,heavyCount,landmarks,flatGuard,weaponPoints}=
+ new Function('Math',read('data')+'\n'+read('game')+'\nreturn {Game,moveSpeed,fieldHi,fieldLo,viewRect,inView,dist,gateRest,gateCall,gateReach,canEnterGate,dangerStep,huntWake,items,fieldWave,marketStage,scheduledRoute,squadSize,initialFlow,pilotChoice,engineerPressure,reactorLoad,mountPower,weapon,batterySize,heavyCount,landmarks,flatGuard,weaponPoints}')(math);
 const near=(a,b)=>assert(Math.abs(a-b)<1e-5,a+' != '+b),dt=1/60;
 function arena(mode=2,h=3,view={w:400,h:900}){
  const q={mode,view,h,mount:0,difficulty:1,g:0,world:0};
@@ -51,15 +51,18 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
 }
 {
  const [g,p]=arena();g.en=[];g.spawnCD=1e6;g.lab=null;
- const gate=g.route.portal;
- near(dist(gate,p),800);g.time=120;g.t=dangerStep*4;
- g.step(dt,[{}]);assert(!g.collection&&g.phase==='play');assert.equal(g.d,5);
+ assert(!g.route.portal);g.time=g.t=2*dangerStep-dt;
+ g.action(0,'pause');g.step(10,[{}]);assert(!g.route.portal);near(g.t,64-dt);
+ g.action(0,'resume');g.step(dt,[{}]);assert(!g.collection&&g.phase==='play');assert.equal(g.d,3);
+ const gate=g.route.portal;near(dist(gate,p),800);near(gate.until,96);
  p.x=gate.x+gateCall+1;p.y=gate.y;g.updateField(dt);assert.equal(gate.state,0);
  p.x=gate.x;g.updateField(dt);g.updateField(dt);
  const boss=g.en.find(e=>e.keeper);
  assert.equal(g.en.filter(e=>e.keeper).length,1);assert.equal(boss.rad,52);assert(!inView(boss,viewRect(g,0,100)));
  g.action(0,'portal');assert.equal(g.phase,'play');
  const survivor=g.arrive(0,0,0),id=survivor.id;
+ g.t=g.time=161;g.updateField(dt);assert.equal(g.route.portal,gate);assert.equal(gate.state,1);
+ assert(g.route.clock.lair);
  g.shots.push({from:boss.id,enemy:true,t:2},{from:id,enemy:true,t:1});
  g.hurt(p,boss,1e8);assert.equal(gate.state,2);assert.equal(g.shots.length,1);
  p.x=gate.x+gateReach+1;assert(!canEnterGate(g,p));
@@ -68,7 +71,40 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
  g.action(0,'portal');assert.equal(g.phase,'shop');assert.equal(p.book.waves,1);
  const coins=p.coins;g.action(0,'portal');near(p.coins,coins);g.action(0,'ready');
  near(g.t,t);near(p.x,x);near(p.y,y);assert(g.en.includes(survivor));assert.equal(g.shots[0].from,id);
- assert(!g.route.portal);g.t+=gateRest;g.updateField(dt);near(dist(p,g.route.portal),800)
+ assert(!g.route.portal);g.t=g.route.next;g.updateField(dt);near(dist(p,g.route.portal),800)
+}
+{
+ const [g,p]=arena();const r=g.route,c=r.clock;p.lv=9;
+ const at=t=>{g.t=g.time=t;g.d=fieldWave(g);g.updateField(dt)};
+ at(63.99);assert(!r.portal);at(64);assert.equal(r.portal.state,0);
+ at(95.999);assert(r.portal);at(96);assert(!r.portal);near(r.next,160);
+ at(127.99);assert(!c.lair);at(128);const e=c.lair;
+ assert(e&&e.hoarder&&!g.en.includes(e)&&!inView(e,viewRect(g,0,190)));
+ const a=Math.atan2(p.y-e.y,p.x-e.x);
+ p.x=e.x+(huntWake+2)*Math.cos(a);p.y=e.y+(huntWake+2)*Math.sin(a);
+ at(129);assert.equal(c.lair,e);p.x=e.x;p.y=e.y;at(130);
+ assert(!c.lair&&g.en.includes(e));assert.equal(e.rad,64);
+ at(159.99);assert(!r.portal);at(160);assert(r.portal);assert.equal(marketStage(g),5);
+ p.x=r.portal.x;p.y=r.portal.y;at(161);const guard=g.en.find(o=>o.keeper);
+ assert(e.max>guard.max&&e.force>guard.force);assert(guard.max<=876);
+ g.hurt(p,e,e.max*100);g.hurt(p,e,e.max*100);
+ assert.equal(c.chests.length,1);assert.equal(r.portal.state,1);
+ const z=c.chests[0],key=items[z.item][0],count=p.it[key],coins=p.coins,mu=p.mutagen;
+ assert(items[z.item][5]>=2);
+ p.x=z.x;p.y=z.y;at(161.49);assert.equal(c.chests.length,1);
+ at(161.5);at(162);assert.equal(c.chests.length,0);assert.equal(p.it[key],count+1);
+ near(p.mutagen,mu+2);near(p.coins,coins+25);
+ at(192);assert.equal(r.portal.state,1);
+ g.hurt(p,guard,guard.max*100);at(288);assert.equal(r.portal.state,2);assert(c.lair);
+ assert(c.lair.id!==e.id);near(c.huntAt,448)
+}
+{
+ const [g,p]=arena();
+ g.t=161;g.route={portal:{x:p.x+480,y:p.y,state:0,born:147},next:0,entered:1};
+ scheduledRoute(g,true);near(g.route.portal.until,193);near(g.route.next,257);
+ g.t=168;scheduledRoute(g,true);near(g.route.portal.until,193);
+ g.route.portal.state=1;g.route.portal.guard=9999;
+ g.t=260;g.updateField(dt);assert.equal(g.route.portal.guard,9999)
 }
 {
  const [g,p]=arena();g.en=[];g.lab=null;g.spawnCD=1e6;
@@ -91,6 +127,17 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
  p.inv=0;const hp=p.hp;g.damage(p,20);near(hp,p.hp);near(p.screenHP,8);
  p.cd=0;g.action(0,'pause');g.action(0,'ultimate',0);g.action(0,'resume');g.skill(p);
  near(p.overdrive,5)
+}
+{
+ const [g,p]=arena();near(initialFlow(g),.68);
+ for(const level of [1,5,11,12,13,14,16,17,22,30,53,100,200]){
+  p.lv=level;let previous=0;
+  for(const d of [1,5,6,7,11,12,20,99]){
+   g.d=d;const sum=squadSize(g)+squadSize(g)+squadSize(g);
+   near(sum,6+Math.max(0,Math.min(42,level-11)));if(previous)near(previous,sum);previous=sum
+  }
+ }
+ near(initialFlow(g),1)
 }
 {
  const [g,p]=arena(0);let prev=0;

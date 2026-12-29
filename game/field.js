@@ -99,6 +99,117 @@ function perimeter(c,ox,oy,w,h){
   c.restore()
  }
 }
+
+// The challenge carries a gold crown, a different silhouette from both
+// the purple door and the little stationary supply cache.
+const hoardCrown=make(40,22,(R,E,L)=>{
+ for(let i=0;i<5;i++){
+  const x=4+8*i,h=[4,7,1,7,4][i];
+  E(x,h+2,2,2,gold);R(x-1,h+1,2,2,ivory);
+  L(x,h+2,x+(2-i)*2,13,'#b35a2d',3);L(x,h+3,x+(2-i)*2,13,gold,2)
+ }
+ for(let j=4;j<36;j++){
+  const d=14-Math.floor(Math.abs(20-j)*.5);
+  R(j,Math.max(8,d),1,16-Math.max(8,d),gold)
+ }
+ R(7,12,27,7,'#9c462d');R(7,12,27,4,'#ffac26');R(7,12,27,1,'#fff2a1');
+ R(9,17,23,2,gold);
+ for(let x of [11,29]){R(x-1,14,3,2,'#ff5644');R(x-1,14,1,1,ivory)}
+ E(20,13,5,6,ink);E(20,13,4,5,gold);E(20,13,3,4,'#92204c');E(20,12,2,3,'#ff465a');
+ R(19,10,2,2,ivory)
+});
+const hoardMantle=make(38,29,(R,E,L)=>{
+ // Enamel scales, a brass rim and jewelled clasps frame the guardian.
+ for(let j=2;j<25;j++){
+  const inset=Math.max(0,10-j,Math.floor((j-12)*.62));
+  const x=3+inset,w=32-inset*2;
+  R(x,j,w,1,ink);R(x+1,j,w-2,1,j<13?'#cf762a':'#8c392b');
+  R(x+2,j,w-4,1,j<9?'#ffeb7b':'#ffc13a');
+  if(j>4&&j<19)R(x+4,j,w-8,1,j<8?'#d34d50':j<14?'#963555':'#682751')
+ }
+ R(12,2,13,2,'#ffdf6d');R(8,5,6,2,ivory);R(5,8,3,5,'#fff7bd');
+ for(const j of [12,18,24]){R(j,20,3,4,ink);R(j,20,3,2,gold)}
+ E(20,12,6,7,ink);E(20,12,5,6,gold);E(20,12,3,4,'#8b233f');E(20,11,2,3,'#ff4c4f');
+ R(18,9,2,2,ivory)
+});
+const trophyBox=make(40,34,(R,E,L)=>{
+ R(5,9,30,21,ink);R(4,12,32,6,ink);R(7,7,26,3,ink);
+ R(6,12,28,5,'#a92a49');R(7,10,26,4,'#e54952');R(9,8,22,3,'#ff7970');
+ R(10,9,19,1,'#ffdd86');R(8,14,24,1,'#812043');
+ R(6,19,28,10,'#74304f');R(7,19,26,6,'#c8394c');R(8,19,24,2,'#fb6357');
+ R(5,16,30,1,gold);R(5,18,30,1,'#c97b36');
+ for(const x of [6,30]){
+  R(x,11,4,19,'#c47728');R(x,12,3,16,gold);R(x+1,12,1,12,ivory);
+  R(x-1,24,6,5,'#ab5921');R(x-1,24,6,3,'#ffda52');R(x,24,3,2,ivory);
+  R(x,16,4,2,'#ad4a2f')
+ }
+ R(8,28,24,2,'#e59131');R(8,28,24,1,'#ffdd64');
+ for(const x of [11,27])R(x,22,2,2,'#ffcc4c');
+ E(20,19,6,7,ink);E(20,19,5,6,'#ae5b29');E(20,18,5,5,gold);
+ E(20,18,4,4,'#ffed8e');E(20,17,2,2,ink);R(19,18,3,4,ink);
+ R(13,4,1,7,ivory);R(10,7,7,1,ivory);
+ R(26,1,1,5,ivory);R(24,3,5,1,ivory)
+});
+function huntMark(c,e,t,sleeping){
+ const x=Math.round(e.x),y=Math.round(e.y),z=y-84+Math.round(2*sin(t*4));
+ light(c,x,z,43,gold,.42);
+ pic(c,hoardCrown,x,z,1.53);
+ for(const side of [-1,1]){
+  const lift=sleeping?0:Math.round(sin(e.phase+side)*3);
+  pic(c,hoardMantle,x+side*64,y-27+lift,1.56,side===1)
+ }
+ if(!sleeping)return;
+ print(c,'ХРАНИТЕЛЬ',x,z-27,14,'#ffdb79');
+ for(let j=0;j<32;j++){
+  const a=j*TAU/32-t*.095;
+  box(c,x+Math.round(huntWake*cos(a))-2,y+Math.round(huntWake*sin(a))-2,4,4,'#ffcd68bb')
+ }
+ for(let j=0;j<3;j++){
+  const a=mod(t/2+j/3,1);
+  print(c,'Z',x+57+a*25,y-58-a*39,Math.round(11+a*8),j%2?gold:ivory)
+ }
+}
+function drawChests(c,clock,t,visible){
+ if(!clock)return;
+ for(const z of clock.chests){
+  if(!visible(z))continue;
+  const x=z.x,y=z.y,k=clamp((t-z.at)*2,0,1);
+  const h=18+Math.round(44*4*k*(1-k)+3*sin(t*4));
+  oval(c,x,y+3,34,10,'#1a0c2da8');
+  c.save();c.globalAlpha*=fxOpacity(c);
+  if(c.ppView?.beams!==false){
+   const color=tiers[z.rank];
+   for(let j=0;j<8;j++){
+    c.save();c.globalAlpha*=.8-j*.09;
+    box(c,x-6,y-16-j*14,12,14,color);box(c,x-2,y-16-j*14,4,14,ivory);c.restore()
+   }
+   light(c,x,y-40,68,color,.6)
+  }
+  for(let j=0,n=countBits(c,10);j<n;j++){
+   const u=mod(t*.7+j*.38,1),a=x+Math.round(35*cos(j*1.7)),b=y-Math.round(u*74);
+   box(c,a-1,b-4,3,9,gold);box(c,a-3,b,7,2,ivory)
+  }
+  c.restore();
+  pic(c,trophyBox,x,y-h,2.1);
+  if(k>=1)print(c,'СУНДУК',x,y-h-45,14,'#ffdc68')
+ }
+}
+function huntArrow(c,g,p,ox,oy,w,h,z){
+ const clock=huntClock(g);if(!clock||p.hp<=0)return;
+ const box=clock.chests.reduce((a,e)=>!a||dist(e,p)<dist(a,p)?e:a,null);
+ const target=box||clock.lair||g.en.find(e=>e.hoarder&&e.hp>0);
+ if(!target)return;
+ const dx=target.x-ox,dy=target.y-oy,n=Math.max(Math.abs(dx*z)/(w*.327),Math.abs(dy*z)/(h*.232));
+ if(n<1.07)return;
+ c.save();c.translate(ox+dx/n,oy+dy/n);c.scale(1/z,1/z);
+ c.save();c.rotate(Math.atan2(dy,dx));
+ for(const s of [-1,1]){
+  line(c,12,s*8,21,0,ink,8);line(c,12,s*8,21,0,gold,4)
+ }
+ c.restore();oval(c,0,0,14,14,ink);ring(c,0,0,14,'#ffe496',2);
+ pic(c,box?trophyBox:hoardCrown,0,0,.65);c.restore()
+}
+
 function fieldObjects(c,g,p,t,visible,full){
  const gate=g.route?.portal;
  if(gate&&visible(gate)){
@@ -162,7 +273,10 @@ function fieldMap(c,g,p,width,height){
  if(g.lab&&!g.lab.open)pin(g.lab,3,'#88efbc');
  const gate=g.route?.portal;
  if(gate)pin(gate,4,portalTones[gate.state][2]);
- for(const e of g.en)if(e.boss&&e.hp>0)pin(e,5,'#ff7884');
+ const clock=huntClock(g);
+ if(clock?.lair)pic(c,hoardCrown,loc(clock.lair.x),loc(clock.lair.y),.38);
+ if(clock)for(const box of clock.chests)pic(c,trophyBox,loc(box.x),loc(box.y),.36);
+ for(const e of g.en)if(e.boss&&e.hp>0)pin(e,5,e.hoarder?gold:'#ff7884');
  const px=loc(p.x),py=loc(p.y);
  oval(c,px,py,4,4,ink);oval(c,px,py,2.8,2.8,ivory);
  c.restore()
@@ -183,14 +297,14 @@ function portalArrow(c,g,p,ox,oy,w,h,z){
  }
  const angle=Math.atan2(dy,dx),col=portalTones[gate.state][2];
  c.save();c.translate(ox+dx/n,oy+dy/n);c.scale(1/z,1/z);
- c.save();c.rotate(angle);c.translate(Math.round(sin(g.t*5)),0);
+ c.save();c.rotate(angle);c.translate(3+Math.round(2*sin(g.t*5)),0);
  for(let i=-10;i<=10;i++){
   const x=20-Math.abs(i);
-  box(c,x-2,i,7,1,ink);if(Math.abs(i)<9)box(c,x,i,3,1,col)
+  box(c,x-4,i,10,1,ink);if(Math.abs(i)<9){box(c,x-2,i,6,1,col);box(c,x+2,i,2,1,ivory)}
  }
- c.restore();oval(c,0,0,13,13,ink);oval(c,0,0,11,11,col);oval(c,0,0,8,8,ink);
+ c.restore();oval(c,0,0,15,15,ink);oval(c,0,0,13,13,col);oval(c,0,0,10,10,ink);
  if(gate.state===1)print(c,'!',0,0,14,hot);
- else{box(c,-3,-5,7,11,col);box(c,-1,-3,3,9,navy);box(c,-2,-1,2,2,ivory)}
+ else pic(c,arches[gate.state][Math.floor(g.t*10)%12],0,0,.4)
  c.restore()
 }
 function engineerAura(c,q,t){

@@ -105,6 +105,29 @@ assert.equal(collectSeconds,3);near(salvageShare,.3);
  assert.deepEqual(p.scrap,[2,0,3,0,0]);assert.equal(p.it.power,4);
  g.take(p,{item:0},false);assert.equal(p.it.power,5);assert.equal(p.scrap[0],2)
 }
+// Measure the incremental Executioner damage of each chassis against a
+// single heavy. Compare the actual direct hits, secondary blasts and mines.
+{
+ function hit(gun,fin,heavy,party=1){
+  const [g,p]=arena(gun,party);
+  const e=dummy(g,48);e.kind=2;e.rad=28;
+  p.it.fin=fin;p.talents[0]=4;p.it.multi=1;p.it.echo=1;
+  const pod={...weapon(gun),x:p.x,y:p.y,a:0,kick:0,n:3,heavy};
+  g.operate(p,pod,0,dt,true);
+  const share=mountPower(true,false,heavy,p);
+  if(party===1)near(g.echoes[0].bonusScale,share*.1);
+  for(const shot of g.shots)shot.seek=e.id;
+  for(let j=0;j<12;j++)g.bullets(dt);
+  for(const trap of g.traps)g.detonate(trap);
+  return 1e6-e.hp
+ }
+ for(let k=0;k<10;k++)for(const heavy of [false,true]){
+  const mount=(heavy?.75:.5)/1.45;
+  const amount=([0,1,3].includes(k)?machines[k].count*1.08:1)*(k===3?2:1);
+  near(hit(k,1,heavy)-hit(k,0,heavy),2*mount*amount)
+ }
+ near(hit(2,1,false,2)-hit(2,0,false,2),2)
+}
 // Direct stationary damage, not a playthrough. A single unarmoured target
 // is kept in every firing arc. No item procs, DOT, echo or overkill.
 const plans=loadoutPlans[3].slice().sort((a,b)=>a.style-b.style);
@@ -117,18 +140,19 @@ function direct(p,w,fixed=false,heavy=false){
  const focus=key==='laser'?2:1;
  const kind=({torch:'fire',tesla:'shock',cryo:'ice',laser:'plasma'})[key]||'mech';
  const target={hp:90,max:100,x:p.x+100,y:p.y,ice:key==='cryo'?1:0,mark:0};
- const strength=attackPower(p,w)*mountPower(fixed,false,heavy,p)*focus;
+ const output=mountPower(fixed,false,heavy,p);
+ const strength=attackPower(p,w)*output*focus;
  const hit=(crit,n)=>{
-  const firing={r:w.r,n},bore=p.it.pierce+(crit?p.it.nail*3:0);
+  const firing={r:w.r,n},bore=output*(p.it.pierce+(crit?p.it.nail*3:0));
   const base=strength*(crit?critScale(p):1);
-  const damage=(n,c,type)=>(n+schoolHit(p,type)+(p.it.heartcore&&['fire','shock'].includes(type)?3:0))*
-   hitBonus(p,target,c,type)+hitPoints(p,target,c,type);
+  const damage=(n,c,type,share=1)=>(n+output*share*(schoolHit(p,type)+(p.it.heartcore&&['fire','shock'].includes(type)?3:0)))*
+   hitBonus(p,target,c,type)+output*share*hitPoints(p,target,c,type);
   let value=0;
   if(['twin','hive','saw'].includes(key)){
    const {count,share}=volley(p.it,firing,d.count);
    const shot=(base+(key==='saw'?bore:0))*share;
-   value=count*(key==='saw'?2:1)*damage(shot,crit,'mech');
-   if(key==='hive')value+=count*damage(shot*.76,false,'blast')
+   value=count*(key==='saw'?2:1)*damage(shot,crit,'mech',share);
+   if(key==='hive')value+=count*damage(shot*.76,false,'blast',share)
   }else value=damage(base*impactPower(p.it,firing)+bore,crit,kind);
   if(capstone(p,1)&&n===5)value+=damage(base*harpoonFactor*d.count,false,'piercing');
   return value
@@ -198,11 +222,32 @@ function chanceAtLeast(n,k){
 const odds=[40,60,80,100,120,160,200].map(k=>[k,n(mutagenChance*k),...[1,2,3].map(j=>chanceAtLeast(k,price(j))+'%')]);
 const costs=[1,2,3,4,6,10,15,20,30].map(k=>[k,price(k),Math.round(price(k)/mutagenChance)]);
 const rows=t=>t.map(r=>'| '+r.join(' | ')+' |').join('\n');
-const guide=`# Левиафан · 2.3.0
+const guide=`# Левиафан · 2.3.1
 
 Команда \`node test/engineer.cjs\` проверяет границы наград и берёт характеристики из боевого кода. Пересобрать этот файл можно аргументом \`--write\`.
 
-## Отсчёт после боя
+## Левиафан против толпы
+
+В одиночном режиме неподвижная турель, двойник и эхо получают прибавки к попаданию пропорционально своей мощности. У дополнительных снарядов общий бонус делится вместе с уроном залпа. Заряды, отдельные эффекты с перезарядкой и награды за убийство по-прежнему считаются для всего героя.
+
+Пример с «Палачом». Основное устройство, пять обычных опор и две тяжёлые попали по громиле по одному разу. Один предмет раньше давал 8 × 2 = 16 ед. Теперь прибавка равна 2 × (1 + (5 × 0,5 + 2 × 0,75) / 1,45) ≈ 7,52. «Раздвоитель» на «Спарке» превращает два снаряда в три. Весь залп мобильной «Спарки» получит 2 × 2 × 1,08 = 4,32 урона от «Палача», по 1,44 на снаряд.
+
+«Чугунный якорь» даёт 0,5 ед. урона за копию, «Бронедверь» поглощает 1 ед. урона, «Белый коралл» восстанавливает 1 здоровья в секунду. Все три включаются спустя 0,6 с в покое. «Трубочка» лечит за каждые 18 попаданий до двух раз в секунду. Участки кривой роста врагов приведены в [расчёте баланса](MATH.md).
+
+### Что произойдёт, если перестать двигаться
+
+Воспроизвести сравнение можно командой \`node test/engineerStages.cjs\`. Одиночный первый мир, сложность «Охота», четыре старта со «Спаркой», «Катушкой Теслы», «Криобашней» и «Гравиякорем». Первая цель прокачки — «Батарея» IV. На входе в выбранную волну бой копируется вместе с инвентарём, запасом здоровья и состоянием генератора случайных чисел. Одна копия бездействует. Во второй герой движется по кругу и включает доступную способность. В магазин и дальше идёт вторая копия.
+
+| Волна | Уровень героя в начале | Пережили без управления | Пережили на ходу с умением |
+| ---: | ---: | ---: | ---: |
+| 5 | 12–13 | 4 из 4 | 4 из 4 |
+| 7 | 15–18 | 0 из 4 | 4 из 4 |
+| 10 | 19–22 | 0 из 4 | 4 из 4 |
+| 15 | 26–29 | 0 из 4 | 4 из 4 |
+
+Это четыре примера из версии 2.3.1. С другой добычей, сложностью или стратегией результаты могут измениться. В формулах подкреплений нет проверки седьмой волны и штрафа за отсутствие движения.
+
+## Отсчёт после боя в кампании
 
 После победы над последним обязательным противником и окончания таймера угрозы исчезают. В течение ${collectSeconds} с игрок двигается и забирает добычу целиком. Баффы приостановлены. Остатки прилетают за ${reelSeconds} с. Монеты и опыт учитываются с коэффициентом ${salvageShare}. Округление до шести знаков сохраняет дроби между находками, покупками и волнами.
 

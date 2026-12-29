@@ -204,6 +204,15 @@ const emberLife=z=>z.beam?beamDuration:z.hot?fireDuration:.14;
 // curve, so picking up experience never causes a sudden jump in enemy hits.
 // Smooth additional pressure for a single engineer. No wave check, gear
 // inspection or idle penalty. Sample at spawn, never refill a live target.
+function squadSize(g){
+ const p=g.ps[0];
+ if(!soloEngineer(p))return 2*g.crowd*Math.min(8,Math.floor(g.d/6)+g.ps.length);
+ // Extra bodies are accounted for in thirds. Across three calls level
+ // 12 sends 7 instead of 6 enemies. Level 17 sends 12. No wave cliff.
+ const units=(g.thirds||0)+g.crowd*(6+clamp(p.lv-11,0,42));
+ g.thirds=units%3;
+ return Math.floor(units/3)
+}
 function engineerPressure(p){
  if(!soloEngineer(p))return 0;
  const gain=Math.max(0,p.lv-1);
@@ -277,7 +286,39 @@ const landmarks=[
 ];
 const gateCall=132,gateReach=78,gateRest=10,dangerStep=32;
 const canEnterGate=(g,p)=>!!(g.route?.portal?.state===2&&p.hp>0&&dist(p,g.route.portal)<=gateReach);
-const gateStage=g=>g.route?Math.max(g.wave,1+Math.floor(g.t/dangerStep)):g.wave;
+// A hunt never advances through a pause, a shop or time spent outside the app.
+// Absolute deadlines avoid accumulating a frame of drift per encounter.
+const huntWake=182,chestReach=55,portalSpan=dangerStep,portalPeriod=3*dangerStep,huntPeriod=5*dangerStep;
+const huntClock=g=>g.route?.clock;
+const fieldWave=g=>1+Math.max(0,Math.floor((g.t-(huntClock(g)?.zero||0)+1e-7)/dangerStep));
+const gateStage=g=>g.route?Math.max(g.wave,fieldWave(g)):g.wave;
+const marketStage=g=>huntClock(g)?Math.max(g.wave,g.d-1):g.wave;
+// No shop during the first two intervals. Give the lone starter device
+// time to earn its first talent points. Tapers continuously by level 13.
+const initialFlow=g=>huntClock(g)&&soloEngineer(g.ps[0])?
+ .68+.32*clamp((g.ps[0].lv-1)/12,0,1):1;
+function scheduledRoute(g,legacy=false){
+ const r=g.route;
+ if(!r||r.clock||g.ps.length!==1)return;
+ // Older saves can contain a fight, an open gate or a paused trip to it.
+ // Give an unvisited legacy gate a full window from the instant of resume.
+ const zero=legacy?0:g.t-(g.wave-1)*dangerStep;
+ const age=g.t-zero,slot=Math.floor((age+1e-7)/huntPeriod);
+ r.clock={zero,huntAt:zero+slot*huntPeriod+4*dangerStep,chests:[],lair:null};
+ if(r.portal){
+  if(r.portal.state===0)r.portal.until=g.t+portalSpan;
+  r.next=(r.portal.until||g.t)+2*dangerStep
+ }else if(legacy){r.next=g.phase==='shop'||g.after==='shop'&&g.phase==='upgrade'?g.t+2*dangerStep:Math.max(g.t,r.next||0)}
+ else r.next=g.t+2*dangerStep
+}
+function eventVitality(g,e,isHunt){
+ // The first fight needs to work before any weapon purchases. Limit the
+ // early guard relative to a single starter weapon, even after a missed gate.
+ const p=g.ps[0],tier=Math.max(0,g.wave-1);
+ const limit=(620+32*Math.min(20,p.lv-1))*difficulties[g.difficulty].hp;
+ const base=Math.min(e.max*(.34+.025*Math.min(8,tier)),limit*(1+tier*1.6+tier*tier*.8));
+ return Math.max(1,Math.ceil(base*(isHunt?1.8:1)))
+}
 // Keep the requested radius at the edges. A point picked out of bounds
 // rotates around the player instead of collapsing onto the nearest wall.
 function fieldPoint(from,r,a,others=[],margin=92){
@@ -363,16 +404,77 @@ class Game{
   this.sites=[];this.siteSerial=this.wave*3;
   if(this.mode===2){
    this.route={portal:null,next:this.t,entered:Math.max(0,this.wave-1)};
-   this.bossIn=false;this.openGate()
+   this.bossIn=false;scheduledRoute(this);if(!this.route.clock)this.openGate()
   }else this.route=null;
   for(let k=0;k<landmarks.length;k++)this.placeSite(k)
  }
- openGate(){
+ openGate(due=this.t){
   const r=this.route;if(!r||r.portal)return;
   const p=this.ps.find(q=>q.hp>0);if(!p)return;
   const angle=(p.book.id%997+this.wave*2.4+this.t*.15);
-  const pt=fieldPoint(p,2*this.views[p.id].w,angle,[...this.sites,this.lab,...this.ps],126);
-  r.portal={...pt,state:0,born:this.t}
+  const pt=fieldPoint(p,2*this.views[p.id].w,angle,[...this.sites,this.lab,...this.ps,r.clock?.lair,...(r.clock?.chests||[])],126);
+  r.portal={...pt,state:0,born:this.t};
+  if(r.clock)r.portal.until=due+portalSpan
+ }
+ launchHunt(){
+  const p=this.ps[0],r=this.route,c=r.clock;
+  const omit=[p,this.lab,r.portal,...this.sites,...c.chests];
+  const a=r.portal?angle(p,r.portal)+2.76:p.book.id%997+this.d*1.97;
+  let pt=fieldPoint(p,2.1*this.views[0].w,a,omit,118);
+  if(inView(pt,viewRect(this,0,200)))pt=entryPoint(this,p,angle(p,pt),206);
+  // This sleeping actor is born offscreen. Until challenged it is visible
+  // but outside targeting, projectiles, splash damage and the live swarm.
+  const e=this.spawn(0,0,4,true,p,true);
+  e.x=pt.x;e.y=pt.y;e.hoarder=true;e.biome??=this.world;
+  e.hp=e.max=eventVitality(this,e,true);e.force*=1.22;e.reload*=1.12;
+  e.ward=0;e.rad=64;e.speed*=1.13;e.cd=1.8;e.shoot=1.4;
+  c.lair=e;c.spotted=this.t
+ }
+ updateRoute(p){
+  const r=this.route,c=r.clock,now=this.t+1e-7;
+  if(r.portal?.state===0&&now>=r.portal.until){
+   c.missed=this.t;r.portal=null
+  }
+  if(now>=r.next){
+   const due=r.next+Math.floor((now-r.next)/portalPeriod)*portalPeriod;
+   r.next=due+portalPeriod;
+   // A fight or open door outlives its window, even across multiple cycles.
+   if(!r.portal&&now<due+portalSpan)this.openGate(due)
+  }
+  if(now>=c.huntAt){
+   c.huntAt+=huntPeriod*(1+Math.floor((now-c.huntAt)/huntPeriod));
+   this.launchHunt()
+  }
+  if(c.lair&&dist(c.lair,p)<=huntWake){
+   const e=c.lair;e.face=e.x>p.x?-1:1;e.awoke=this.t;
+   this.en.push(e);c.lair=null;c.woke=this.t;
+   this.effect('ring',e.x,e.y,'#ffbd4e',huntWake)
+  }
+  for(let j=c.chests.length-1;j>=0;j--){
+   const chest=c.chests[j];
+   if(now-chest.at<.5||dist(p,chest)>chestReach)continue;
+   c.chests.splice(j,1);
+   this.openChest(p,chest)
+  }
+ }
+ dropChest(e,p){
+  const c=huntClock(this),rank=Math.max(2,rollTier(marketStage(this)+1,attr(p,'luck')));
+  const pool=this.pool(p).filter(i=>items[i][5]>=2);
+  const item=drawItem(pool,rank);
+  c.chests.push({x:e.x,y:e.y,at:this.t,rank,item});
+  this.effect('treasure',e.x,e.y,tiers[rank],rank,item??-1)
+ }
+ openChest(p,chest){
+  const c=huntClock(this);
+  earn(p,25);p.mutagen+=2;p.mutagenWave+=2;
+  let item=chest.item;
+  if(item==null||!claimable(p,item)){
+   const pool=this.pool(p).filter(i=>items[i][5]>=2);item=drawItem(pool,chest.rank)
+  }
+  if(item!==undefined)this.collectExtra(p,{item});
+  else earn(p,30);
+  c.opened=this.t;c.prize=item??-1;
+  this.effect('ring',chest.x,chest.y,'#ffcf57',93)
  }
  updateField(dt){
   for(const s of this.sites){
@@ -394,13 +496,14 @@ class Game{
   for(const s of [...this.sites])if(s.used&&this.t-s.at>=34){
    this.sites.splice(this.sites.indexOf(s),1);this.placeSite(s.k,s)
   }
-  if(!r.portal&&this.t>=r.next)this.openGate();
+  if(r.clock)this.updateRoute(this.ps[0]);
+  else if(!r.portal&&this.t>=r.next)this.openGate();
   const gate=r.portal;if(!gate||gate.state!==0)return;
   const p=this.ps.find(q=>q.hp>0&&dist(q,gate)<=gateCall);if(!p)return;
   // A guardian has its own slot at swarm capacity. It approaches from
   // outside the shared view, on the far side of the portal.
   const guard=this.arrive(angle(p,gate),0,4,true,p);
-  guard.keeper=true;guard.hp=guard.max=Math.ceil(guard.max*.68);
+  guard.keeper=true;guard.hp=guard.max=r.clock?eventVitality(this,guard,false):Math.ceil(guard.max*.68);
   guard.rad=this.elite?64:52;guard.ward=0;guard.speed*=1.04;
   gate.state=1;gate.guard=guard.id;gate.called=this.t;
   this.effect('ring',gate.x,gate.y,'#ff865e',gateCall)
@@ -415,7 +518,7 @@ class Game{
  leaveGate(){
   // Keep the live population, projectiles, loot, positions and cooldowns.
   // A visit increments rewards and route progress but never empties the map.
-  this.wave++;this.time=0;this.phase='play';this.route.next=this.t+gateRest;
+  this.wave++;this.time=0;this.phase='play';if(!this.route.clock)this.route.next=this.t+gateRest;
   this.d=gateStage(this);this.formation=formationFor(this.d);
   const world=mod(this.start+Math.floor((this.wave-1)/10),4);
   if(this.world!==world){
@@ -507,7 +610,7 @@ class Game{
   const guaranteed=!p.waveItems&&p.waveDrops>=(this.wave===1?7:21);
   const special=boss||guaranteed||p.trinketCD<=0&&p.waveItems<(bonus?7:2)&&Math.random()<(bonus?.092:.023)*(e.elite?1.4:1)*(1+luck);
   if(special&&!first){
-   const r=Math.max(e.copy!==undefined?2:e.boss||e.warden?1:0,rollTier(this.wave+(boss?3:0),attr(p,'luck')));
+   const r=Math.max(e.copy!==undefined?2:e.boss||e.warden?1:0,rollTier(marketStage(this)+(boss?3:0),attr(p,'luck')));
    const id=drawItem(this.pool(p),r);
    if(id!==undefined){
     l.item=id;p.waveItems++;this.effect('treasure',l.x,l.y,tiers[items[id][5]],items[id][5],id);p.trinketCD=bonus?2:9;
@@ -778,18 +881,18 @@ class Game{
   const party=this.ps.filter(p=>p.hp>0);
   if(!party.length)return;
   const band=d+diff.advance,late=this.time>this.dur*.72;
-  const count=2*this.crowd*Math.min(8,Math.floor(d/6)+this.ps.length);
+  const count=squadSize(this);
   const rangedUnlocked=this.d>=rangedWave;
   const squad=rangedUnlocked&&this.time>=this.nextShell&&(this.route||this.time+diff.warning<this.dur);
   // Starting in the second set of ten waves, every other squad is elite.
   // On the deeper endless waves one extra squad per six brings a mortar.
   const veteran=d>=eliteWave&&(this.volley%2===0||this.mode===2&&d>(this.difficulty?40:20)&&this.volley%6===3);
   const cross=this.volley%4>=2;
-  const leader=this.time>=this.nextLeader;
+  const leader=this.time>=this.nextLeader&&(!huntClock(this)||d>=4-diff.advance);
   // Early pressure is visible, walkable and strictly contact based.
   // A single slow heavy crosses the outer ring in about four seconds.
   if(!rangedUnlocked&&this.time>=this.nextHeavy&&this.en.length<swarmLimit&&this.kin<0){
-   this.nextHeavy+=2.5;
+   this.nextHeavy+=2.5/initialFlow(this);
    const tank=this.arrive(rand(0,TAU),0,2,true);
    tank.hp=tank.max=tank.max*2.7;tank.rad=19;tank.speed*=1.12
   }
@@ -827,7 +930,7 @@ class Game{
   }
   if(made)this.nextVolley();
   const surge=late?1.19:f===0&&this.time>4&&this.time<8?1.18:1;
-  this.spawnCD=.91*clamp(.59-.034*d,.24,.55)*rand(.74,1.19)/(diff.rate*surge*(1+.1*engineerPressure(this.ps[0])))
+  this.spawnCD=.91*clamp(.59-.034*d,.24,.55)*rand(.74,1.19)/(diff.rate*surge*initialFlow(this)*(1+.1*engineerPressure(this.ps[0])))
  }
  arrive(a,extra,kind,unique=false,target=null){
   const p=target??pick(this.ps.filter(p=>p.hp>0));if(!p)return;
@@ -840,7 +943,7 @@ class Game{
   return e
  }
  // Low-level actor constructor. Live enemies always enter through arrive().
- spawn(a,d,kind,unique=false,target=null){
+ spawn(a,d,kind,unique=false,target=null,sleeping=false){
   if(kind!==4&&!unique&&this.kin>=0)kind=this.kin;
   let p=target??pick(this.ps.filter(p=>p.hp>0));if(!p)return;
   const boss=kind===4;
@@ -860,7 +963,7 @@ class Game{
   if(boss&&this.mode===2&&this.wave>20){
    e.ward=wardTime;e.cd=.7;e.shoot=.55
   }
-  keepSpawnInside(e,p);this.en.push(e);return e;
+  keepSpawnInside(e,p);if(!sleeping)this.en.push(e);return e;
  }
  // Range is still measured from the muzzle, turret, pet or melee reach.
  // A moving player leads attacks into a 120° sector centred on the stick.
@@ -888,12 +991,12 @@ class Game{
    let d=(o.x-e.x)**2+(o.y-e.y)**2;if(d<dd){best=e;dd=d}}
   return best
  }
- bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast'){
+ bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast',bonusScale=1){
   r+=5*p.it.blast;this.effect('boom',x,y,col,r);
   if(hasRule(this,'chaos')&&kind==='blast')for(const q of this.ps)if(dist({x,y},q)<r)this.damage(q,Math.max(2,dmg*.18));
   for(let e of this.en)if(e.hp>0&&Math.abs(x-e.x)<r+e.rad&&Math.hypot(x-e.x,y-e.y)<r+e.rad){
    if(knock){const a=Math.atan2(e.y-y,e.x-x);e.knx=cos(a)*knock;e.kny=sin(a)*knock}
-   this.hurt(p,e,dmg,false,kind);
+   this.hurt(p,e,dmg,false,kind,0,bonusScale);
   }
  }
  poison(p,e,strength){
@@ -924,22 +1027,24 @@ class Game{
    this.effect('ring',v.x,v.y,'#ad81ff',14)
   }
  }
- hurt(p,e,n,crit=false,kind='normal',hpBonus=0){
+ hurt(p,e,n,crit=false,kind='normal',hpBonus=0,bonusScale=1){
   if(!e||e.hp<=0||!p)return;
   const it=p.it;
   if(e.plates>0&&n>0&&['normal','mech','melee','plasma','shock'].includes(kind)){
    e.plates--;this.effect('ring',e.x,e.y,'#89cbff',29);
    n*=.16
   }
-  if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=3;
-  if(n>0)n+=schoolHit(p,kind);
-  if(n>0)n=n*hitBonus(p,e,crit,kind)+hitPoints(p,e,crit,kind);
+  // On-hit additions use the same fraction as the device that fired.
+  // Timed procs and once-per-target effects have their own budgets.
+  if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=3*bonusScale;
+  if(n>0)n+=schoolHit(p,kind)*bonusScale;
+  if(n>0)n=n*hitBonus(p,e,crit,kind)+hitPoints(p,e,crit,kind)*bonusScale;
   if(crit&&it.lure)e.mark=4;
   if(p.glass)n*=5;
   // Overtime is a duel. The boss continues attacking, but its defence
   // crumbles so underpowered loadouts are not stuck chipping at it forever.
-  if(e.keeper&&this.route?.portal&&this.d>20){
-   const overtime=Math.max(0,this.t-this.route.portal.called-20);
+  if((e.hoarder||e.keeper&&this.route?.portal)&&this.d>20){
+   const overtime=Math.max(0,this.t-(e.awoke??this.route.portal.called)-20);
    n*=1+(overtime/12)**2
   }
   // The quoted fractions of remaining life do not scale with damage buffs.
@@ -996,7 +1101,9 @@ class Game{
   if(boss||e.warden||e.chief||e.copy!==undefined||--p.nextDrop<=0){
    p.drops++;
    const l={x:e.x,y:e.y,v:worth,g:boss?15:e.chief?6:Math.random()<(e.elite?.62:.46)?worth:0,age:0,pull:!!it.pollen||!!it.hook&&p.drops%3===0};
-   this.treasure(p,l,e);this.loot.push(l);
+   if(e.hoarder&&huntClock(this))this.dropChest(e,p);
+   else this.treasure(p,l,e);
+   this.loot.push(l);
    if(!boss){
     p.waveDrops++;
     p.nextDrop=this.wave<=5?1:3**Math.min(4,Math.floor(p.waveDrops/60))
@@ -1376,7 +1483,7 @@ class Game{
   const arm=g,def=gunSpec(p.h,g),speed=def[4]+36*p.it.shell;g=familyOf(g);
   this.shots.push({x:o.x,y:o.y,a,g,arm,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:(g===1?.48:1.45)+Math.max(0,attr(p,'range'))/speed,hits:[],owner:p.id,pet:!!pet||p.h===3,pierce:def[5]+(pet?0:p.it.pierce)+(crit?p.it.nail:0),blast:boost?62:def[6]})
  }
- weaponHit(p,e,amount,crit,type,chill=false,g=-1){
+ weaponHit(p,e,amount,crit,type,chill=false,g=-1,bonusScale=1){
   if(e.hp<=0)return;
   const extra=this.onStrike(p,e,crit,g);
   const it=p.it,cold=chargeItem(p,'frost')||activeBoost(p,7)||chill;
@@ -1386,7 +1493,7 @@ class Game{
   if(chargeItem(p,'venom'))this.poison(p,e,3);
   if(chargeItem(p,'fire'))this.ignite(p,e,6);
   if(it.straw&&chargeItem(p,'straw',1)&&(!soloEngineer(p)||this.readyAt(p,'straw',.5)))this.restore(p,it.straw);
-  this.hurt(p,e,amount,crit,type,extra);
+  this.hurt(p,e,amount,crit,type,extra,bonusScale);
   if(firstCold&&it.relay)this.hurt(p,e,10*it.relay,false,'ice');
   if(p.drainCD<=0&&attr(p,'drain')>0&&p.hp<maxhp(p)&&Math.random()<attr(p,'drain')*.01){
    this.restore(p,1);p.drainCD=1/6
@@ -1482,14 +1589,19 @@ class Game{
    w.foe=e.id
   }
   const crit=p.dark>0||(!fixed||it.gyro>0)&&(chargeItem(p,'crit')||Math.random()<critPct(p)*.01);
-  const n=attackPower(p,w)*mountPower(fixed,mirror,w.heavy,p)*(crit?critScale(p):1)*(1+(w.heat||0)*.125);
+  const output=mountPower(fixed,mirror,w.heavy,p);
+  const n=attackPower(p,w)*output*(crit?critScale(p):1)*(1+(w.heat||0)*.125);
   const {count,share}=volley(it,w,d.count);
   const v={owner:p.id,x:o.x,y:o.y,a:w.a,g:w.g,n,crit,heavy:w.heavy,reach,foe:e.id,tx:e.x,ty:e.y,
    boost:it.star>0&&w.n%Math.max(2,9-it.star)===0,chill:it.quartz&&w.n%5===0,
    freeze:w.n%3===0,extra:count-d.count,share,impact:impactPower(it,w)};
+  if(soloEngineer(p))v.bonusScale=output;
   this.runDevice(p,v);
   if(!mirror&&capstone(p,1)&&w.n%5===0)this.harpoon(p,v,d);
-  if(it.echo&&w.n%4===0&&this.echoes.length<48)this.echoes.push({...v,kind:2,n:n*.1*it.echo,at:this.t+.18})
+  if(it.echo&&w.n%4===0&&this.echoes.length<48){
+   const scale=.1*it.echo;
+   this.echoes.push({...v,kind:2,n:n*scale,bonusScale:v.bonusScale===undefined?undefined:v.bonusScale*scale,at:this.t+.18})
+  }
  }
  harpoon(p,v,d){
   // A single follow-up per attack, including multi-round launchers.
@@ -1505,13 +1617,13 @@ class Game{
   const length=next?Math.min(end,b+15):end;
   this.effect('harpoon',v.x,v.y,'#8efaff',v.x+x*length,v.y+y*length);
   const n=v.n*d.count*harpoonFactor;
-  for(const e of [first,next])if(e)this.hurt(p,e,n,false,'piercing')
+  for(const e of [first,next])if(e)this.hurt(p,e,n,false,'piercing',0,v.bonusScale)
  }
  runDevice(p,v){
   const d=machines[v.g],it=p.it,dx=cos(v.a),dy=sin(v.a);
   const target=this.en.find(e=>e.id===v.foe&&e.hp>0);
   const x=target?.x??v.tx,y=target?.y??v.ty;
-  const type=d.key;
+  const type=d.key,bonusScale=v.bonusScale??1,bore=(it.pierce+(v.crit?it.nail*3:0))*bonusScale;
   const tip=(type==='rail'||type==='laser'?18:12)*(v.heavy?1.35:1);
   const ox=v.x+dx*tip,oy=v.y+dy*tip;
   if(type==='twin'||type==='saw'||type==='hive'){
@@ -1527,12 +1639,13 @@ class Game{
     if(z)used.push(z.id);
     this.shots.push({owner:p.id,x:v.x+dx*l-dy*separation,y:v.y+dy*l+dx*separation,a,
      dx:cos(a)*speed,dy:sin(a)*speed,g:saw?9:rocket?3:0,t:saw?run*2:run,hits:[],pet:true,
-     device:v.g,n:(v.n+(saw?it.pierce+(v.crit?it.nail*3:0):0))*(v.share??1),crit:v.crit,chill:v.chill,blast:v.boost?62:rocket?43:0,
+     device:v.g,bonusScale:v.bonusScale===undefined?undefined:bonusScale*(v.share??1),
+     n:(v.n+(saw?bore:0))*(v.share??1),crit:v.crit,chill:v.chill,blast:v.boost?62:rocket?43:0,
      pierce:saw?999:it.pierce+(v.crit?it.nail:0),turn:saw?run:0,seek:z?.id})
    }
    this.effect('pulse',ox,oy,d.color,v.a,v.g).heavy=v.heavy;return
   }
-  const n=v.n*(v.impact??1)+it.pierce+(v.crit?it.nail*3:0);
+  const n=v.n*(v.impact??1)+bore;
   const ray=(endX,endY,width)=>{
    this.effect('ray',ox,oy,d.color,endX,endY).size=width*(v.heavy?1.35:1)
   };
@@ -1540,7 +1653,7 @@ class Game{
    const a=target?angle(target,this.nearest(target,this.ps)||p):v.a;
    const lead=Math.min(22,dist(v,{x,y})*.35);
    const mine={owner:p.id,k:2,g:v.g,x:x+cos(a)*lead,y:y+sin(a)*lead,tick:.3-it.shell*.02,life:3,
-    n,crit:v.crit,chill:v.chill,r:v.boost?98:69};
+    n,crit:v.crit,chill:v.chill,r:v.boost?98:69,bonusScale:v.bonusScale};
    if(this.traps.length>=64){
     const pos=this.traps.findIndex(m=>m.k===2);
     if(pos>=0)this.detonate(this.traps.splice(pos,1)[0])
@@ -1550,7 +1663,7 @@ class Game{
   let first=null;
   const hit=(e,kind,cold=false)=>{
    if(!first)first=e;
-   this.weaponHit(p,e,n,v.crit,kind,cold||v.chill,v.g)
+   this.weaponHit(p,e,n,v.crit,kind,cold||v.chill,v.g,bonusScale)
   };
   if(type==='rail'||type==='torch'){
    const beam=type==='rail';
@@ -1565,7 +1678,7 @@ class Game{
    if(coil)this.effect('zap',ox,oy,d.color,x,y);else ray(x,y,2.5);
    if(target){
     hit(target,coil?'shock':'plasma');
-    if(coil)this.lightning(p,target,n*.77,3)
+    if(coil)this.lightning(p,target,n*.77,3,bonusScale)
    }
   }else{
    const cold=type==='cryo',r=(cold?56:82)+it.blast*5;
@@ -1578,7 +1691,7 @@ class Game{
    }
   }
   if(!first)return;
-  if(v.boost)this.bomb(p,first.x,first.y,62,n*.76,d.color);
+  if(v.boost)this.bomb(p,first.x,first.y,62,n*.76,d.color,0,'blast',bonusScale);
   if(chargeItem(p,'shock'))this.lightning(p,first,16,1);
   if(chargeItem(p,'ric')){
    const other=this.nearest(first,this.en,[first.id],138);
@@ -1589,7 +1702,7 @@ class Game{
   const p=this.ps[m.owner],r=m.r+p.it.blast*5;
   m.life=0;this.effect('boom',m.x,m.y,machines[6].color,r);
   if(hasRule(this,'chaos'))for(const q of this.ps)if(dist(m,q)<r)this.damage(q,Math.max(2,m.n*.18));
-  for(const e of this.en)if(e.hp>0&&dist(e,m)<=r+e.rad)this.weaponHit(p,e,m.n,m.crit,'mech',m.chill,m.g)
+  for(const e of this.en)if(e.hp>0&&dist(e,m)<=r+e.rad)this.weaponHit(p,e,m.n,m.crit,'mech',m.chill,m.g,m.bonusScale)
  }
  shoot(p,w,i,dt){
   if(p.h===2)return this.swing(p,w,i,dt);
@@ -1625,12 +1738,12 @@ class Game{
    if(echo&&this.echoes.length<48)this.echoes.push({owner:p.id,x:origin.x,y:origin.y,a:dir,g,n:dmg*.1*it.echo,crit,boost,chill,at:this.t+.18})
   }
  }
- lightning(p,e,n,chains){
+ lightning(p,e,n,chains,bonusScale=1){
   if(linked(p,'arc'))chains++;
   let z=e,seen=[e.id];while(chains-->0){
    let to=this.nearest(z,this.en,seen,156);if(!to)return;
    seen.push(to.id);this.effect('zap',z.x,z.y,powerColors.shock,to.x,to.y);
-   this.hurt(p,to,n,false,'shock');n*=.83;z=to
+   this.hurt(p,to,n,false,'shock',0,bonusScale);n*=.83;z=to
   }
  }
  bullets(dt){
@@ -1671,9 +1784,9 @@ class Game{
     if(Math.hypot(ox+vx*t-e.x,oy+vy*t-e.y)>e.rad+(s.g===9?10:4))continue;
     s.hits.push(e.id);
     const type=s.g===7?'ice':s.g===4?'shock':s.g===5?'plasma':s.pet?'mech':'normal';
-    this.weaponHit(p,e,s.n,s.crit,type,s.chill||s.g===7,s.arm??s.device);
+    this.weaponHit(p,e,s.n,s.crit,type,s.chill||s.g===7,s.arm??s.device,s.bonusScale);
     if(p.h===0||p.h===4)this.classHit(p,e,s);
-    if(s.blast)this.bomb(p,e.x,e.y,s.blast,s.n*.76,s.device!==undefined?machines[s.device].color:guns[s.g][7]);
+    if(s.blast)this.bomb(p,e.x,e.y,s.blast,s.n*.76,s.device!==undefined?machines[s.device].color:guns[s.g][7],0,'blast',s.bonusScale);
     if(s.g===4)this.lightning(p,e,s.n*.7,2);
     if(chargeItem(p,'shock'))this.lightning(p,e,16,1);
     if(chargeItem(p,'ric')&&s.hits.length<5&&(s.device===undefined||familyOf(s.device)!==1)){
@@ -2273,7 +2386,7 @@ class Game{
   // offset dilution of matching ranks when expanding from 10 to 50 arms.
   const fusionBias=p.ws.length>=2&&arms.length>10?.4*(1-10/arms.length):0;
   for(let i=0;i<(weaponsOnly?3:7);i++){
-   const r=rollTier(this.wave,fortune);
+   const r=rollTier(marketStage(this),fortune);
    const id=weaponsOnly||arms.length&&Math.random()<.28?undefined:drawItem(pool,r);
    if(id!==undefined)p.shop.push({key:id,cost:priceFor(p,items[id][3])});
    else if(arms.length){

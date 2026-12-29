@@ -364,7 +364,7 @@ function enemy(c,e,world,t,full=true){
  if(e.soul){pic(c,echoSpirit,e.x,e.y+Math.round(sin(e.phase)*3),1,e.face<0);return}
  if(e.copy!==undefined){shadowHero(c,e,t);return}
  world=e.biome??world;
- const factor=e.boss?(e.keeper?2:3):e.chief||e.warden?2:1;
+ const factor=e.boss?(e.keeper||e.hoarder?2:3):e.chief||e.warden?2:1;
  let sc=factor*(e.kind===4?(e.rad/factor>26?4.5:3.75):[2,1.65,2.65,2][e.kind]),s=sin(e.phase),w=worlds[world];
  oval(c,e.x,e.y+sc*7,sc*8,sc*3,'#170d2788');
  c.save();c.translate(Math.round(e.x),Math.round(e.y));c.scale(e.face,1);
@@ -382,7 +382,7 @@ function enemy(c,e,world,t,full=true){
  if(e.plates||e.haste||e.trait)traitAura(c,e,t,sc);
  if(e.gunner)pic(c,batterySight,e.x+e.face*13,e.y-sc*6,1.12);
  if(e.rush)pic(c,spur,e.x,e.y-sc*10-4,1,e.face<0);
- if(e.elite||e.warden||e.chief||e.fury)pic(c,crest,e.x,e.y-sc*10-3,e.warden||e.chief||e.fury?1.42:.8);
+ if(!e.hoarder&&(e.elite||e.warden||e.chief||e.fury))pic(c,crest,e.x,e.y-sc*10-3,e.warden||e.chief||e.fury?1.42:.8);
  if(e.ward>0){
   const radius=e.rad+13;
   ring(c,e.x,e.y,radius,'#322a60',5);ring(c,e.x,e.y,radius,'#89f6ff',3,e.ward/wardTime);
@@ -391,6 +391,7 @@ function enemy(c,e,world,t,full=true){
    box(c,e.x+cos(a)*radius-3,e.y+sin(a)*radius-3,6,6,'#e0ffff')
   }
  }
+ if(e.hoarder)huntMark(c,e,t,e.awoke===undefined);
  const bar=e.boss||e.warden||e.chief||e.elite&&e.gunner||e.kind===2&&e.hp<e.max||c.ppView?.bars===2||c.ppView?.bars===1&&e.hp<e.max;
  statusRow(c,e,sc,bar);
  if(bar){
@@ -539,6 +540,9 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
  for(const e of g.en)if(e.target)drawSmash(c,e,t,full);
  for(const e of g.en)if(!e.boss&&!e.warden&&!e.chief&&visible(e))enemy(c,e,g.world,t,full);
  for(const e of g.en)if((e.boss||e.warden||e.chief)&&visible(e))enemy(c,e,g.world,t,full);
+ const clock=huntClock(g);
+ if(clock?.lair&&visible(clock.lair))enemy(c,clock.lair,g.world,t,full);
+ drawChests(c,clock,t,visible);
  for(const f of fx)if(crossFx.has(f.k)&&visible(f))PixelFire.play(c,f,t,full,g);
  for(const h of g.ps)if(h.h===4&&h.huntUntil>t&&g.pets.some(o=>o.k===1&&o.owner===h.id)){
   const q=g.en.find(x=>x.id===h.quarry);if(!q)continue;
@@ -661,6 +665,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
   }
  }
  portalArrow(c,g,p,ox,oy,width,height,z);
+ huntArrow(c,g,p,ox,oy,width,height,z);
  c.restore();
  fieldMap(c,g,p,width,height);
  criticalBorder(c,p,width,height,t,full);

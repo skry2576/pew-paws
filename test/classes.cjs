@@ -133,7 +133,7 @@ for(let gun=0;gun<guns.length;gun++)for(let mount=0;mount<3;mount++)for(let rank
   const w=o.k===0?o:p.ws[0];
   for(let k=0;k<20&&!w.n;k++)o.k===0?g.updatePets(dt):g.shoot(p,w,0,dt);
   assert.equal(w.n,1);
-  const expected=dmg*scale+([0,3].includes(gun)?0:2);
+  const expected=(dmg+([0,3].includes(gun)?0:2))*scale;
   if([0,1,3].includes(gun)){
    assert.equal(g.shots.length,def.count);
    for(const s of g.shots){

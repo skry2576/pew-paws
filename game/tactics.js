@@ -115,7 +115,8 @@ function enemyPage(){
  const endless=game?.mode===2;
  const fieldGuide='<div class="panel bookEnemies"><h3>На арене</h3>'+
   landmarks.map((a,k)=>row(stationArt[k],a.name,'Останься в круге '+seconds(a.time)+' · '+a.reward,a.color)).join('')+
-  row(arches[0][0],'Бесконечный режим','Иди по стрелке к порталу. Подойди, победи стража и вернись к открытой двери. После покупок бой сразу продолжится. Места и таймеры сохраняются через паузу.','#dbaaff')+'</div>';
+  row(hoardCrown,'Хранитель сундука','В каждой пятой волне найди золотую корону. Подойди, чтобы разбудить хранителя. Подбери сундук с редкой вещью, 25 монетами и 2 мутагенами.','#ffd068')+
+  row(arches[0][0],'Бесконечный режим','Портал появляется на каждой третьей волне. На поиск даётся 32 с. Подойди по стрелке, победи стража и вернись к открытой двери. Начатый бой и открытый портал не исчезают.','#dbaaff')+'</div>';
  return tabs+fieldGuide+'<div class="panel bookEnemies">'+
   row(batterySight,'Наводчик','Появляется с 6-й волны. Уйди с сиреневой линии или убей стрелка. Его прицел, снаряды и огонь исчезнут.','#dfadff')+
   row(gearIcon(0,26),'Элитный миномётчик','С 11-й волны ищи корону и прицел. После взрыва красный круг горит 3,64 с. Внутри нельзя лечиться. На «Прогулке» вместо огня узкий голубой луч. Он бьёт 5,4 с и не мешает лечению.','#ffab73')+
@@ -156,12 +157,12 @@ function fieldPage(tab){
 }
 function pickDanger(){
  const choice=difficulties.map((v,i)=>'<button class="'+(cfg.difficulty===i?'chosenRisk':'')+'" data-go="difficulty" data-n="'+i+'" aria-pressed="'+(cfg.difficulty===i)+'" style="--risk:'+v.color+'">'+v.name+'</button>').join('');
- return '<div class="row riskLabel">'+btn('fieldOpen','Сложность ›','learnClass',3)+btn('fieldOpen',img(itemSprites[8])+' Сборки и враги ›','learnClass',0)+'</div><div class="bar riskPick">'+choice+'</div><div class="yieldLine">'+sparkArt()+' Искры · '+sparkRate(cfg.difficulty)+'</div>'
+ return '<div class="row riskLabel">'+btn('fieldOpen','Сложность ›','learnClass',3)+btn('fieldOpen',img(itemSprites[8])+' Сборки и враги ›','learnClass',0)+'</div><div class="bar riskPick">'+choice+'</div><div class="yieldLine">'+sparkArt()+' Искры · '+(cfg.mode===2?sparkRate(cfg.difficulty).replace('за волну','за портал').replace('4-ю','4-й').replace('2-ю','2-й'):sparkRate(cfg.difficulty))+'</div>'
 }
 function shopForecast(p){
  if(game.mode===2){
   const w=worlds[mod(game.start+Math.floor(game.wave/10),worlds.length)];
-  return btn('fieldOpen',img(arches[2][0])+'<div><b style="color:#8bffe0">'+w[0]+' · Угроза '+Math.max(game.wave+1,game.d)+'</b><p>Бой продолжится с того же места. Следующий портал через '+(game.route?gateRest+' с':'мгновение')+'.</p></div><span>›</span>','forecast',2)
+  return btn('fieldOpen',img(arches[2][0])+'<div><b style="color:#8bffe0">'+w[0]+' · Угроза '+Math.max(game.wave+1,game.d)+'</b><p>Бой продолжится с того же места. Следующий портал через '+(huntClock(game)?waitClock(game.t,game.route.next):game.route?gateRest+' с':'1:04')+'.</p></div><span>›</span>','forecast',2)
  }
  const next=game.wave+1,style=formationFor(next),info=formations[style];
  const d=difficulties[game.difficulty],plan=currentPlan(p.h);

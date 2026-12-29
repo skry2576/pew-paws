@@ -25,3 +25,5 @@
 ## Арена и управление
 
 [Рекомендации по доступности](https://github.com/roohe/agentic-super-skills/blob/master/skills_library/game-accessibility-specialist/SKILL.md) использовались как ориентир при выборе размера кнопок и раздельных настроек эффектов. Для расчёта размера карты пригодился подход [Level Design](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/main/skills/disciplines/level-design/SKILL.md) с измерением маршрута временем движения. Арена, её объекты и формулы созданы для Pew Paws.
+
+При сравнении бездействия и активной игры пригодился подход из [Evaluating Gameplay Balance](https://github.com/abagames/agentic-gamedev-skills/blob/main/.agents/skills/evaluating-gameplay-balance/SKILL.md). В [сценарии Левиафана](test/engineerStages.cjs) обе стратегии начинают волну с одного состояния игры.
