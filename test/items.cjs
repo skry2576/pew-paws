@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const read=f=>fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8');
 const {Game,items,rollCost,interest,maxhp}=new Function('Math',read('data')+'\n'+read('game')+
  '\nreturn {Game,items,rollCost,interest,maxhp}')(Object.assign(Object.create(Math),{random:()=>.6}));
-assert.equal(items.length,50);
+assert.equal(items.length,120);
 assert.equal(new Set(items.map(a=>a[0])).size,items.length);
 assert.equal(items[26][0],'heal');assert.equal(items[35][0],'boom');
 const dt=1/60;
@@ -70,7 +70,7 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
  const x=e.x;g.skill(p);assert.equal(g.pets.length,3);assert.equal(g.pets.filter(o=>o.life===7).length,2);
  for(let i=0;i<90;i++)g.updateEnemy(e,dt);
  close(e.x,x);assert(!far.stasis);assert(!boss.stasis&&boss.ice===2);
- g.hurt(p,e,10,false);close(e.hp,7);for(let i=0;i<40;i++)g.updateEnemy(e,dt);assert(e.x<x);
+ g.hurt(p,e,10,false);close(e.hp,e.max-14);for(let i=0;i<40;i++)g.updateEnemy(e,dt);assert(e.x<x);
  g.updatePets(7.01);assert.equal(g.pets.length,1)
 }
 {
@@ -100,7 +100,11 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 {
  const [g,p]=start();
  for(let [key,,,,cap] of items)if(key!=='heal')p.it[key]=cap;
- p.spare=3;g.step(dt,[{}]);assert.equal(g.phase,'play');
- assert.equal(p.coins,15);assert.equal(p.spare,0);assert.equal(p.it.power,15);
+ p.spare=3;g.step(dt,[{}]);assert.equal(g.phase,'upgrade');
+ for(let i=0;i<3;i++){
+  assert.equal(p.choices.length,4);assert(p.choices.every(n=>n>=items.length));
+  g.action(0,'choose',p.choices[0]);
+ }
+ assert.equal(p.spare,0);assert.equal(p.it.power,15);assert.equal(g.phase,'play');
 }
-console.log('50 distinct keys. All new item triggers, stacks, shop prices, caps and interactions OK.');
+console.log(items.length,'distinct keys. Legacy interactions, shops, caps and level choices OK.');

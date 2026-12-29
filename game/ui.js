@@ -15,11 +15,11 @@ function forget(){try{localStorage.removeItem(saveKey)}catch{}}
 function loadRun(){
  const v=saved();if(!v)return home();
  const q={mode:v.mode,world:v.start,h:v.p.h,g:v.p.ws[0].g,mount:v.p.mount};
- game=new Game(q,[q]);game.wave=v.wave;v.p.it={...game.ps[0].it,...v.p.it};game.ps[0]=v.p;game.phase='shop';game.en=[];
+ game=new Game(q,[q]);game.wave=v.wave;v.p.it={...game.ps[0].it,...v.p.it};game.ps[0]={...game.ps[0],...v.p};rebuildGear(game.ps[0]);game.phase='shop';game.en=[];
  game.world=v.mode===0?v.start:mod(v.start+Math.floor((v.wave-1)/10),4);
  me=0;lastPhase='';lastEffect=0;acc=0;syncUI(true)
 }
-let game=null,me=0,net=null,screenName='',bind='',toastTid,setupType='',guideBack='home',inventory=-1,lastPhase='',lastEffect=0,shake=0,WW=400,HH=800;
+let game=null,me=0,net=null,screenName='',bind='',toastTid,setupType='',guideBack=null,inventory=-1,lastPhase='',lastEffect=0,shake=0,WW=400,HH=800;
 function styleSvg(path,color='currentColor'){return '<svg viewBox="0 0 24 24" fill="'+color+'" aria-hidden="true"><path d="'+path+'"/></svg>'}
 const ico={
  back:styleSvg('M11 2h4v4h-3v3H8v1h14v5H8v1h4v3h3v4h-4v-3H8v-3H5v-3H2v-4h3V7h3V5h3Z'),
@@ -48,8 +48,8 @@ function home(){
 }
 // New entries are visible first, even before the first shop visit.
 const bookGroups=['Новинки','Атака','Защита','Помощь','Все'];
-const defenseKeys=new Set(['life','armor','regen','leech','shield','luck','heal','rage','nova','heart','gills','stasis','urchin']);
-const utilityKeys=new Set(['speed','mag','skill','xp','gold','mech','vault','compass','voucher']);
+const defenseKeys=new Set(['life','armor','regen','leech','shield','luck','heal','rage','nova','heart','gills','stasis','urchin','plush','tea','straw','bowl','soap','juice','nurse','pillow','coral','plate','acorn','rush','patch','carrot','phoenix','mantle','heartcore']);
+const utilityKeys=new Set(['speed','mag','skill','xp','gold','mech','vault','compass','voucher','sock','clover','seed','hook','fare','bait','tongs','locker','press','pollen','crown','medal','transmit','battery','spring']);
 const combos={
  venom:['gills','Чем больше врагов отравлено, тем меньше урона ты получаешь.'],
  gills:['sludge','Лужи поддерживают защиту даже между попаданиями.'],
@@ -66,28 +66,163 @@ const combos={
  compass:['cracker','Серия находок запускает сразу несколько взрывов.'],
  voucher:['vault','Трать меньше на витрине и копи проценты между волнами.']
 };
-let bookTab=0;
-function book(group=0,chosen=-1,stay=false){
- bookTab=group;
+// Pairs are symmetric unless an older hand-written tip already exists.
+for(const [a,b,tip] of [
+ ['plush','sock','Гоночный носок компенсирует потерю скорости от набивки.'],
+ ['tea','patch','Удвоенная регенерация выручает при низком здоровье.'],
+ ['straw','fan','Чем чаще попадаешь, тем чаще срабатывает вампиризм.'],
+ ['match','scale','Один бонус к стихиям усиливает и механизмы.'],
+ ['ram','tide','Лапа добивает врагов, прорвавшихся между волнами отлива.'],
+ ['pin','multi','Каждый дополнительный снаряд получает прибавку к урону.'],
+ ['mintgum','ribbon','Чем больше критов, тем больше монет.'],
+ ['spring','tower','Инженерия усиливает все звенья цепной молнии маяка.'],
+ ['lens','pawprint','Дальность позволяет первым попасть в свежую цель.'],
+ ['bowl','cannon','Миска смягчает штраф к защите от пушки.'],
+ ['soap','boot','Дополнительные уклонения чаще вызывают ответный удар.'],
+ ['clover','pearl','Удача повышает редкость находок и урон.'],
+ ['seed','vault','Монеты за волну попадут под проценты перед следующей.'],
+ ['pepper','acorn','Новые уровни постепенно возмещают потерю здоровья.'],
+ ['hook','juice','Быстрый сбор добычи ускоряет лечение.'],
+ ['fare','tongs','С дешёвыми покупками выгоднее собирать пары для слияния.'],
+ ['bead','pollen','Добыча сразу летит к герою и запускает молнии.'],
+ ['mine','runner','Прокладывай путь через толпу и оставляй мины позади.'],
+ ['nurse','plate','Защита на месте помогает дождаться лечения.'],
+ ['relay','snow','Холод наносит урон при попадании и взрывает убитую цель.'],
+ ['bellows','ember','Вдвое чаще горит цель, вдвое чаще срабатывает печь.'],
+ ['wick','comet','Подожги цель на бегу. После её гибели огонь перекинется дальше.'],
+ ['pillow','mantle','Уклонение одновременно лечит героя и открывает серию критов.'],
+ ['coral','anchor','Остановись, чтобы лечиться и наносить больше урона.'],
+ ['bait','crowd','Дополнительные громилы ускоряют твою стрельбу в толпе.'],
+ ['nail','lure','Крит пробивает врага и оставляет на нём метку.'],
+ ['rush','runner','Ускорение после ранения помогает быстро оторваться от врагов.'],
+ ['vial','mist','После гибели цели отравление переходит на соседей.'],
+ ['runner','speed','Кеды дают бонус к скорости и к урону.'],
+ ['clock','shield','Заблокированный удар сохраняет накопленный темп стрельбы.'],
+ ['locker','cannon','Две «Фарфоровые пушки» по цене одной. Входящий урон тоже вырастет.'],
+ ['gyro','mirrorbot','Двойник копирует оружие и может наносить критический урон.'],
+ ['flask','frost','Охлаждай цели и добавь источник огня для взрывов.'],
+ ['transmit','amplify','Собери три детали «Сигнала» для тройного эффекта каждой.'],
+ ['battery','transmit','Детали «Сигнала» усиливают друг друга. Третья часть — усилитель.'],
+ ['meteor','blast','Пусть взрывы метеоров накроют больше врагов.'],
+ ['shelling','tongs','Слияние освобождает слот для нового вида оружия.'],
+ ['carrot','phoenix','Когда здоровье падает, враги замирают, а феникс страхует от гибели.'],
+ ['press','tongs','Сливай пары, чтобы пресс усиливал только нужные стволы.'],
+ ['abyss','crit','Крит по свежей цели снимает больше здоровья.'],
+ ['salvo','echo','Каждый 20-й залп совмещает четыре лишних пули и повтор.'],
+ ['crown','heartcore','Чем больше здоровья, тем сильнее урон стихий реактора.'],
+ ['medal','xp','Чаще повышай уровень, чтобы использовать множитель медали.'],
+ ['power','rate','Более мощные пули вылетают чаще.'],
+ ['force','crit','Чаще наноси усиленные критические удары.'],
+ ['life','armor','Бонус здоровья продержится дольше с защитой.'],
+ ['regen','shield','Блок даёт время восстановиться.'],
+ ['mag','compass','Собирай осколки, пока компас перезаряжается.'],
+ ['skill','sentry','Чаще запускай способность для дополнительной турели.'],
+ ['pierce','fire','Один снаряд может поджечь несколько врагов.'],
+ ['shock','heartcore','Максимум здоровья усиливает каждый разряд.'],
+ ['leech','nova','Контрудар по толпе может вернуть здоровье за убийства.'],
+ ['aura','orbit','Вращающиеся клинки добивают врагов рядом с героем.'],
+ ['frag','boom','Одна граната может запустить цепочку взрывов.'],
+ ['drone','mech','Инженерия усиливает урон каждого дрона.'],
+ ['gold','vault','Накопленные монеты приносят дополнительный доход.'],
+ ['luck','mantle','Уклонение даёт секунду критических попаданий.'],
+ ['fin','star','Взрывной залп особенно силён против боссов.'],
+ ['rage','heart','После возрождения можно снова использовать бонус при ранении.'],
+ ['shell','ric','Ускоренные снаряды успевают долететь до следующей цели.'],
+ ['mint','snow','Ледяная волна помечает цели для взрывов.'],
+ ['heal','armor','Защита помогает дольше сохранить восстановленное здоровье.']
+]){
+ combos[a]??=[b,tip];combos[b]??=[a,tip]
+}
+// Highlight authored descriptions, never network text. A colour denotes the
+// effect, while the border and Roman numeral refer only to the item's tier.
+const hitLegend=[
+ ['normal','Обычный урон','Пули и попадания без стихий',0],
+ ['crit','Критический удар','Крупная цифра со знаком !',2],
+ ['fire','Огонь','Горение наносит урон со временем',14],
+ ['poison','Яд','Дозы складываются и обновляют отравление',36],
+ ['ice','Холод','Замедление и заморозка',19],
+ ['shock','Молния','Электрический разряд и цепная реакция',13],
+ ['blast','Взрыв','Взрывной урон по площади',12],
+ ['melee','Ближний бой','Удары лапой и лезвиями',54],
+ ['mech','Механизмы','Турели, дроны и помощники',20],
+ ['plasma','Плазма','Попадание плазменного заряда',27],
+ ['mark','Метка','Помеченный враг получает больше урона',86],
+ ['heal','Лечение','Зелёное число со знаком +',5],
+ ['ouch','Ранение','Красное число со знаком −',6],
+ ['evade','Уклонение и блок','Удар не нанёс урона герою',24],
+ ['money','Монеты','Награда за меткий выстрел',23]
+];
+const accents=[
+ ['poison','ядовит|отрав|яд(?:а|ом|у|ы)?(?=$|[^а-яё])|доз[аы]|заража'],
+ ['fire','горени|горящ|огн|огон|подж|плам|обжиг|поджиг'],
+ ['ice','замедл|замор|замёрз|охлажд|холод|ледян|льд'],
+ ['shock','молн|разряд|электр'],
+ ['blast','взрыв|взрывн|взорв|взрыва|гранат'],
+ ['crit','крит'],['heal','здоров|лечени|лечит|аптеч|вампир|восстанавл|регенерац|возрожд'],
+ ['mark','метк|отмеч'],['evade','уклон|защит|брони|неуязвим|блокир'],
+ ['mech','дрон|турел|механизм|робот|мин(?:а|ы|у|е|ой|ам|ами|ах)?(?=$|[^а-яё])|щенк|инженер'],
+ ['plasma','плазм|стихи'],['melee','лап(?:ой|ы|а|у|ами)|лезви|ближн'],
+ ['money','монет|доход|цене|цену'],['xp','опыт|скорост|дальност|темп|заряд|снаряд|удач|пробив|стрельб'],
+ ['normal','урон|атак|пул[яиеь]|попадани']
+];
+const tintPattern=new RegExp('([+−]?[0-9]+(?:[.,][0-9]+)?(?:%|/с)?)|[а-яё]+','giu');
+const accentPatterns=accents.map(([k,re])=>[k,new RegExp('^(?:'+re+')','iu')]);
+function tone(k,s){return '<span class="tone" style="color:'+powerColors[k]+'">'+s+'</span>'}
+function tint(str){
+ return str.replace(tintPattern,(word,num)=>{
+  if(num)return tone(num[0]==='−'?'ouch':num[0]==='+'?'heal':'normal',word);
+  const match=accentPatterns.find(([,re])=>re.test(word));
+  return match?tone(match[0],word):word
+ })
+}
+const tierCss=r=>'tier t'+rankTier(r);
+const tierChip=r=>'<span class="tierChip '+tierCss(r)+'">'+rarityOf(r)+'</span>';
+const tierCorner=r=>'<span class="corner">'+rankLabel(r)+'</span>';
+const numText=x=>String(Math.round(x*100)/100).replace('.',',');
+const plus=x=>(x<0?'−':'+')+numText(Math.abs(x));
+function returnFromGuide(){
+ const {from,y,expanded}=guideBack;
+ if(!game)book(bookTab,bookSelected);
+ else if(from==='shop'&&game.phase==='shop')shop(game.ps[me],false);
+ else syncUI(true);
+ if(expanded&&$('.buildStats'))$('.buildStats').open=true;
+ el.scrollTop=y
+}
+function guide(){
+ guideBack={from:screenName,y:el.scrollTop,expanded:$('.buildStats')?.open};
+ const back={shop:'В магазин',pause:'К паузе',upgrade:'К выбору'}[screenName]||'К предметам';
+ const grade=tiers.map((_,r)=>'<div class="rule '+tierCss(r)+'">'+tierChip(r)+'<b>с '+[1,2,4,8][r]+'-й волны</b></div>').join('');
+ const effects=hitLegend.map(([k,note,help,icon])=>'<div class="legendLine">'+img(sigils[k]||itemSprites[icon])+'<div>'+tone(k,note)+'<p>'+help+'</p></div></div>').join('');
+ const list=training.map(([,label,values,unit,sprite,desc,color])=>'<div class="legendLine">'+img(itemSprites[sprite])+'<div>'+tone(color,label)+'<p>'+desc+'</p><div class="values">'+values.map((v,j)=>'<span class="'+tierCss(j)+'">'+plus(v)+unit+'</span>').join('')+'</div></div>').join('');
+ show('guide',top('Цвета и эффекты','toBook')+'<h2>Редкость в магазине</h2><div class="panel keyPanel">'+grade+'</div><p>Цвет рамки и цифра показывают редкость. При слиянии двух одинаковых пушек IV оружие получает усиление. Предел — IV +3.</p><h2>В бою</h2><div class="panel keyPanel">'+effects+'</div><h2>Рост героя</h2><p>Выбирай один из четырёх бонусов или предмет. На уровне 5 даётся II, на 10, 15 и 20 — III. С уровня 25 каждый пятый даёт IV. Цифры идут от I до IV.</p><div class="panel keyPanel">'+list+'</div>'+btn('toBook',back,'gold cta'),'codex')
+}
+let bookTab=0,bookTier=0,bookSelected=50;
+function book(group=0,chosen=-1,stay=false,filter=bookTier){
+ bookTab=group;bookTier=filter;
  const ids=items.map((_,i)=>i).filter(i=>{
-  const key=items[i][0];
-  if(group===0)return i>=36;
+  const [key,,,,,tier]=items[i];
+  if(filter&&tier!==filter-1)return false;
+  if(group===0)return i>=50;
   if(group===4)return true;
   return group===(defenseKeys.has(key)?2:utilityKeys.has(key)?3:1)
  });
- const bookItem=ids.includes(chosen)?chosen:ids[0];
- const [key,name,desc,cost,cap]=items[bookItem],combo=combos[key];
+ const bookItem=bookSelected=ids.includes(chosen)?chosen:ids[0]??-1;
  const tabs=bookGroups.map((label,i)=>btn('bookTab',label,i===group?'on':'',i)).join('');
- let detail='<div class="panel detail"><div class="relic">'+img(itemSprites[bookItem])+'</div><div><div class="row"><h2>'+name+'</h2>'+money(cost)+'</div><p>'+desc+'</p><small>'+(key==='heal'?'Расходник':'Макс. уровень · '+cap)+'</small></div></div>';
- if(combo){
-  const pair=items.findIndex(a=>a[0]===combo[0]);
-  detail+=btn('pair',img(itemSprites[pair])+'<div><b>В паре с «'+items[pair][1]+'»</b><p>'+combo[1]+'</p></div><span>›</span>','pair',pair)
- }
- const grid=ids.map(i=>'<button data-go="bookItem" data-n="'+i+'" class="'+(i===bookItem?'on':'')+'" aria-label="'+items[i][1]+'" aria-pressed="'+(i===bookItem)+'">'+img(itemSprites[i])+'</button>').join('');
- show('book',top('Предметы')+'<div class="bookTop"><div class="bar">'+tabs+'</div>'+detail+'</div><div class="label">'+bookGroups[group]+' · '+ids.length+' из '+items.length+'</div><div class="picks bookGrid">'+grid+'</div>','catalog',stay)
+ const filters=['Любая',...numerals].map((label,i)=>'<button class="'+(i?tierCss(i-1):'')+(i===filter?' chosen':'')+'" data-go="bookTier" data-n="'+i+'" aria-pressed="'+(i===filter)+'" aria-label="'+(i?rarities[i-1]:'Любая редкость')+'">'+label+'</button>').join('');
+ let detail='';
+ if(bookItem>=0){
+  const [key,name,desc,cost,cap,r]=items[bookItem],combo=combos[key];
+  detail='<div class="panel detail '+tierCss(r)+'"><div class="relic">'+img(itemSprites[bookItem])+'</div><div><div class="row"><h2>'+name+'</h2>'+money(cost)+'</div><p>'+tint(desc)+'</p><small>'+tierChip(r)+' · '+(key==='heal'?'Расходник':'Макс. ур. '+cap)+'</small></div></div>';
+  if(combo){
+   const pair=items.findIndex(a=>a[0]===combo[0]);
+   detail+=btn('pair',img(itemSprites[pair])+'<div><b>Хорошая пара · '+items[pair][1]+'</b><p>'+tint(combo[1])+'</p></div><span>›</span>','pair '+tierCss(items[pair][5]),pair)
+  }
+ }else detail='<div class="panel center"><p>В этой группе пока нет предметов такой редкости.</p>'+btn('bookTier','Любая редкость','',0)+'</div>';
+ const grid=ids.map(i=>'<button data-go="bookItem" data-n="'+i+'" class="'+tierCss(items[i][5])+(i===bookItem?' on':'')+'" aria-label="'+items[i][1]+' · '+rarities[items[i][5]]+'" aria-pressed="'+(i===bookItem)+'">'+img(itemSprites[i])+tierCorner(items[i][5])+'</button>').join('');
+ show('book',top('Предметы')+'<div class="bookTop"><div class="bar">'+tabs+'</div><div class="filters">'+filters+btn('guide','Цвета')+'</div>'+detail+'</div><div class="label">'+bookGroups[group]+' · '+ids.length+' из '+items.length+'</div><div class="picks bookGrid">'+grid+'</div>','catalog',stay)
 }
 let galleryPose=1;
-const heroText=a=>a[3].replace(/(\d) (с|ед)(?=\.| )/g,'$1&nbsp;$2');
+const heroText=a=>tint(a[3].replace(/(\d) (с|ед)(?=\.| )/g,'$1\u00a0$2'));
 function heroPicks(){
  return '<div class="picks">'+heroes.map((a,i)=>'<button class="'+(i===cfg.h?'on':'')+'" data-go="hero" data-n="'+i+'" aria-label="'+a[0]+'" aria-pressed="'+(i===cfg.h)+'">'+img(faceSprites[i])+'</button>').join('')+'</div>'
 }
@@ -105,7 +240,8 @@ function gallery(stay=false){
  const cv=$('#heroStage'),d=cv.getContext('2d'),p=hero(config(),0);
  d.imageSmoothingEnabled=false;
  p.motion=running?1:0;p.ws[0].a=.01;
- const rig=armed&&p.mount!==0,scale=rig?1.58:armed?2.02:2.4,center=rig?103:armed?128:138;
+ const rig=armed&&p.mount!==0,big=p.h===2;
+ const scale=rig?1.45:big?(armed?1.86:2.03):armed?2.02:2.4,center=rig?106:big?144:armed?128:138;
  // Paint the static backdrop once. It does not run the combat simulation.
  const bg=sheet(320,196),b=bg.getContext('2d'),tone=a[4];
  let grad=b.createLinearGradient(0,0,0,196);
@@ -180,7 +316,7 @@ function setup(type,stay=false){
  '<div class="panel champ"><canvas id="heroPic" width="112" height="110"></canvas><div><h2 style="color:'+H[4]+'">'+H[0]+' <small>'+H[1]+'</small></h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+heroText(H)+'</p></div></div>'+
  '<div class="bar">'+mounts.map((a,i)=>btn('mount',a,cfg.styles[cfg.h]===i?'on':'',i)).join('')+'</div>';
 
-  html+='<div class="picks">'+guns.map((a,i)=>btn('gun',img(weaponSprites[i]),i===cfg.g?'on':'',i)).join('')+'</div><div class="gdesc"><span>'+guns[cfg.g][0]+' · '+guns[cfg.g][1]+(guns[cfg.g][3]>1?' × '+guns[cfg.g][3]:'')+' урона</span><p>'+guns[cfg.g][8]+'</p></div>';
+  html+='<div class="picks">'+guns.map((a,i)=>btn('gun',img(weaponSprites[i])+tierCorner(0),tierCss(0)+(i===cfg.g?' on':''),i)).join('')+'</div><div class="gdesc"><span>'+guns[cfg.g][0]+' · '+guns[cfg.g][1]+(guns[cfg.g][3]>1?' × '+guns[cfg.g][3]:'')+' урона</span> '+tierChip(0)+'<p>'+tint(guns[cfg.g][8])+'</p></div>';
   if(driver){
    html+='<div class="bar">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="center">'+['20 волн в одном мире','40 волн · по 10 на каждый мир','Без лимита · смена мира каждые 10 волн'][cfg.mode]+'</p>';
    if(cfg.mode!==1)html+='<div class="label">Стартовый мир · '+worlds[cfg.world][1]+'</div><div class="grid">'+worlds.map((a,i)=>btn('world',a[0],cfg.world===i?'on':'',i)).join('')+'</div>'
@@ -189,7 +325,7 @@ function setup(type,stay=false){
  show('setup',html,'loadout',stay);
  const cv=$('#heroPic'),d=cv.getContext('2d');d.imageSmoothingEnabled=false;
  const p=hero(config(),0);p.x=56;p.y=66;p.ws[0].a=.03;
- const zoom=p.mount===0?(p.h===3?1:1.08):.82;
+ const zoom=p.mount===0?(p.h===2?.87:p.h===3?1:1.08):.82;
  d.translate(56,55);d.scale(zoom,zoom);d.translate(-56,-55);
  let last=-200;
  function preview(ms){
@@ -209,35 +345,73 @@ function settings(){
  '<label>Масштаб · <span id="zoomVal">'+Math.round(cfg.zoom*100)+'%</span></label><input id="zoom" type="range" min="65" max="150" value="'+Math.round(cfg.zoom*100)+'"><p>Веди пальцем по арене, чтобы двигаться. Стрельба автоматическая. Два пальца меняют масштаб. Кнопка справа запускает способность.</p><p>На компьютере — WASD или стрелки, пробел, колесо мыши и Esc.</p><p>Рекорд выживания · '+cfg.best+' '+waves(cfg.best)+'</p>'+btn(pause?'backPause':'home','Готово','gold')+'</div>','overlay')
 }
 function waves(n){return (n%100>10&&n%100<15)?'волн':n%10===1?'волна':[2,3,4].includes(n%10)?'волны':'волн'}
-function itemInfo(i){const a=items[i];return img(itemSprites[i])+'<div><b>'+a[1]+'</b><p>'+a[2]+'</p></div>'}
+function thumb(sprite,r){
+ return '<span class="thumb">'+img(sprite)+tierCorner(r)+'</span>'
+}
+function itemInfo(i,copy=false){
+ const [,name,desc,,,r]=items[i];
+ return thumb(itemSprites[i],r)+'<div><b>'+name+(copy?' ×2':'')+'</b><p>'+tint(desc)+'</p></div>'
+}
 function collection(p){
- let labels=items.map(([key,name],i)=>p.it[key]>0&&key!=='heal'?'<span class="tag">'+img(itemSprites[i])+name+' ×'+p.it[key]+'</span>':'').join('');
+ const labels=items.map(([key,name,,,,r],i)=>p.it[key]>0&&key!=='heal'?'<span class="tag '+tierCss(r)+'">'+img(itemSprites[i])+'<b>'+numerals[r]+'</b> '+name+' ×'+p.it[key]+'</span>':'').join('');
  return '<div class="wrap">'+(labels||'<p>Собирай кристаллы для улучшений.</p>')+'</div>'
+}
+function buildStats(p,open=false){
+ const stats={
+  hp:maxhp(p),crit:critPct(p),armor:shieldPct(p),evade:dodgePct(p),pace:pace(p),
+  haste:attr(p,'haste')+p.it.rate*15+(p.it.shelling?new Set(p.ws.map(w=>w.g)).size*12:0),
+  regen:attr(p,'regen')+p.it.regen*.5+(p.h===4?2/3:0),
+  drain:Math.min(100,attr(p,'drain')),mech:(machine(p)-1)*100,
+  dmg:attr(p,'dmg')+p.it.pearl*Math.min(45,Math.floor(attr(p,'luck')/10)*3)
+ };
+ const rows=training.map(([k,label,,unit,,,accent])=>{
+  const value=stats[k]??attr(p,k);
+  return '<div class="row"><span>'+label+'</span>'+tone(value<0?'ouch':accent,(k==='hp'?numText(value):plus(value))+unit)+'</div>'
+ }).join('');
+ return '<details class="panel buildStats"'+(open?' open':'')+'><summary>Характеристики героя · Ур. '+p.lv+'</summary><div class="grid">'+rows+'</div><p>Основные показатели с предметами. Временные эффекты и бонусы отдельных атак могут менять их в бою.</p></details>'
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+collection(p)+btn('resume','Продолжить','gold cta')+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
 }
 function shop(p,keep){
  let w=p.ws[inventory],title='Магазин';
- let h='<div class="row"><h1>'+title+'</h1>'+money(p.coins)+btn('pauseShop','☰','square')+'</div><p>Волна '+game.wave+' пройдена · Здоровье '+Math.ceil(p.hp)+' / '+maxhp(p)+'</p>';
+ let h='<div class="row"><h1>'+title+'</h1>'+money(p.coins)+'<div class="row"><button class="square" data-go="guide" data-n="" aria-label="Цвета и эффекты">?</button>'+btn('pauseShop','☰','square')+'</div>'+'</div><p>Волна '+game.wave+' пройдена · '+tone('heal','Здоровье '+Math.ceil(p.hp)+' / '+maxhp(p))+'</p>';
  if(p.ready){show('shop','<div class="modal"><h2>Ждём напарника</h2>'+btn('ready','Вернуться в магазин')+'</div>','overlay');return}
  if(p.it.vault)h+='<p class="interest">Золотой краб · в начале волны +'+money(interest(p))+'</p>';
- h+='<div class="label">Оружие · '+p.ws.length+' / '+p.slots+'</div><div class="wrap">'+p.ws.map((a,i)=>btn('selectGun',img(weaponSprites[a.g])+'<span style="color:'+tiers[a.r]+'">'+(a.r+1)+'</span>',i===inventory?'on':'',i)).join('')+'</div>';
+ if(p.it.locker)h+='<p class="interest">Копировальная лапа готова · ищи ×2</p>';
+ h+='<div class="label">Оружие · '+p.ws.length+' / '+p.slots+'</div><div class="wrap racks">'+p.ws.map((a,i)=>btn('selectGun',img(weaponSprites[a.g])+tierCorner(a.r),tierCss(a.r)+(i===inventory?' on':''),i)).join('')+'</div>';
  if(w){
-  let fusion=w.r<6&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
-  h+='<div class="panel" style="margin-top:1.6cqw"><span style="color:'+tiers[w.r]+'">'+guns[w.g][0]+' · '+rarities[w.r]+'</span><div class="bar">'+btn('main','В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
+  const fusion=w.r<6&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
+  const next=fusion?' → '+tierChip(w.r+1)+(p.it.tongs?' +'+money(8*p.it.tongs):''):'';
+  h+='<div class="panel fuse">'+guns[w.g][0]+' · '+tierChip(w.r)+next+'<div class="bar">'+btn('main','В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
  }
- h+='<div class="bar">'+btn('style',mounts[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div>'+
- '<div class="stack">';
+ h+='<div class="bar">'+btn('style',mounts[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div><div class="stack">';
  p.shop.forEach((a,i)=>{
   if(!a)return;
   const isGun=a.g!==undefined,full=p.ws.length>=p.slots,match=isGun&&p.ws.some(w=>w.g===a.g&&w.r===a.r&&w.r<6);
-  let text=isGun?img(weaponSprites[a.g])+'<div><b style="color:'+tiers[a.r]+'">'+guns[a.g][0]+'</b><p>'+rarities[a.r]+' · '+Math.round(guns[a.g][1]*gpower(a.r))+' урона'+(match?(full?' · Слияние сразу':' · Есть пара'):full?' · Нужен слот':' · '+guns[a.g][8])+'</p></div>':itemInfo(a.key);
-  h+=btn('buy',text+money(a.cost),'item',i,p.coins<a.cost||isGun&&full&&!match||a.key===26&&p.hp>=maxhp(p))
+  const r=isGun?a.r:items[a.key][5];
+  let text;
+  if(isGun){
+   const gun=guns[a.g],damage=Math.round(gun[1]*gpower(r))+(gun[3]>1?' × '+gun[3]:'')+' урона';
+   const hint=match?(full?'Слияние сразу → '+rankLabel(r+1):'Есть пара'):full?'Нужен слот':gun[8];
+   text=thumb(weaponSprites[a.g],r)+'<div><b>'+gun[0]+'</b><p>'+tint(damage)+' · '+(match?tone('money',hint):tint(hint))+'</p></div>'
+  }else text=itemInfo(a.key,canCopy(p,a.key));
+  h+=btn('buy',text+money(a.cost),'item '+tierCss(r),i,p.coins<a.cost||isGun&&full&&!match||a.key===26&&p.hp>=maxhp(p))
  });
- h+='</div><div class="label">Улучшения</div>'+collection(p)+'<div class="bottom">'+btn('ready',net?'ГОТОВ':'ВОЛНА '+(game.wave+1)+' ►','gold cta')+'</div>';
- show('shop',h,'',keep)
+ h+='</div>'+buildStats(p,keep&&$('.buildStats')?.open)+'<div class="label">Предметы</div>'+collection(p)+'<div class="bottom">'+btn('ready',net?'ГОТОВ':'ВОЛНА '+(game.wave+1)+' ►','gold cta')+'</div>';
+ show('shop',h,'shop',keep)
+}
+function levelScreen(p){
+ const choices=p.choices.map(n=>{
+  if(n<items.length)return btn('choose',itemInfo(n)+'<span class="buy">Взять</span>','item '+tierCss(items[n][5]),n);
+  const j=n-items.length,[,label,,unit,sprite,desc,color]=training[j],r=p.grades[n];
+  const card=thumb(itemSprites[sprite],r)+'<div><b>'+tone(color,label)+'</b><p>'+tint(desc)+'</p></div><strong>'+plus(gainAt(p,j,r))+unit+'</strong>';
+  return btn('choose',card,'item stat '+tierCss(r),n)
+ }).join('');
+ const reroll=btn('reroll','Другой выбор '+money(respecPrice(p)),'',0,p.coins<respecPrice(p));
+ const content=choices?'<div class="row"><span>Выбери одно улучшение</span>'+money(p.coins)+btn('guide','Цвета','levelGuide')+'</div>'+choices+reroll:'<p class="center">Напарник выбирает улучшение</p>';
+ show('upgrade','<div class="modal"><h1>Уровень '+(choices?p.lv-p.spare+1:p.lv)+'</h1>'+content+'</div>','overlay level')
 }
 function syncUI(force=false){
  if(!game)return;
@@ -248,9 +422,7 @@ function syncUI(force=false){
  if(phase==='play'){show('play','');bind='';return}
  if(phase==='pause'){pauseScreen();return}
  if(phase==='shop'){if(!keep)inventory=-1;checkpoint();shop(p,keep);return}
- if(phase==='upgrade'){
-  show('upgrade','<div class="modal"><h1>Уровень '+(p.lv-p.spare+1)+'</h1><p class="center">'+(p.choices.length?'Выбери улучшение':'Напарник выбирает улучшение')+'</p>'+p.choices.map(i=>btn('choose',itemInfo(i)+'<span class="buy">＋</span>','item',i)).join('')+'</div>','overlay');return
- }
+ if(phase==='upgrade')return levelScreen(p);
  if(phase==='lost'||phase==='won'){
   if(!net)forget();
   let won=phase==='won',num=game.wave-(won?0:1);if(game.mode===2){cfg.best=Math.max(num,cfg.best);persist()}
@@ -260,7 +432,7 @@ function syncUI(force=false){
 function hudUpdate(){
  let p=game.ps[me],h=heroes[p.h],id=p.h+'-'+p.ws.map(w=>w.g+':'+w.r).join(',')+'-'+p.slots+'-'+game.wave;
  if(bind!==id){
-  bind=id;$('#avatar').innerHTML=img(faceSprites[p.h]);$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<div style="border-color:'+tiers[p.ws[i].r]+'">'+img(weaponSprites[p.ws[i].g])+'</div>':'<div></div>').join('');
+  bind=id;$('#avatar').innerHTML=img(faceSprites[p.h]);$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<div class="'+tierCss(p.ws[i].r)+'">'+img(weaponSprites[p.ws[i].g])+tierCorner(p.ws[i].r)+'</div>':'<div></div>').join('');
   $('#round').textContent='ВОЛНА '+game.wave+'/'+([20,40,'∞'][game.mode]);$('#skill').innerHTML=moons[p.h]+'<span></span>';$('#skill').setAttribute('aria-label',h[2])
  }
  $('#hp').style.width=100*p.hp/maxhp(p)+'%';$('#hpNum').textContent=Math.ceil(p.hp)+'/'+maxhp(p);

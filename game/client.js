@@ -71,7 +71,7 @@ async function poll(){
    const g=JSON.parse(JSON.stringify(a.state),sanitize),old=game;
    if(!validState(g))throw Error();
    if(old&&old.wave===g.wave){
-    g.fx=old.fx.filter(f=>g.t-f.t<.75).concat(g.fx);
+    g.fx=old.fx.filter(f=>g.t-f.t<.75).concat(g.fx).slice(-165);
     if(old.phase==='play'&&g.phase==='play'){
      s.interp=new Map();const remember=(key,f)=>s.interp.set(key,[f.x,f.y]);
      old.en.forEach(f=>remember(f.id,f));old.ps.forEach(f=>remember('p'+f.id,f));s.frame=performance.now()
@@ -98,10 +98,13 @@ function doClick(act,n){
   case 'heroes':case 'solo':case 'host':case 'join':return setup(act);
   case 'pose':galleryPose=n;return gallery(true);
   case 'coop':return coop();
-  case 'book':return book();
+  case 'book':return book(0,-1,false,0);
+  case 'bookTier':return book(bookTab,bookSelected,false,n);
+  case 'guide':return guide();
+  case 'toBook':return returnFromGuide();
   case 'bookTab':return book(n);
   case 'bookItem':return book(bookTab,n,true);
-  case 'pair':return book(n>=36?0:4,n);
+  case 'pair':return book(n>=50?0:4,n,false,0);
   case 'notes':if($('#desktop'))webNotes();return;
   case 'settings':return settings();
   case 'backPause':return pauseScreen();
@@ -167,6 +170,7 @@ for(let ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEvent
 canvas.addEventListener('wheel',e=>{if(game?.phase==='play'){e.preventDefault();cfg.zoom=clamp(cfg.zoom-e.deltaY*.001,.65,1.5);persist()}},{passive:false});
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
+ if(e.code==='Escape'&&!e.repeat&&screenName==='guide')return returnFromGuide();
  if(e.code==='Escape'&&!e.repeat&&game){if(game.phase==='play')action('pause');else if(game.phase==='pause')action('resume');return}
  if(game?.phase!=='play')return;
  keys.add(e.code);if(e.code==='Space'){e.preventDefault();if(!e.repeat)action('skill')}
@@ -186,7 +190,7 @@ function frame(tm){
   for(let f of game.fx)if(f.id>lastEffect){
    lastEffect=f.id;
    if(f.k==='boom'||f.k==='ouch'||f.k==='ring')shake=Math.max(shake,f.k==='ring'?1:3.6);
-   if(f.k!=='hit'&&f.k!=='pop'&&played++<4)sound(f.k)
+   if(f.k!=='hit'&&f.k!=='float'&&f.k!=='pop'&&played++<4)sound(f.k)
   }
   const g=displayState();
   renderWorld(ctx,g,g.ps[me],WW,HH,cfg.zoom,cfg.full,cfg.full?shake:0);shake*=Math.exp(-dt*14);

@@ -261,6 +261,284 @@ const itemSprites=items.map(([key])=>pixels(24,24,(R,E,L,P,S)=>{
    P(gold,3,9,17,3,20,6,17,8,21,11,21,13,6,19,4,18,6,15,3,13);
    L(4,10,17,5,lemon);L(7,18,20,12,peach);for(let j=0;j<4;j++)R(14+j,7+j*2,1,1,red);
    star(10,12,fire);shine(19,4);break;
+  case 'plush':
+   for(const x of [6,17]){E(x,7,4,4,rose);E(x,7,2,2,pink)}
+   E(12,13,9,8,rose);E(12,12,8,7,pink);E(12,15,5,3,peach);
+   for(const x of [8,16])R(x,11,2,3,dk);
+   R(11,14,3,2,plum);S(white,6,10,9,7,12,7);R(17,16,2,2,white);break;
+  case 'tea':
+   R(14,10,7,8,peach);R(15,12,4,4,plum);E(10,18,8,2,peach);
+   P(white,3,9,17,9,15,17,12,19,7,19,4,16);
+   E(10,9,7,2,lemon);E(10,9,5,1,teal);
+   S(mint,9,7,6,4,9,2);S(white,13,6,12,4,14,2);R(6,12,3,4,mint);break;
+  case 'straw':
+   P(violet,4,9,18,9,16,21,7,21);P(pink,5,10,16,10,14,20,8,20);L(6,14,15,12,rose,3);
+   L(12,8,15,2,white,2);R(15,2,6,2,rose);R(3,8,16,2,white);shine(10,14);break;
+  case 'match':
+   for(let j=0;j<2;j++){L(3+j*5,19,12+j*5,8,brass[1],3);L(3+j*5,19,12+j*5,8,peach,2)}
+   E(12,8,2,3,red);P(rose,17,11,13,7,17,2,18,5,20,4,21,9,19,11);
+   P(gold,16,10,17,5,20,9,19,11);R(17,9,2,2,lemon);break;
+  case 'ram':
+   R(5,15,12,6,red);R(6,16,10,3,white);R(8,17,5,1,rose);
+   E(10,10,7,7,red);E(10,8,7,6,rose);E(17,13,4,4,red);E(18,12,3,3,rose);
+   R(6,5,7,2,pink);R(5,7,2,2,white);S(red,16,7,15,11,11,12);break;
+  case 'pin':
+   L(3,20,16,6,metal,2);L(4,20,16,7,white);
+   P(blue,7,7,10,6,15,2,21,8,17,12,16,16);
+   P(sky,8,7,11,7,16,3,20,7,15,12);L(14,2,21,9,sea,2);shine(14,7);break;
+  case 'fan':
+   P(plum,8,10,13,10,16,20,11,21);L(11,12,14,19,rose,2);
+   R(7,6,14,7,rose);E(7,9,5,5,red);E(7,8,4,4,pink);E(7,8,3,3,plum);
+   for(let j of [-2,0,2])L(5,8+j,9,8+j,lilac);
+   R(14,7,5,2,pink);R(20,6,2,7,peach);break;
+  case 'mintgum':
+   for(let j of [-1,1])P(mint,12+j*4,12,12+j*10,6,12+j*10,17);
+   disc(7,mint,teal,sea);S(white,7,14,12,13,11,10,15,10,15,14,11,16);shine(10,7);break;
+  case 'spring':
+   for(let x of [7,16]){disc(5,lemon,gold,brass[1],x,7);E(x,7,2,2,dk)}
+   R(10,9,4,12,brass[1]);R(10,10,2,10,gold);R(14,15,4,2,gold);R(14,19,4,2,gold);shine(6,4);break;
+  case 'lens':
+   L(2,18,16,6,dk,5);L(3,18,16,6,blue,3);L(4,17,16,6,sky);
+   L(13,5,18,11,brass[1],4);L(15,5,19,10,gold,3);E(19,7,3,4,sea);E(19,6,2,3,sky);
+   S(lemon,3,16,6,20,9,20);shine(18,5);break;
+  case 'bowl':
+   P(metal,2,8,22,8,19,17,15,20,8,20,4,17);P(steel,3,9,19,9,16,17,9,18,5,16);
+   E(12,8,10,4,white);E(12,8,8,3,metal);E(12,9,6,1,silver);R(6,13,3,2,white);
+   R(11,13,3,4,gold);R(10,14,5,2,gold);break;
+  case 'soap':
+   P(sea,2,12,14,6,21,10,21,15,10,21,2,17);P(sky,3,12,14,7,20,10,20,13,10,18,3,15);
+   P(ice,3,12,13,7,20,10,10,15);E(6,5,3,3,teal);E(6,5,2,2,ice);E(16,4,2,2,white);shine(9,11);break;
+  case 'sock':
+   P(blue,4,3,14,3,13,12,19,12,22,15,21,19,17,21,6,19,4,16);
+   P(white,5,5,13,5,12,14,18,13,20,17,16,19,6,18);
+   R(4,3,11,3,rose);R(5,7,8,2,rose);E(19,16,2,3,rose);R(5,15,4,3,red);break;
+  case 'clover':
+   L(12,11,17,21,sea,2);
+   for(const j of [-1,1])for(const i of [-1,1]){
+    let x=11+j*4,y=10+i*4;E(x,y,4,4,sea);E(x,y-1,4,3,teal);R(x-2,y-3,3,2,mint)
+   }
+   shine(11,10,lemon);break;
+  case 'seed':
+   S(teal,12,16,11,6,14,4);P(mint,11,10,5,9,2,4,7,4);P(teal,12,8,15,3,21,2,19,6,16,8);
+   disc(6,lemon,gold,brass[1],12,16);R(11,12,2,7,brass[1]);R(13,13,1,5,lemon);break;
+  case 'pepper':
+   P(red,3,18,9,16,12,7,16,5,21,8,20,14,15,19,7,20);
+   P(rose,5,18,10,16,13,8,18,7,18,14,13,18);
+   S(peach,9,17,12,14,14,9);P(teal,11,6,14,4,19,5,21,9,16,7,16,10);
+   S(mint,16,5,17,3,20,2);break;
+  case 'hook':
+   E(16,5,3,3,gold);E(16,5,1,1,dk);S(steel,17,8,17,15,14,19,8,21,4,17,4,11);
+   S(white,16,8,16,15,13,18,8,20,5,16,5,12);
+   P(silver,3,14,5,9,9,14);L(15,9,18,10,rose,2);shine(9,19);break;
+  case 'juice':
+   P(red,5,6,15,6,19,9,19,20,5,20);R(6,9,10,11,fire);R(7,10,2,8,peach);
+   R(5,5,11,4,lemon);S(white,12,9,15,2,20,2);E(12,15,3,3,gold);L(12,12,14,11,mint,2);break;
+  case 'fare':
+   disc(10,ice,sky,blue);
+   E(12,12,7,7,sea);R(7,7,10,9,lemon);R(8,8,8,4,blue);
+   for(let x of [8,14]){R(x,13,2,2,white);R(x,16,2,2,steel)}R(11,8,2,4,gold);break;
+  case 'bead':
+   disc(9,lilac,violet,plum);boltShape(lemon,gold,red);R(2,7,2,9,steel);R(20,7,2,9,steel);shine(6,6);break;
+  case 'mine':
+   for(let x of [3,10,17])R(x,15,4,5,dk);
+   E(12,14,10,5,metal);E(12,11,8,5,steel);E(12,11,7,3,dk);E(12,10,5,3,red);
+   R(8,8,8,3,rose);R(10,8,4,1,pink);shine(12,4,rose);R(5,14,3,2,gold);R(16,14,3,2,gold);break;
+  case 'nurse':
+   for(let x of [2,15]){R(x,6,7,2,ice);R(x+3,8,1,4,blue)}
+   R(5,10,15,9,sea);R(6,9,13,9,white);R(11,10,3,7,rose);R(9,12,7,3,rose);
+   R(7,18,2,3,sky);R(16,18,2,3,sky);break;
+  case 'relay':
+   for(let v of [6,11,16]){R(v,2,2,20,steel);R(2,v,20,2,silver)}
+   R(4,4,16,16,blue);R(6,6,12,12,sea);
+   for(let j of [-1,1])L(7,12+j*4,16,12-j*4,ice,2);R(11,6,2,12,white);shine(12,12);break;
+  case 'bellows':
+   P(red,3,12,7,7,14,6,21,3,18,10,18,14,21,19,9,18);
+   P(fire,4,12,9,8,18,6,16,11,17,16,10,16);
+   for(let v of [7,10,13])L(v,10,v+1,15,red,2);
+   S(gold,6,9,19,3,21,4);L(6,15,20,19,brass[1],2);R(2,10,5,4,steel);R(2,10,5,1,white);break;
+  case 'wick':
+   S(steel,3,20,7,13,13,17,18,12,13,7,8,9,5,5);
+   S(peach,4,20,8,14,13,18,19,12,13,6,8,8,5,4);
+   for(let [x,y] of [[7,14],[12,17],[17,11],[12,7]])R(x,y,3,3,red);shine(5,4,gold);shine(20,16,fire);break;
+  case 'ribbon':
+   P(red,3,4,10,6,12,11,16,7,21,5,17,13,13,15,18,21,12,19,9,15,4,21,6,13);
+   L(5,5,14,17,rose,3);L(17,6,6,17,pink,2);disc(4,lemon,gold,brass[1]);R(11,10,2,4,rose);break;
+  case 'pearl':
+   P(plum,2,13,3,6,9,3,12,6,16,3,21,6,22,13,18,20,6,20);
+   for(let i=0;i<5;i++)L(12,17,4+i*4,6+i%2*2,violet,2);
+   disc(6,white,ice,blue,12,12);
+   P(lilac,2,12,9,17,16,17,21,12,20,18,15,21,7,21,3,18);
+   S(white,3,14,9,18,15,18,20,15);shine(12,9);break;
+  case 'boot':
+   P(metal,5,3,15,3,13,11,20,13,21,17,4,17);R(6,5,7,8,steel);R(5,4,11,3,red);
+   for(let i=0;i<3;i++){L(7,8+i*2,11,9+i*2,peach);P(silver,5+i*6,17,9+i*6,17,6+i*6,21)}
+   R(4,15,18,2,gold);break;
+  case 'pillow':
+   P(blue,2,5,5,7,13,5,20,3,20,9,22,18,17,17,8,20,3,20,4,16);
+   P(lilac,3,6,5,8,19,4,18,11,21,16,14,16,5,19,5,13);
+   S(white,5,9,14,6,17,6);R(10,9,4,7,white);R(8,11,8,3,white);break;
+  case 'coral':
+   for(let [x,y] of [[4,9],[8,4],[13,8],[18,4],[19,12]]){
+    L(10,18,x,y,sky,3);L(10,16,x,y,white,2);E(x,y,2,2,ice)
+   }
+   E(12,19,8,2,blue);L(6,18,14,19,silver);break;
+  case 'bait':
+   P(brass[1],5,3,17,3,14,8,21,15,20,19,13,21,5,20,3,14,9,8);
+   E(11,15,7,5,peach);R(7,6,9,3,red);
+   S(rose,10,15,13,11,17,13,14,16,18,18);
+   R(12,12,1,2,dk);R(6,12,2,5,lemon);break;
+  case 'nail':
+   P(metal,3,21,11,8,16,12);P(white,4,20,11,8,13,10);
+   P(steel,9,4,14,2,22,9,19,15);L(10,4,19,13,silver,2);L(13,3,21,10,ice);
+   L(9,12,12,15,rose,2);shine(17,6);break;
+  case 'pawprint':
+   for(let [x,y] of [[4,10],[9,5],[15,5],[20,10]]){E(x,y,2,3,red);E(x,y-1,2,2,peach)}
+   E(12,16,6,5,red);E(12,15,5,4,fire);L(9,14,11,12,lemon,2);R(14,15,3,3,rose);break;
+  case 'plate':
+   R(4,2,16,20,metal);R(5,3,13,18,steel);R(6,4,11,13,silver);
+   R(7,6,10,4,dk);R(8,7,8,2,teal);
+   for(let v of [8,11,14])R(v,5,1,5,metal);
+   R(13,13,4,2,gold);for(let y of [6,16])R(2,y,4,3,metal);break;
+  case 'acorn':
+   P(brass[1],5,9,18,8,18,15,12,21,6,17);E(12,13,5,5,gold);R(8,12,2,4,lemon);
+   E(12,8,8,4,red);R(5,7,14,3,fire);L(12,6,14,2,brass[1],2);
+   P(teal,14,5,15,2,21,2,19,5);shine(12,11);break;
+  case 'rush':
+   can(ice,sky,blue);R(9,2,5,4,metal);R(12,2,6,2,rose);
+   R(7,9,10,6,sea);for(let x of [8,12])S(white,x,10,x+3,12,x,14);break;
+  case 'lure':
+   P(red,3,3,11,8,20,3,20,13,12,21,4,14);P(white,4,5,11,10,19,5,18,14,12,20,5,14);
+   for(let j of [-1,1]){L(12+j*3,13,12+j*5,10,rose,2);R(11+j*4,13,3,1,plum)}
+   R(11,16,3,2,dk);shine(12,9,gold);break;
+  case 'scale':
+   for(let i=0;i<8;i++)R(10+Math.round(8*cos(i*TAU/8)),10+Math.round(8*sin(i*TAU/8)),4,4,steel);
+   disc(8,ice,blue,metal);E(12,12,6,6,plum);boltShape(white,sky,blue);break;
+  case 'vial':
+   E(12,15,7,6,sea);E(12,14,6,6,ice);R(9,4,7,7,ice);R(8,4,9,2,white);R(10,2,5,3,fire);
+   E(12,15,5,4,teal);R(8,13,9,3,mint);E(13,10,1,1,teal);shine(9,13);break;
+  case 'tongs':
+   for(let j of [-1,1]){
+    S(silver,12+j*2,3,12+j*6,6,12+j*5,9,12-j*4,19);
+    L(11+j*5,6,11-j*4,18,steel,2);L(11-j*2,14,11-j*5,20,rose,3)
+   }
+   bolt(R,E,12,11);shine(12,5,gold);break;
+  case 'cannon':
+   L(5,13,17,4,plum,5);L(5,12,17,3,lilac,4);L(5,12,17,3,white,2);
+   L(14,3,19,9,violet,3);L(15,3,20,8,ice);R(4,16,17,3,steel);
+   wheel(7,18);wheel(17,18);shine(9,9);break;
+  case 'crowd':
+   L(8,12,10,20,metal,4);R(4,8,6,7,red);P(rose,7,9,17,3,17,19,7,14);
+   E(17,11,4,8,pink);E(18,11,3,6,plum);E(17,11,2,2,lemon);R(3,9,5,2,white);
+   R(10,17,3,3,steel);L(11,9,13,5,pink);break;
+  case 'runner':
+   disc(10,mint,teal,sea);E(12,12,7,7,dk);
+   for(let j=0;j<6;j++)L(12,12,12+Math.round(cos(j*1.047)*7),12+Math.round(sin(j*1.047)*7),sky);
+   bolt(R,E,12,12);R(3,6,6,1,lemon);R(2,9,6,1,lemon);R(2,12,4,1,lemon);break;
+  case 'snow':
+   for(let j of [-1,1])for(let v of [-1,1]){L(12,12,12+j*7,12+v*7,sky,2);R(11+j*7,11+v*7,3,3,white)}
+   gem(12,12,white,sky,blue,sea);R(11,2,3,6,ice);R(11,16,3,6,ice);
+   S(white,4,12,12,8,19,12);shine(12,12);break;
+  case 'mist':
+   for(let [x,y,r] of [[6,11,4],[12,8,6],[18,12,4],[12,15,5]]){E(x,y,r,r,sea);E(x,y-1,r-1,r-1,teal)}
+   E(12,11,6,5,mint);R(9,13,7,5,mint);R(8,10,3,3,plum);R(14,10,3,3,plum);
+   for(let v of [10,13])R(v,16,1,3,sea);shine(7,7);E(5,20,1,1,teal);break;
+  case 'clock':
+   disc(10,silver,steel,metal);E(12,12,8,8,dk);
+   for(let j=0;j<9;j++){const a=2.6+j*.5;R(11+Math.round(cos(a)*7),11+Math.round(sin(a)*7),2,2,j>5?rose:mint)}
+   L(11,12,16,6,red,2);L(12,12,17,6,rose);bolt(R,E,12,12);R(9,16,6,1,ice);break;
+  case 'patch':
+   for(let j of [-1,1]){L(3,10-7*j,16,10+6*j,brass[1],5);L(4,11-7*j,17,11+6*j,peach,3)}
+   R(8,8,9,9,white);R(11,9,3,7,rose);R(9,11,7,3,rose);break;
+  case 'tide':
+   P(blue,2,18,7,14,10,7,16,4,20,6,22,11,17,9,16,13,21,17,21,20,2,20);
+   P(sky,3,18,8,14,11,7,17,5,20,9,16,8,14,13,18,18);
+   S(white,4,17,8,13,11,7,16,5,19,6,21,9);S(ice,15,15,18,17,21,17);E(5,8,2,2,ice);break;
+  case 'locker':
+   for(let x of [3,10]){R(x,x-1,11,13,plum);R(x+1,x,9,11,violet);R(x+2,x+1,6,2,lilac);
+    R(x+4,x+4,3,6,pink);R(x+3,x+6,5,2,pink)}
+   shine(16,16);break;
+  case 'gyro':
+   disc(8,lemon,gold,brass[1]);E(12,12,6,6,dk);gem(12,12,4,white,sky,sea);
+   L(2,15,20,7,blue,2);L(3,15,20,8,ice);R(11,2,2,4,gold);R(11,19,2,3,gold);shine(4,15);break;
+  case 'tower':
+   P(steel,5,20,9,8,15,8,19,20);R(4,18,16,3,metal);R(9,12,6,4,plum);R(10,12,2,4,sky);
+   disc(6,ice,violet,plum,12,7);S(white,13,3,10,7,14,7,11,12);shine(5,7);shine(19,6);break;
+  case 'flask':
+   E(12,15,8,6,blue);R(9,4,7,10,ice);R(8,3,9,3,steel);
+   P(sky,11,8,12,17,8,19,5,16,8,12);P(rose,13,8,15,12,19,14,18,19,12,19);
+   S(lemon,13,10,11,14,14,15,10,20);shine(8,15);break;
+  case 'transmit':case 'amplify':case 'battery':{
+   const hue=key==='transmit'?ice:key==='amplify'?pink:mint;
+   R(4,5,16,15,plum);R(5,5,14,13,violet);R(6,7,12,10,dk);
+   for(let x of [6,10,14])R(x,19,3,3,steel);
+   if(key==='transmit'){
+    L(9,5,6,2,sky,2);L(14,5,18,2,sky,2);
+    for(let j=0;j<3;j++)R(8+j*3,13-j*2,2,2+j*2,hue)
+   }else if(key==='amplify'){
+    E(12,12,4,4,hue);E(12,12,3,3,red);R(11,10,2,4,white);R(10,11,4,2,white);R(7,3,9,2,rose)
+   }else{
+    R(8,2,8,3,teal);for(let i=0;i<3;i++)R(8,8+i*3,8,2,hue)
+   }
+   R(6,5,7,1,hue);shine(18,6);break
+  }
+  case 'meteor':
+   for(const [x,y] of [[5,13],[12,18],[18,9]]){
+    P(rose,x-3,y,x+3,y-7,x+2,y);L(x,y,x+3,y-5,gold);
+    disc(3,peach,fire,red,x,y);R(x-1,y-1,2,2,lemon)
+   }break;
+  case 'shelling':
+   R(3,7,18,14,red);R(3,8,18,5,rose);R(9,3,7,4,steel);R(10,4,5,3,dk);
+   R(4,15,16,4,fire);R(10,11,4,5,dk);R(11,12,2,3,gold);R(5,9,5,1,pink);break;
+  case 'carrot':
+   P(red,6,18,8,6,12,4,16,6,18,18);R(9,7,6,9,rose);R(10,7,2,7,white);R(4,17,16,4,steel);
+   for(let j of [-1,1]){L(12+j*7,8,12+j*9,6,peach,2);L(12+j*7,11,12+j*9,12,peach,2)}
+   shine(12,4,lemon);break;
+  case 'press':
+   R(4,2,16,4,steel);R(6,6,3,14,metal);R(16,6,3,14,metal);R(3,19,18,3,red);
+   R(10,6,5,3,rose);R(5,9,15,3,gold);R(5,9,15,1,lemon);
+   R(5,16,15,3,gold);shine(12,14);shine(4,12,fire);shine(19,14,fire);break;
+  case 'abyss':
+   disc(10,rose,red,plum);E(12,12,8,7,dk);
+   for(let x of [6,10,14]){P(white,x,7,x+4,7,x+2,12);P(peach,x,17,x+4,17,x+2,14)}
+   S(pink,9,4,14,4,18,6);shine(12,12,red);break;
+  case 'ember':
+   for(let i=0;i<8;i++){let a=i*TAU/8;L(11+Math.round(cos(a)*6),11+Math.round(sin(a)*6),11+Math.round(cos(a)*10),11+Math.round(sin(a)*10),rose,2)}
+   disc(8,gold,fire,red);E(12,12,5,5,gold);E(12,12,3,3,lemon);shine(11,11);break;
+  case 'pollen':
+   for(let [x,y] of [[12,6],[6,11],[18,11],[8,17],[16,17]])disc(4,lemon,gold,fire,x,y);
+   E(12,12,4,4,red);E(12,12,3,3,gold);shine(12,11);shine(3,5,lemon);shine(21,18);break;
+  case 'salvo':
+   for(let j=-2;j<3;j++){let x=11+j*4,y=2+Math.abs(j)*3;R(x-1,y+2,4,18-y,brass[1]);R(x-1,y+2,2,16-y,gold);R(x-1,y,4,4,rose);R(x,y,2,1,lemon)}
+   R(4,16,17,5,red);R(5,17,15,1,gold);shine(12,18);break;
+  case 'phoenix':
+   for(let j of [-1,1]){
+    const x=n=>12+j*n;
+    P(rose,x(1),14,x(10),4,x(9),14,x(6),17,x(2),17);
+    P(fire,x(2),13,x(9),8,x(7),15,x(3),16);L(x(7),12,x(3),15,lemon)
+   }
+   P(gold,12,22,8,13,12,5,17,7,13,9,15,15);R(12,6,2,2,dk);shine(12,14);break;
+  case 'crown':
+   P(brass[1],2,6,8,11,12,3,16,11,22,6,19,20,5,20);
+   P(gold,3,7,8,13,12,5,16,13,21,7,18,17,5,17);
+   for(const x of [3,12,21])E(x,x===12?4:6,1,2,lemon);
+   gem(12,13,3,pink,rose,red);R(6,18,13,1,white);shine(6,13);break;
+  case 'mirrorbot':
+   R(3,6,18,13,metal);R(4,5,16,12,silver);R(5,7,14,8,dk);
+   for(let x of [7,14]){R(x,9,3,4,ice);R(x,9,3,1,white);R(x,19,3,3,sky)}
+   R(11,2,2,5,metal);R(10,2,4,2,rose);R(2,9,2,6,gold);R(20,9,2,6,gold);break;
+  case 'comet':
+   P(red,2,14,9,14,5,8,11,9,11,2,18,9,21,17,8,18);L(6,12,15,15,gold,2);
+   R(10,11,8,5,lilac);R(11,10,5,4,ice);R(7,15,14,2,blue);wheel(10,19);wheel(18,19);shine(18,6);break;
+  case 'mantle':
+   P(plum,2,19,6,6,11,3,18,6,22,20,15,17,12,22,8,17);
+   P(violet,4,17,8,6,14,5,19,17,12,14,11,18,8,14);E(12,8,6,5,dk);
+   E(12,8,3,3,gold);E(13,7,2,2,dk);S(lilac,4,16,6,8,10,4);shine(16,15);break;
+  case 'medal':
+   P(blue,3,2,9,2,14,11,9,15);P(rose,21,2,15,2,9,11,14,15);
+   L(4,3,9,11,white);L(19,3,14,11,white);disc(7,lemon,gold,brass[1],12,15);star(12,15,fire);break;
+  case 'heartcore':
+   for(let j=0;j<6;j++){let a=j*TAU/6;R(10+Math.round(cos(a)*9),10+Math.round(sin(a)*9),4,4,gold)}
+   disc(9,ice,steel,metal);E(12,12,7,7,dk);heart(12,10,3,pink,rose,red);shine(12,11,lemon);break;
   default:throw Error('Missing item sprite: '+key)
  }
 }));

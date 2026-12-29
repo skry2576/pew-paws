@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-WVDjCOjKxsgREGeFM/5sW8sCTt4lmrac2hTRbnVrpcg='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-4DldQJp7iMO2VKjTPS9LC6c5Np97w1GprDsWdnBsBRA='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 body{background:radial-gradient(ellipse at top,#433068,#110f24 74%);display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;color:#fff6e4;margin:0;font-family:Arial,sans-serif;font-weight:700;overscroll-behavior:none}
@@ -63,7 +63,7 @@ img.pixel{image-rendering:pixelated;object-fit:contain;max-width:100%}
 .bar{display:flex;align-items:center;gap:1.7cqw;padding:2cqw 0}
 .bar button{flex:1;min-height:10cqw;font-size:3.1cqw;padding:1.9cqw 1cqw}
 .gdesc{margin-top:2cqw;min-height:10cqw}
-.gdesc span{color:var(--yellow);font-size:3.65cqw}
+.gdesc>span:first-child{color:var(--yellow);font-size:3.65cqw}
 .cta{width:100%;min-height:13cqw;font-size:4.6cqw;letter-spacing:.035em}
 .bottom{position:sticky;bottom:0;margin-top:3cqw;z-index:2}
 .item{display:grid;grid-template-columns:12cqw 1fr auto;align-items:center;text-align:left;gap:2cqw}
@@ -125,7 +125,7 @@ input[type=range]{min-height:auto;accent-color:#fed742}
 button.pair{display:grid;grid-template-columns:10cqw 1fr 4cqw;text-align:left;width:100%;min-height:21cqw;margin-top:2cqw;padding:2.5cqw 3cqw;background:#38245d;color:#ffe884}
 .pair img{width:9.5cqw}
 .pair p{margin-top:.8cqw;font-weight:500;text-shadow:none;line-height:1.25;font-size:3.2cqw}
-.pair span{font-size:6cqw}
+.pair>span:last-child{font-size:6cqw}
 .bookGrid{gap:2.2cqw;padding-bottom:4cqw}
 .bookGrid button{height:16.5cqw;padding:1.25cqw;background:#352450}
 .bookGrid button.on{background:radial-gradient(#855688,#432350)}
@@ -158,13 +158,13 @@ button.pair{display:grid;grid-template-columns:10cqw 1fr 4cqw;text-align:left;wi
  .loadout .bar{padding:1.6cqw 0}
  .loadout .bar button{min-height:9.3cqw}
 }
-@container (min-aspect-ratio: 11/20){
+@container (min-aspect-ratio: 53/100){
  .loadout .picks button{height:12.5cqw}
  .loadout .grid button{min-height:9.6cqw}
  .loadout .bar{padding:1.3cqw 0}
  .loadout .head{margin-bottom:1.2cqw}
 }
-@container (min-aspect-ratio: 59/100){
+@container (min-aspect-ratio: 14/25){
  .loadout .champ{grid-template-columns:20cqw 1fr;padding:1.2cqw 1.6cqw}
  .loadout .champ h2{font-size:4.3cqw;margin-bottom:.4cqw}
  .loadout .champ p{font-size:3.15cqw}
@@ -173,6 +173,81 @@ button.pair{display:grid;grid-template-columns:10cqw 1fr 4cqw;text-align:left;wi
  .loadout .grid button{min-height:9.1cqw;padding:1.6cqw}
  .loadout .bottom .cta{min-height:11cqw}
 }
+
+@container (min-aspect-ratio: 59/100){
+ .loadout:not(.gallery) .bar{padding:.8cqw 0}
+ .loadout .grid{gap:1.35cqw}
+ .loadout .label{margin:1.5cqw 0 1cqw}
+ .loadout .champ{margin-top:1.3cqw}
+ .loadout .gdesc{margin-top:1cqw}
+ .loadout .bottom{margin-top:1cqw}
+}
+
+@container (min-aspect-ratio: 63/100){
+ /* Only constrain setup controls on wide phones, never the playfield. */
+ #view.loadout:not(.gallery){container-type:inline-size;padding-inline:calc((100cqw - 58cqh)/2);font-size:2.08cqh}
+}
+
+/* Equipment, upgrades and the field guide share a tier palette. */
+.t0{--tier:#f9f5ff;--wash:#4a3b63}
+.t1{--tier:#6ebcff;--wash:#204575}
+.t2{--tier:#ce92ff;--wash:#582e80}
+.t3{--tier:#ff6879;--wash:#702948}
+.tone{font-weight:800}
+.tierChip,.values span,.corner{color:var(--tier);text-shadow:none;white-space:nowrap;font-weight:900}
+.tierChip{display:inline-block;background:#180e2dd4;padding:.5cqw 1.25cqw;border-radius:1.2cqw;font-size:2.95cqw}
+.corner{position:absolute;bottom:0;right:0;background:#150f25f5;line-height:1.1;min-width:4.2cqw;padding:.5cqw .8cqw;border-radius:1.1cqw 0 1.3cqw 0;font-size:2.6cqw;text-align:center}
+.filters{display:grid;grid-template-columns:1.6fr repeat(4,1fr) 1.74fr;gap:1.2cqw;margin-bottom:2.7cqw}
+.filters button{min-height:9cqw;padding:1cqw;font-size:3.3cqw}
+.filters button.tier{color:var(--tier);background:linear-gradient(155deg,var(--wash),#21152e)}
+.filters button.chosen{box-shadow:inset 0 0 0 .55cqw var(--yellow);background-color:#241739}
+.filters [data-go=guide]{color:#fee870}
+.catalog .bar{padding-bottom:1.7cqw}
+.panel.detail{border-color:var(--tier);background:linear-gradient(108deg,var(--wash),#211435 78%);min-height:31cqw;padding:2.7cqw}
+.detail h2,.pair b{color:var(--tier)}
+.detail small{color:#d8c9f0}
+.relic{box-shadow:0 0 0 .58cqw var(--tier),inset 0 0 0 .65cqw #231831;background:radial-gradient(var(--wash),#271b40)}
+button.pair{min-height:19cqw;padding:2cqw 2.5cqw}
+.picks button.tier,.racks button.tier,button.item.tier{border-color:var(--tier);border-width:.5cqw;background:linear-gradient(130deg,var(--wash),#251936 85%);box-shadow:inset 0 0 0 .5cqw #20142e,0 .85cqw #120b21;color:white}
+.picks button.tier.on,.racks button.tier.on{border-color:#25172d;box-shadow:inset 0 0 0 .8cqw var(--yellow),0 0 0 .45cqw #ffcf41;background:linear-gradient(#704f75,#513056)}
+.loadout .picks button.tier:not(.on){border-color:#a18cb9}
+.loadout .picks button.tier img{height:92%}
+.racks{gap:1.3cqw}
+.racks button{width:12.5cqw;padding:.75cqw .8cqw 1.9cqw;min-height:12cqw}
+.racks button img.pixel{width:100%}
+.racks button .corner{font-size:2.38cqw}
+.fuse{margin-top:2cqw;padding:2.3cqw 2.3cqw .7cqw}
+#belt div.tier{position:relative;border-color:var(--tier)}
+#belt .corner{font-size:1.98cqw;min-width:2.8cqw;right:-.55cqw;bottom:-.6cqw;padding:0 .35cqw;border-radius:.7cqw}
+.item.tier b,.item.tier strong,.wrap .tag.tier b{color:var(--tier)}
+.item.tier:disabled{opacity:.78;filter:saturate(.88)}
+.item.tier:disabled .price{color:#ff8294}
+.item .price img{width:5.4cqw}
+.thumb{display:grid;place-items:center;width:12cqw;height:12cqw;position:relative;background:#12082d66;border-radius:1.6cqw}
+.thumb img{max-width:100%;height:100%;object-fit:contain}
+.thumb .corner{font-size:2.75cqw}
+.wrap .tag.tier{border:.42cqw solid var(--tier);background:linear-gradient(115deg,var(--wash),#281b40 92%)}
+.buildStats{margin:3cqw 0 1cqw;padding:2.5cqw}
+.buildStats summary{color:var(--yellow);cursor:pointer;padding:.6cqw 0}
+.buildStats .grid{margin:2.7cqw 0;column-gap:2.75cqw;font-size:2.98cqw}
+.buildStats .row{gap:.9cqw;flex-wrap:wrap;border-bottom:.25cqw solid #9373b452;padding-bottom:.8cqw}
+.buildStats p{font-size:3cqw}
+.level .modal{padding:3.5cqw;gap:2cqw}
+.level .item strong{white-space:nowrap;font-size:4.3cqw}
+.level .item{padding:2cqw;min-height:17cqw}
+.level .item p{font-size:3.1cqw}
+.level .modal>.row{font-size:3.2cqw}
+.level .levelGuide{font-size:3cqw;padding:.8cqw 1.8cqw 1.3cqw;min-height:7cqw;color:var(--yellow)}
+.codex h2{margin:4cqw 0 2cqw;color:var(--yellow)}
+.codex .panel{margin:2cqw 0 3cqw}
+.keyPanel{display:grid;gap:3.2cqw}
+.keyPanel .rule{display:flex;align-items:center;justify-content:space-between;color:var(--tier)}
+.keyPanel .tierChip{font-size:3.45cqw;padding:.7cqw 1.45cqw;border-left:.85cqw solid var(--tier)}
+.legendLine{display:grid;grid-template-columns:11cqw 1fr;gap:2cqw;align-items:center}
+.legendLine>img{width:100%}
+.legendLine p{margin-top:.35cqw;font-size:3.1cqw}
+.values{display:grid;grid-template-columns:repeat(4,1fr);margin-top:1.25cqw;gap:.9cqw}
+.values span{font-size:3cqw;text-align:center;background:var(--wash);padding:.8cqw;border-radius:1cqw}
 
 body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,78px);background:linear-gradient(#160f31,#402063 44%,#93416d 68%,#fd835b 82%,#2a163c 83%);isolation:isolate}
 #sky{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1;pointer-events:none}
@@ -225,8 +300,8 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
 <section id="view"></section><div id="toast" hidden></div>
 </div>
 <canvas aria-hidden="true" id="sky"></canvas>
-<aside id="desktop" data-build="11e4d7ee9d08" aria-label="Веб-версия Pew Paws">
- <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 1.2.0</span></div></header>
+<aside id="desktop" data-build="8aa00c366285" aria-label="Веб-версия Pew Paws">
+ <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 1.3.0</span></div></header>
  <section class="manual">
   <h2>Управление</h2>
   <dl>
@@ -240,9 +315,10 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
  <section class="changes">
   <h2>Что нового</h2>
   <ul id="webNews">
-   <li>У всех пятерых новые спрайты и портреты в едином стиле.</li>
-   <li>В меню «Герои» можно рассмотреть каждого в покое и на бегу.</li>
-   <li>Выбери «С оружием» и нажми на сцену для пробного выстрела в любую сторону.</li>
+   <li>Врагов вдвое больше. Здоровье противников выросло на 12%.</li>
+   <li>У Неона, Ёкодзуны и Адмирала новые спрайты и портреты.</li>
+   <li>70 новых предметов, 16 характеристик и четыре редкости.</li>
+   <li>Справка о цветах урона и эффектов есть в «Предметах» и на паузе.</li>
   </ul>
  </section>
  <footer><a id="apk" href="https://github.com/skry2576/pew-paws/releases/latest/download/Pew-Paws.apk" rel="noreferrer"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 1h4v5h3v2h-2v2H9v2H7v-2H5V8H3V6h3zM1 11h2v2h10v-2h2v4H1z"/></svg>Скачать APK</a>
@@ -266,13 +342,13 @@ const worlds=[
 ];
 const modes=['Кампания','Путешествие','Бесконечный'];
 const mounts=['В лапах','Орбита','Манипуляторы'];
-const rarities=['Обычное','Необычное','Редкое','Эпическое','Легендарное','Мифическое','Божественное'];
-const tiers=['#e4e4f7','#68ed89','#75bcff','#cb8dff','#ffad43','#ff647a','#60ffee'];
+const rarities=['Обычная','Необычная','Редкая','Легендарная'];
+const tiers=['#f9f5ff','#6ebcff','#ce92ff','#ff6879'];
 // name, dmg, seconds per shot, spread count, speed, penetration, blast, color, description
 const guns=[
  ['Автомат',14,.148,1,565,0,0,'#ffcb42','Короткие интервалы между выстрелами'],
- ['Дробовик',13,.76,7,468,0,0,'#ff8339','Семь дробин широким веером'],
- ['Винтовка',90,.77,1,915,4,0,'#88ebff','Пробивает пять целей на одной линии'],
+ ['Дробовик',13,.64,7,468,0,0,'#ff8339','Семь дробин широким веером'],
+ ['Винтовка',90,.63,1,915,4,0,'#88ebff','Пробивает пять целей на одной линии'],
  ['Ракетница',48,.81,1,340,0,70,'#ff6340','Ракеты взрываются и задевают толпу'],
  ['Тесла',31,.51,1,625,0,0,'#67fcff','Разряд перескакивает на двух соседей'],
  ['Плазма',28,.38,1,424,1,34,'#ff78ea','Две цели и розовые вспышки плазмы'],
@@ -282,62 +358,136 @@ const guns=[
  ['Диск',47,.64,1,330,6,0,'#a3ff83','Сквозное лезвие для плотных рядов']
 ];
 const items=[
- // key,name,effect,cost,max
- ['power','Порох','+18% к урону всего оружия',18,15],
- ['rate','Турбина','+15% к скорости стрельбы',19,10],
- ['crit','Прицел','+9% к шансу крита',16,8],
- ['force','Острый коготь','+55% к урону крита',18,9],
- ['speed','Кеды','+10% к скорости бега',15,6],
- ['life','Большое сердце','+25 к здоровью и лечение на 25',18,12],
- ['armor','Панцирь','−9% входящего урона, до 54%',23,6],
- ['regen','Тёплое молоко','+1 здоровья каждые 2 с',19,8],
- ['mag','Магнит','+55 к радиусу сбора добычи',14,6],
- ['skill','Секундомер','На 12% быстрее заряд способности',20,8],
- ['pierce','Сердечник','Пуля пробивает ещё одного врага',34,4],
- ['multi','Раздвоитель','+1 снаряд в каждом выстреле',60,2],
- ['blast','Фугас','+25% к радиусу взрывов',21,6],
- ['shock','Грозовая цепь','Каждое попадание даёт 12% шанса на молнию',27,5],
- ['fire','Напалм','Попадание может поджечь врага на 3 с',21,5],
- ['leech','Клык','В среднем +1 здоровья за 10 убийств',26,4],
- ['aura','Кольцо огня','Раз в 2 с обжигает ближайших врагов',29,6],
- ['orbit','Спутник','Вращающееся вокруг героя лезвие',32,5],
- ['frag','Детонатор','+15% шанса взрыва убитой цели',27,5],
- ['frost','Вечный лёд','+20% шанса замедлить врага на 40%',19,5],
- ['drone','Мини-дрон','Ещё один летающий помощник',38,3],
- ['shield','Купол','Блокирует один удар каждые 14 с. Улучшения сокращают перезарядку',28,5],
- ['xp','Кристалл','+25% опыта за сбор осколков',18,6],
- ['gold','Копилка','+25% к доходу от монет',15,6],
- ['luck','Счастливый ус','+8% шанса уклониться от удара',24,5],
- ['fin','Палач','+35% урона боссам и элите',17,8],
- ['heal','Аптечка','Восстанавливает 45 здоровья',11,9999],
- ['star','Сверхновая','Каждый 8-й выстрел запускает взрывной снаряд',31,4],
- ['rage','Последний шанс','+40% урона при здоровье ниже половины',18,5],
- ['nova','Контрудар','При получении урона срабатывает импульс',22,5],
- ['shell','Скоростной патрон','+22% к скорости полёта снарядов',14,4],
- ['mech','Редуктор','+30% урона турелей, дронов и щенков',17,8],
- ['ric','Рикошет','+20% шанса отскока в соседнюю цель',27,5],
- ['mint','Снежная буря','Раз в 6 с вызывает волну холода',29,6],
- ['heart','Запасная жизнь','Одно возрождение с половиной здоровья',58,1],
- ['boom','Гранатомёт','Автограната каждые 4 с. Улучшения повышают урон',35,6],
+ // key,name,effect,cost,max,rarity,modifiers
+ ['power','Порох','+18% к урону всего оружия',18,15,0],
+ ['rate','Турбина','+15% к скорости стрельбы',19,10,0],
+ ['crit','Прицел','+9% к шансу крита',16,8,0],
+ ['force','Острый коготь','+55% к урону крита',18,9,1],
+ ['speed','Кеды','+10% к скорости бега',15,6,0],
+ ['life','Большое сердце','+25 к здоровью и лечение на 25',18,12,0],
+ ['armor','Панцирь','−9% входящего урона, до 54%',23,6,0],
+ ['regen','Тёплое молоко','+1 здоровья каждые 2 с',19,8,0],
+ ['mag','Магнит','+55 к радиусу сбора добычи',14,6,0],
+ ['skill','Секундомер','На 12% быстрее заряжается способность',20,8,0],
+ ['pierce','Сердечник','Пуля пробивает ещё одного врага',34,4,1],
+ ['multi','Раздвоитель','+1 снаряд в каждом выстреле',60,2,2],
+ ['blast','Фугас','+25% к радиусу взрывов',21,6,0],
+ ['shock','Грозовая цепь','Каждое попадание даёт 12% шанса на молнию',27,5,1],
+ ['fire','Напалм','Попадание может поджечь врага на 3 с',21,5,0],
+ ['leech','Клык','В среднем +1 здоровья за 10 убийств',26,4,1],
+ ['aura','Кольцо огня','Раз в 2 с обжигает ближайших врагов',29,6,1],
+ ['orbit','Спутник','Вращающееся вокруг героя лезвие',32,5,1],
+ ['frag','Детонатор','+15% шанса взрыва убитой цели',27,5,1],
+ ['frost','Вечный лёд','+20% шанса замедлить врага на 40%',19,5,0],
+ ['drone','Мини-дрон','Ещё один летающий помощник',38,3,1],
+ ['shield','Купол','Блокирует один удар каждые 14 с. Улучшения сокращают перезарядку',28,5,1],
+ ['xp','Кристалл','+25% опыта за сбор осколков',18,6,0],
+ ['gold','Копилка','+25% к доходу от монет',15,6,0],
+ ['luck','Счастливый ус','+8% шанса уклониться от удара',24,5,1],
+ ['fin','Палач','+35% урона боссам и элите',17,8,1],
+ ['heal','Аптечка','Восстанавливает 45 здоровья',11,9999,0],
+ ['star','Сверхновая','Каждый 8-й выстрел запускает взрывной снаряд',31,4,2],
+ ['rage','Последний шанс','+40% урона при здоровье ниже половины',18,5,1],
+ ['nova','Контрудар','При получении урона срабатывает импульс',22,5,1],
+ ['shell','Скоростной патрон','+22% к скорости полёта снарядов',14,4,0],
+ ['mech','Редуктор','+30% урона турелей, дронов и щенков',17,8,0],
+ ['ric','Рикошет','+20% шанса отскока в соседнюю цель',27,5,2],
+ ['mint','Снежная буря','Раз в 6 с вызывает волну холода',29,6,1],
+ ['heart','Запасная жизнь','Одно возрождение с половиной здоровья',58,1,3],
+ ['boom','Гранатомёт','Автограната каждые 4 с. Улучшения повышают урон',35,6,2],
  // New keys stay at the end. Saved loot tables and LAN choices use these indices.
- ['venom','Жало бездны','+25% шанса отравить цель на 3 с. Яд складывается до 5 раз',24,4],
- ['gills','Жабры титана','−4% урона за каждого отравленного врага рядом, до −20%. При ранении выпускают яд',32,1],
- ['sludge','Бочка с тиной','Каждое 5-е убийство оставляет ядовитую лужу на 3 с. Уровень усиливает яд',30,3],
- ['skates','Огнеролики','+20% к скорострельности на бегу',22,3],
- ['anchor','Чугунный якорь','+35% урона оружия после 0,6 с без движения',21,3],
- ['cracker','Хлопушка','Каждая 5-я находка в бою взрывается. Урон за уровень равен 40% макс. здоровья',28,3],
- ['vault','Золотой краб','В начале волны даёт 15% от остатка монет, до 20 за волну',29,1],
- ['stasis','Часы полярника','Способность замораживает врагов поблизости на 2 с и замедляет боссов',37,1],
- ['echo','Эхо глубин','Каждый 4-й залп повторяется через 0,18 с с 50% урона за уровень',42,2],
- ['quartz','Хрупкий кварц','+40% урона по замедленным и замороженным целям. Каждый 5-й залп охлаждает',23,3],
- ['sentry','Запасной ствол','При активации способности ставит ещё одну турель на 7 с за уровень',40,2],
- ['urchin','Морской ёж','При ранении выпускает 10 пробивных игл. Урон игл растёт с уровнем',22,4],
- ['compass','Лунный компас','Каждые 8 с притягивает всю добычу на арене. +10% к опыту',26,1],
- ['voucher','Золотой билет','Первое обновление витрины в каждом магазине бесплатно',17,1]
+ ['venom','Жало бездны','+25% шанса отравить цель на 3 с. Яд складывается до 5 раз',24,4,0],
+ ['gills','Жабры титана','−4% урона за каждого отравленного врага рядом, до −20%. При ранении выпускают яд',32,1,1],
+ ['sludge','Бочка с тиной','Каждое 5-е убийство оставляет ядовитую лужу на 3 с. Уровень усиливает яд',30,3,1],
+ ['skates','Огнеролики','+20% к скорострельности на бегу',22,3,1],
+ ['anchor','Чугунный якорь','+35% урона оружия после 0,6 с без движения',21,3,1],
+ ['cracker','Хлопушка','Каждая 5-я находка в бою взрывается. Урон за уровень равен 40% макс. здоровья',28,3,1],
+ ['vault','Золотой краб','В начале волны даёт 15% от остатка монет, до 20 за волну',29,1,1],
+ ['stasis','Часы полярника','Способность замораживает врагов поблизости на 2 с и замедляет боссов',37,1,2],
+ ['echo','Эхо глубин','Каждый 4-й залп повторяется через 0,18 с с 50% урона за уровень',42,2,2],
+ ['quartz','Хрупкий кварц','+40% урона по замедленным и замороженным целям. Каждый 5-й залп охлаждает',23,3,1],
+ ['sentry','Запасной ствол','При активации способности ставит ещё одну турель на 7 с за уровень',40,2,2],
+ ['urchin','Морской ёж','При ранении выпускает 10 пробивных игл. Урон игл растёт с уровнем',22,4,1],
+ ['compass','Лунный компас','Каждые 8 с притягивает всю добычу на арене. +10% к опыту',26,1,1],
+ ['voucher','Золотой билет','Первое обновление витрины в каждом магазине бесплатно',17,1,0],
+ // 50–69. Everyday equipment. Last column changes the same stats as training.
+ ['plush','Мягкая набивка','+18 к здоровью, −2% к скорости бега',14,4,0,{hp:18,pace:-2}],
+ ['tea','Иван-чай','+0,8 здоровья в секунду, −3% к урону',15,4,0,{regen:.8,dmg:-3}],
+ ['straw','Трубочка','+6% к вампиризму, −2 монеты за волну',17,4,0,{drain:6,harvest:-2}],
+ ['match','Копчёный фитиль','+30% к урону стихий, −5 здоровья',15,4,0,{elem:30,hp:-5}],
+ ['ram','Лапа боксёра','Удар лапой раз в 1,2 с. +18 к урону вблизи',17,6,0,{melee:18}],
+ ['pin','Булавка','+2 урона каждой пуле, −3% к темпу стрельбы',17,5,0,{ranged:2,haste:-3}],
+ ['fan','Карманный фен','+22% к темпу стрельбы, −6% к урону',19,5,0,{haste:22,dmg:-6}],
+ ['mintgum','Мятная жвачка','+6% к шансу крита, +10 к дальности',18,4,0,{crit:6,range:10}],
+ ['spring','Заводной ключ','+20% к урону механизмов, +3% к темпу стрельбы',17,5,0,{mech:20,haste:3}],
+ ['lens','Дальний глаз','+38 к дальности, −2% к скорости бега',16,4,0,{range:38,pace:-2}],
+ ['bowl','Железная миска','−6% входящего урона, −3% к темпу стрельбы',18,4,0,{armor:6,haste:-3}],
+ ['soap','Скользкое мыло','+6% к уклонению, +4% к скорости бега',18,4,0,{evade:6,pace:4}],
+ ['sock','Гоночный носок','+14% к скорости бега, −10 к дальности',14,3,0,{pace:14,range:-10}],
+ ['clover','Счастливый лист','+18 к удаче. Чаще встречаются редкие находки',15,6,0,{luck:18}],
+ ['seed','Монетное семя','+7 монет за волну, −2% к урону',16,6,0,{harvest:7,dmg:-2}],
+ ['pepper','Огненный перец','+24% к урону, −9 здоровья',19,4,0,{dmg:24,hp:-9}],
+ ['hook','Кошкин крюк','Каждая 3-я находка сразу летит к герою',17,1,0],
+ ['juice','Сок в пакете','Каждая 8-я находка лечит на 2 за уровень',17,3,0],
+ ['fare','Жетон метро','−5% к цене оружия и предметов',18,4,0],
+ ['bead','Искра в бусине','Каждая 6-я находка бьёт молнией на 24 урона за уровень',19,4,0],
+ // 70–89. Specialised tools, traps and partners.
+ ['mine','Мина-липучка','Раз в 4 с оставляет мину. Взрыв наносит 70 урона за уровень',29,4,1],
+ ['nurse','Дрон-медик','Восстанавливает 6 здоровья каждые 5 с за уровень',31,3,1],
+ ['relay','Криореле','Холод наносит ещё 10 урона за уровень при первом замедлении',26,4,1],
+ ['bellows','Кузнечные мехи','Горение поражает врага вдвое чаще',30,1,1],
+ ['wick','Шнур салюта','Когда горящий враг погибает, пламя переходит на соседа в радиусе 95',32,1,1],
+ ['ribbon','Алая лента','Убийство критом даёт 1 монету с шансом 30% за уровень. До 2 раз в секунду',29,3,1],
+ ['pearl','Лунная жемчужина','+3% к урону за каждые 10 удачи, до +45% за уровень',30,2,1],
+ ['boot','Шипованная подошва','Уклонение наносит 55 урона вокруг за уровень и отбрасывает врагов',29,3,1],
+ ['pillow','Подушка путника','Уклонение лечит на 4 за уровень. +4% к уклонению',31,3,1,{evade:4}],
+ ['coral','Белый коралл','Стоя на месте, восстанавливаешь 2 здоровья в секунду за уровень',27,3,1],
+ ['bait','Мешок приманки','+12 монет за волну. В начале каждой волны выходят ещё 4 громилы',27,2,1,{harvest:12}],
+ ['nail','Хищный шип','Крит пробивает ещё одну цель. −3% к темпу стрельбы',30,1,1,{haste:-3}],
+ ['pawprint','След охотника','+30% урона по целям с полным здоровьем за уровень',26,3,1],
+ ['plate','Бронедверь','−15% входящего урона за уровень после 0,6 с без движения',31,2,1],
+ ['acorn','Янтарный орех','+4 к макс. здоровью при каждом новом уровне героя',32,1,1],
+ ['rush','Баллон с газом','После ранения +25% к скорости бега на 3 с за уровень',25,2,1],
+ ['lure','Лисья маска','Метка на 4 с после крита. По отмеченной цели +25% урона',33,1,1],
+ ['scale','Шестерня грозы','Механизмы получают половину бонуса к урону стихий',29,1,1],
+ ['vial','Густой сироп','Яд складывается до 8 раз и остаётся на цели ещё 2 с',32,1,1],
+ ['tongs','Щипцы мастера','При слиянии оружия возвращают 8 монет за уровень',30,3,1],
+ // 90–107. Build-defining passives and three linked signal parts.
+ ['cannon','Фарфоровая пушка','+55% к урону. Входящий урон выше на 10%',43,2,2,{dmg:55,armor:-10}],
+ ['crowd','Громкоговоритель','+1% к темпу стрельбы за каждого врага в радиусе 200, до +60%',46,1,2],
+ ['runner','Беговое колесо','Бонус к скорости бега также усиливает урон оружия',39,1,2],
+ ['snow','Хрустальный снег','Убийство замедленной цели даёт ледяной взрыв на 38 урона за уровень',42,3,2],
+ ['mist','Ядовитый туман','Убийство отравленной цели заражает врагов в радиусе 90',42,1,2],
+ ['clock','Тахометр','+3% к темпу стрельбы в секунду, до +60%. Ранение сбрасывает бонус',42,1,2],
+ ['patch','Аптечный пластырь','При здоровье ниже половины регенерация удваивается. +1 здоровья в секунду',42,1,2,{regen:1}],
+ ['tide','Отлив','Раз в 5 с ударная волна отбрасывает врагов и наносит 36 урона за уровень',45,3,2],
+ ['locker','Копировальная лапа','Даёт вторую копию при покупке предмета, если обе помещаются в лимит. Одноразовая',40,1,2],
+ ['gyro','Гиростабилизатор','Турели и дроны могут наносить критический урон. +7% к шансу крита',44,1,2,{crit:7}],
+ ['tower','Грозовой маяк','С начала волны ставит башню. Молния бьёт до 4 целей каждые 1,3 с',49,1,2],
+ ['flask','Термошок','Огонь по охлаждённой цели вызывает взрыв на 60 урона раз в секунду',45,1,2],
+ ['transmit','Сигнал • Антенна','+22 к дальности и ещё +22 за каждую другую часть «Сигнала»',38,1,2],
+ ['amplify','Сигнал • Усилитель','+20% к урону и ещё +20% за каждую другую часть «Сигнала»',44,1,2],
+ ['battery','Сигнал • Батарея','+18% к темпу стрельбы и ещё +18% за каждую другую часть «Сигнала»',43,1,2],
+ ['meteor','Звёздный дождь','Каждое 12-е убийство вызывает 3 взрыва по 55 урона за уровень',46,2,2],
+ ['shelling','Мастерская','+12% к темпу стрельбы за каждый разный вид оружия',45,1,2],
+ ['carrot','Красный маячок','Один раз за волну при здоровье ниже 40% замораживает толпу на 3 с. Боссы замедляются',45,1,2],
+ // 108–119. Legendary relics.
+ ['press','Звёздный пресс','Перед каждым магазином бесплатно усиливает одно из самых слабых орудий',85,1,3],
+ ['abyss','Пасть бездны','Крит снимает ещё 9% текущего здоровья цели. У боссов и элиты — 1%',76,1,3],
+ ['ember','Солнечная печь','Каждый удар огня при горении снимает ещё 5% текущего здоровья. У боссов и элиты — 0,5%',75,1,3],
+ ['pollen','Золотая пыльца','Вся добыча сразу летит к герою. +20 к удаче',68,1,3,{luck:20}],
+ ['salvo','Орган залпа','Каждый 5-й выстрел выпускает 4 дополнительных снаряда',78,1,3],
+ ['phoenix','Алый феникс','Раз за волну спасает от гибели, лечит на 30% и взрывается на 200 урона',88,1,3],
+ ['crown','Солнечная корона','После каждой волны +4 к здоровью и +4% к урону до конца забега',71,1,3],
+ ['mirrorbot','Робот-двойник','Дрон копирует сильнейшую пушку и стреляет с 60% её базового урона',87,1,3],
+ ['comet','Кометные коньки','На бегу оставляют огненный след. +12% к скорости бега',69,1,3,{pace:12}],
+ ['mantle','Мантия затмения','+18% к уклонению. После уклонения все выстрелы критические в течение 1 с',76,1,3,{evade:18}],
+ ['medal','Медаль наставника','+50% ко всем следующим улучшениям характеристик при повышении уровня',80,1,3],
+ ['heartcore','Сердце реактора','+60 здоровья. Молния, яд и горение дополнительно наносят 6% твоего макс. здоровья',90,1,3,{hp:60}]
 ];
 const mod=(a,b)=>((a%b)+b)%b, clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),rand=(l,h)=>l+Math.random()*(h-l), pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
-const maxhp=p=>heroes[p.h][6]+p.it.life*25;
+const maxhp=p=>Math.max(1,Math.round(heroes[p.h][6]+p.it.life*25+attr(p,'hp')));
 const cool=p=>heroes[p.h][8]/(1+.12*p.it.skill);
 const need=p=>Math.floor(8+4*p.lv+Math.pow(p.lv,1.32));
 const slotsCost=p=>20+(p.slots-2)*15;
@@ -345,12 +495,80 @@ const rollCost=p=>p.it.voucher&&p.roll===0?0:6+p.roll*3;
 const interest=p=>p.it.vault?Math.min(20,Math.floor(p.coins*.15)):0;
 const gunCost=(g,r)=>Math.ceil((23+(g>=3?5:0))*1.52**r);
 const gpower=r=>[1,1.86,3.4,6.2,11.2,20,37][r];
+// Four equipment rarities. Red weapons can be reinforced three more times.
+// Existing saves keep their weapon rank, damage and number of merges.
+const rankTier=r=>Math.min(3,r), numerals=['I','II','III','IV'];
+const rankLabel=r=>numerals[rankTier(r)]+(r>3?' +'+(r-3):'');
+const rarityOf=r=>rankLabel(r)+' · '+rarities[rankTier(r)];
+const powerColors={
+ normal:'#fff7ea',crit:'#ffe056',fire:'#ff903c',poison:'#a3f55c',ice:'#68e5ff',
+ shock:'#bf97ff',blast:'#ffb769',mech:'#86bcff',melee:'#ffa1ca',mark:'#ff6bba',plasma:'#ed8cff',
+ heal:'#68f6b0',ouch:'#ff586f',evade:'#89bbff',money:'#ffd563',xp:'#6df9ff',trap:'#ff85a4'
+};
+// Key, title, bonus by tier, unit, existing icon, short help, accent.
+const training=[
+ ['hp','Здоровье',[12,22,34,50],'',5,'Максимум и текущее здоровье','heal'],
+ ['regen','Регенерация',[.5,1,1.5,2.4],'/с',7,'Восстановление здоровья в бою','heal'],
+ ['drain','Вампиризм',[4,7,11,16],'%',15,'Шанс вернуть 1 здоровье при попадании, до 6 раз в секунду','heal'],
+ ['dmg','Общий урон',[10,16,24,36],'%',0,'Усиливает любой урон героя','normal'],
+ ['melee','Ближний бой',[14,28,46,72],'',54,'Удар лапой вокруг героя каждые 1,2 с. Усиливает лезвия','melee'],
+ ['ranged','Стрельба',[1,2,4,7],'',55,'Дополнительный урон каждой пуле','normal'],
+ ['elem','Сила стихий',[20,36,55,85],'%',53,'Огонь, холод, яд, электричество и плазма','fire'],
+ ['haste','Скорострельность',[10,16,24,38],'%',1,'Чаще стреляет всё оружие','normal'],
+ ['crit','Шанс крита',[4,7,11,16],'%',2,'Вероятность критического выстрела','crit'],
+ ['mech','Инженерия',[22,40,65,100],'%',31,'Урон дронов, турелей, мин и щенков','mech'],
+ ['range','Дальность',[18,32,50,76],'',59,'Радиус поиска цели для оружия','normal'],
+ ['armor','Защита',[4,7,11,16],'%',6,'Снижение входящего урона до 75%','evade'],
+ ['evade','Уклонение',[4,7,11,16],'%',24,'Шанс избежать урона до 70%','evade'],
+ ['pace','Скорость бега',[6,10,15,22],'%',4,'Движение по арене','xp'],
+ ['luck','Удача',[10,20,35,55],'',63,'Больше шансов на редкие предметы и улучшения','poison'],
+ ['harvest','Доход',[5,9,15,24],'',64,'Дополнительные монеты в конце волны','money']
+];
+const actionCount=items.length+training.length;
+function attr(p,k){return (p.up?.[k]||0)+(p.mods?.[k]||0)}
+function rebuildGear(p){
+ const a=p.it,m=p.mods={};
+ for(const [key,,,,,,mods] of items)if(mods&&a[key]){
+  for(const k in mods)m[k]=(m[k]||0)+a[key]*mods[k]
+ }
+ const signal=a.transmit+a.amplify+a.battery;
+ if(a.transmit)m.range=(m.range||0)+signal*22;
+ if(a.amplify)m.dmg=(m.dmg||0)+signal*20;
+ if(a.battery)m.haste=(m.haste||0)+signal*18
+}
+const pace=p=>p.it.speed*10+attr(p,'pace');
+const shieldPct=p=>Math.min(75,p.it.armor*9+attr(p,'armor')+(p.planted>=.6?p.it.plate*15:0));
+const dodgePct=p=>Math.min(70,p.it.luck*8+attr(p,'evade'));
+const critPct=p=>Math.min(100,5+(p.h===0?20:0)+9*p.it.crit+attr(p,'crit'));
+const element=p=>1+attr(p,'elem')/100;
+function canCopy(p,i){
+ const [key,,,,cap]=items[i];
+ return p.it.locker&&key!=='heal'&&key!=='locker'&&p.it[key]+1<cap
+}
+const priceFor=(p,n)=>Math.max(1,Math.ceil(n*(100-p.it.fare*5)/100));
+const respecPrice=p=>5+3*(p.rerolls||0);
+const gainAt=(p,key,r)=>Math.round(training[key][2][r]*(p.it.medal?1.5:1)*100)/100;
+function rollTier(stage,luck=0,level=false){
+ if(level&&stage%5===0)return stage>=25?3:stage>=10?2:1;
+ const chance=Math.random(),f=1+Math.max(0,luck)/100;
+ if(stage>=8&&chance<Math.min(.08,(stage-7)*.0023*f))return 3;
+ if(stage>=4&&chance<Math.min(.25,(stage-3)*.02*f))return 2;
+ return stage>=2&&chance<Math.min(.60,(stage-1)*.06*f)?1:0
+}
+function drawItem(pool,r){
+ // Never promote exhausted low-tier offers above the allowed rarity.
+ for(let tier=r;tier>=0;tier--){
+  const valid=pool.filter(i=>items[i][5]===tier);
+  if(valid.length){const id=pick(valid);pool.splice(pool.indexOf(id),1);return id}
+ }
+}
 
 // Shared fixed-step simulation. No DOM or external resources.
+const swarmLimit=384,openingCount=28,hpScale=1.12;
 function weapon(g,r=0){return {g,r,cd:0,a:0,k:0,n:0}}
 function hero(config,id){
  const h=config.h,it=Object.fromEntries(items.map(t=>[t[0],0]));
- return {id,h,it,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
+ return {id,h,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
 }
 function hopHeight(p){
  return p.h===1&&p.special>0?Math.abs(sin(p.special*Math.PI*4))*22:0
@@ -365,7 +583,8 @@ function grip(p,i,t){
   // Move the grip to the shoulder as the barrel aims up. The same position
   // drives both the illustrated paws and the projectile origin.
   if(p.h===3)return {x:p.x+dx*15+side*31*Math.max(0,-dy)**3,y:y+12+dy*8-rise};
-  return {x:p.x+dx*16+side*22*Math.max(0,-dy)**3,y:y+1+dy*10-rise}
+  const gripX=[16,15,27,0,15][p.h],gripY=p.h===2?-13:1;
+  return {x:p.x+dx*gripX+side*(p.h===0?22:29)*Math.max(0,-dy)**3,y:y+gripY+dy*10-rise}
  }
  let order=p.mount===0?i-1:i,count=p.ws.length-(p.mount===0?1:0);
  if(p.mount===1||p.mount===0){let an=t*.94+order*TAU/count;return {x:p.x+cos(an)*46,y:y+sin(an)*41-5}}
@@ -389,32 +608,62 @@ function muzzle(p,i,t){
  const w=p.ws[i],o=grip(p,i,t),length=w.g===3?21:17;
  return {x:o.x+cos(w.a)*length,y:o.y+sin(w.a)*length}
 }
+// Omit simulation-only timers and ownership tables from each LAN snapshot.
+function visibleEnemy({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target,mark}){
+ return {id,x,y,rad,hp,max,kind,boss,phase,face,hit:hit>0?1:0,ice:ice>0?1:0,fire:fire>0?1:0,poison:poison>0?1:0,stasis:stasis>0?1:0,mark:mark>0?1:0,target:target||undefined}
+}
+// A projectile only needs enemies whose expanded bounds cover its end
+// position. Insert in spawn order so piercing, ricochets and RNG stay stable.
+// For a sparse wave a direct scan costs less than building the buckets.
+const cellId=(x,y)=>x+y*65536;
+function shotGrid(enemies){
+ const cells=new Map();
+ for(const e of enemies){
+  if(e.hp<=0)continue;
+  const r=e.rad+45,x1=Math.floor((e.x+r)/96),y1=Math.floor((e.y+r)/96);
+  for(let y=Math.floor((e.y-r)/96);y<=y1;y++)for(let x=Math.floor((e.x-r)/96);x<=x1;x++){
+   const key=cellId(x,y),list=cells.get(key);
+   if(list)list.push(e);else cells.set(key,[e])
+  }
+ }
+ return cells
+}
 class Game{
  constructor(cfg,players){
   this.mode=cfg.mode;this.start=cfg.world;this.max=[20,40,Infinity][this.mode];this.wave=0;this.ps=players.map(hero);this.uid=0;this.t=0;this.fxid=0;this.fx=[];this.startWave();
  }
  startWave(){
   this.wave++;this.world=this.mode===0?this.start:mod(this.start+Math.floor((this.wave-1)/10),4);
-  this.phase='play';this.time=0;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.echoes=[];this.blasts=[];this.fx=[];
+  this.phase='play';this.time=0;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.traps=[];this.echoes=[];this.blasts=[];this.fx=[];
   this.dur=Math.min(34,21+this.wave);this.spawnCD=.4;this.bossIn=this.wave%5===0;this.elite=this.wave%((this.mode===0)?20:10)===0;
   this.d=this.wave+(this.mode===0?this.start*2:0);
   for(const p of this.ps){
    p.x=320+p.id*55;p.y=320;p.ready=false;p.cd=p.special=p.jump=0;p.inv=1;p.guard=0;p.planted=0;p.compass=8;
+   // Per-wave relics use one timer per owner, including in local co-op.
+   p.drops??=0;p.waveDrops=0;p.nextDrop=1;p.ribbonAt=0;
+   p.mine=1.2;p.tide=5;p.trail=0;p.claws=.35;p.drainCD=0;
+   p.escape=0;p.dark=0;p.unhurt=0;p.frozen=false;p.reborn=false;p.near=0;
+   if(p.it.tower)this.pets.push({owner:p.id,k:2,x:p.x+42,y:p.y+23,a:0,life:9999,cd:.4});
+   if(p.it.mirrorbot)this.pets.push({owner:p.id,k:3,x:p.x-48,y:p.y,a:0,life:9999,cd:.6});
+   if(p.it.nurse)this.pets.push({owner:p.id,k:4,x:p.x,y:p.y-68,a:0,life:9999,cd:5});
    p.coins+=interest(p);
    p.hp=Math.min(maxhp(p),Math.max(1,p.hp)+(this.wave>1?Math.ceil(maxhp(p)*.23):0));p.ws.forEach(w=>{w.cd=0;w.k=0});
   }
-  for(let i=0;i<13;i++){
-   let a=(i+rand(-.22,.22))*TAU/13;
-   this.spawn(a,rand(138,188)/Math.max(.6,Math.abs(cos(a))),i===7?1:0)
+  for(const p of this.ps)for(let i=0;i<p.it.bait*4;i++)this.spawn(TAU*(i+.25)/(4*p.it.bait),251,2);
+  for(let i=0;i<openingCount;i++){
+   const a=(i+rand(-.18,.18))*TAU/openingCount;
+   // Stagger the two rings, keeping both inside a portrait arena.
+   this.spawn(a,(rand(136,157)+(i%2)*30)/Math.max(.6,Math.abs(cos(a))),i===7||i===21?1:0)
   }
  }
  effect(k,x,y,c='',r=0,b=0){this.fx.push({id:++this.fxid,k,x,y,c,r,b,t:this.t});if(this.fx.length>165)this.fx.shift()}
  spawn(a,d,kind){
   let p=pick(this.ps.filter(p=>p.hp>0));if(!p)return;
   let boss=kind===4,scalar=1+(this.d-1)*.132+Math.pow(Math.max(0,this.d-9),1.72)*.034;
-  let hp=[21,14,57,34,this.elite?610:330][kind]*scalar*(this.ps.length===2?1.45:1);
+  let hp=[21,14,57,34,this.elite?610:330][kind]*scalar*(this.ps.length===2?1.45:1)*hpScale;
   const speed=[41,75,32,48,56][kind]*rand(.9,1.12)*Math.min(2,1+.025*this.d);
-  let e={id:++this.uid,kind,boss,hp,max:hp,x:p.x+d*cos(a),y:p.y+d*sin(a),rad:[12,10,17,13,this.elite?32:26][kind],speed,phase:rand(0,6),face:1,hit:0,fire:0,ice:0,tick:0,cd:boss?2:rand(2.2,4),knx:0,kny:0,blade:0};
+  let e={id:++this.uid,kind,boss,hp,max:hp,x:p.x+d*cos(a),y:p.y+d*sin(a),rad:[12,10,17,13,this.elite?32:26][kind],speed,phase:rand(0,6),face:1,hit:0,fire:0,ice:0,tick:0,cd:boss?2:rand(2.2,4),knx:0,kny:0,blade:0,
+   stasis:0,mark:0,thermal:0,poison:0,doses:0,toxicTick:0,toxin:0,source:0,burn:0,arson:0,target:null,shoot:1};
   this.en.push(e);return e;
  }
  nearest(o,list=this.en,skip=null,range=99999){
@@ -423,22 +672,23 @@ class Game{
    let d=(o.x-e.x)**2+(o.y-e.y)**2;if(d<dd){best=e;dd=d}}
   return best
  }
- bomb(p,x,y,r,dmg,col='#ff9644',knock=0){
+ bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast'){
   r*=1+.25*p.it.blast;this.effect('boom',x,y,col,r);
   for(let e of this.en)if(e.hp>0&&Math.abs(x-e.x)<r+e.rad&&Math.hypot(x-e.x,y-e.y)<r+e.rad){
    if(knock){const a=Math.atan2(e.y-y,e.x-x);e.knx=cos(a)*knock;e.kny=sin(a)*knock}
-   this.hurt(p,e,dmg,false);
+   this.hurt(p,e,dmg,false,kind);
   }
  }
  poison(p,e,strength){
   if(e.hp<=0)return;
   // A fresh dose refreshes the stack. Keep its damage bounded for rapid fire.
-  e.doses=e.poison>0?Math.min(5,e.doses+1):1;
+  e.doses=e.poison>0?Math.min(p.it.vial?8:5,e.doses+1):1;
   e.toxin=Math.max(e.poison>0?e.toxin:0,strength);
   if(!(e.poison>0))e.toxicTick=.5;
-  e.poison=3;e.source=p.id
+  e.poison=p.it.vial?5:3;e.source=p.id
  }
  hazards(dt){
+  this.trapStep(dt);
   for(const pool of this.pools){
    pool.life-=dt;pool.tick-=dt;
    if(pool.tick<=0&&pool.life>0){
@@ -455,41 +705,106 @@ class Game{
    this.effect('ring',v.x,v.y,'#ad81ff',14)
   }
  }
- hurt(p,e,n,crit){
-  if(!e||e.hp<=0)return;
-  if(e.boss||e.kind===2)n*=1+p.it.fin*.35;
-  if(p.it.quartz&&(e.ice>0||e.stasis>0))n*=1+.4*p.it.quartz;
+ hurt(p,e,n,crit=false,kind='normal'){
+  if(!e||e.hp<=0||!p)return;
+  const it=p.it,elite=e.boss||e.kind===2;
+  if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=maxhp(p)*.06;
+  if(elite)n*=1+it.fin*.35;
+  if(it.quartz&&(e.ice>0||e.stasis>0))n*=1+.4*it.quartz;
+  if(e.mark>0)n*=1.25;
+  if(it.pawprint&&e.hp===e.max)n*=1+.3*it.pawprint;
+  if(kind==='fire'||kind==='shock'||kind==='ice'||kind==='poison'||kind==='plasma'){
+   n*=element(p)
+  }
+  const luck=it.pearl?it.pearl*Math.min(.45,Math.floor(attr(p,'luck')/10)*.03):0;
+  n*=Math.max(.2,1+attr(p,'dmg')*.01+luck);
+  if(crit){
+   if(it.lure)e.mark=4;
+   if(it.abyss)n+=e.hp*(elite?.01:.09)
+  }
   e.hp-=n;e.hit=.081;
-  this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?'#fff065':'#fff4fa',Math.round(n),crit?1:0);
+  this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?powerColors.crit:powerColors[kind],Math.max(1,Math.round(n)),crit?1:0);
   if(e.hp>0)return;
   p.kills++;const boss=e.boss, worth=boss?9:e.kind===2?3:1;
-  if(p.it.sludge){
+  if(it.mist&&e.poison>0)for(const z of this.en)if(z.hp>0&&dist(e,z)<=90)this.poison(p,z,e.toxin||4);
+  if(it.wick&&e.fire>0){
+   const z=this.nearest(e,this.en,null,95);
+   if(z)this.ignite(p,z,e.burn||6)
+  }
+  if(it.snow&&(e.ice>0||e.stasis>0))this.blasts.push([p,e.x,e.y,63,38*it.snow,powerColors.ice,0,'ice']);
+  if(it.meteor&&p.kills%12===0){
+   for(let i=0;i<3;i++){
+    const aim=this.nearest({x:e.x+cos(i*2.1)*118,y:e.y+sin(i*2.1)*118});
+    if(aim)this.blasts.push([p,aim.x,aim.y,72,55*it.meteor,'#ff8f64'])
+   }
+  }
+  if(it.ribbon&&crit&&this.t>=p.ribbonAt&&Math.random()<it.ribbon*.3){p.ribbonAt=this.t+.5;p.coins++;this.effect('float',e.x,e.y,powerColors.money,1,3)}
+  if(it.sludge){
    p.slain=((p.slain||0)+1)%5;
    if(!p.slain){
     if(this.pools.length>=8)this.pools.shift();
     this.pools.push({x:e.x,y:e.y,r:53,life:3,tick:0,owner:p.id});
-    this.effect('ring',e.x,e.y,'#a2ff56',53)
+    this.effect('ring',e.x,e.y,powerColors.poison,53)
    }
   }
-  if(p.it.leech&&Math.random()<p.it.leech*.1)p.hp=Math.min(maxhp(p),p.hp+1);
+  if(it.leech&&Math.random()<it.leech*.1)this.restore(p,1);
   this.effect('pop',e.x,e.y,worlds[this.world][7],e.rad);
-  this.loot.push({x:e.x,y:e.y,v:worth,g:boss?15:Math.random()<.46?worth:0,age:0});
-  if(boss||Math.random()<.15*p.it.frag)this.blasts.push([p,e.x,e.y,boss?118:56,boss?100:19+4*p.it.frag,'#ff8536']);
-  else if(crit||p.kills%4===0)this.effect('boom',e.x,e.y,crit?'#ffce40':'#ff7e35',crit?43:31);
+  // Keep the opening and all bosses generous. Later hordes award loot in
+  // groups so hundreds of kills don't trigger a stream of level-up screens.
+  // Per-player counters keep one partner from using up the other's drops.
+  if(boss||--p.nextDrop<=0){
+   p.drops++;
+   this.loot.push({x:e.x,y:e.y,v:worth,g:boss?15:Math.random()<.46?worth:0,age:0,pull:!!it.pollen||!!it.hook&&p.drops%3===0});
+   if(!boss){
+    p.waveDrops++;
+    p.nextDrop=this.wave<=5?1:3**Math.min(4,Math.floor(p.waveDrops/60))
+   }
+  }
+  if(boss||Math.random()<.15*it.frag)this.blasts.push([p,e.x,e.y,boss?118:56,boss?100:19+4*it.frag,'#ff8536']);
+  else if(crit||p.kills%4===0)this.effect('boom',e.x,e.y,crit?'#ffce40':'#ff7e35',crit?43:31)
+ }
+ restore(p,n){
+  if(p.hp<=0||p.hp>=maxhp(p))return;
+  const healed=Math.min(n,maxhp(p)-p.hp);
+  p.hp+=healed;
+  this.effect('float',p.x-17,p.y-42,powerColors.heal,healed,1)
+ }
+ freeze(p,range,seconds){
+  this.effect('ring',p.x,p.y,powerColors.ice,range);
+  for(const e of this.en)if(e.hp>0&&dist(e,p)<range){
+   if(e.boss)e.ice=Math.max(e.ice,seconds);else e.stasis=Math.max(e.stasis||0,seconds)
+  }
+ }
+ ignite(p,e,n){
+  if(e.hp<=0)return;
+  e.burn=Math.max(e.fire>0?e.burn:0,n);e.fire=3;e.arson=p.id;
+  if(e.ice>0&&p.it.flask&&!(e.thermal>0)){
+   e.thermal=1;this.blasts.push([p,e.x,e.y,65,60,powerColors.fire,0,'fire'])
+  }
  }
  damage(p,n){
-  if(p.hp<=0||p.inv>0||Math.random()<p.it.luck*.08)return;
-  if(p.it.shield&&p.guard<=0){p.guard=14-2*(p.it.shield-1);p.inv=.66;this.effect('ring',p.x,p.y,'#80cfff',44);return}
+  if(p.hp<=0||p.inv>0)return;
+  if(Math.random()<dodgePct(p)/100){
+   p.inv=.35;this.effect('float',p.x,p.y-45,powerColors.evade,0,2);
+   if(p.it.boot)this.bomb(p,p.x,p.y,86,p.it.boot*55,powerColors.melee,180,'melee');
+   if(p.it.pillow)this.restore(p,4*p.it.pillow);
+   if(p.it.mantle)p.dark=1;
+   return
+  }
+  if(p.it.shield&&p.guard<=0){p.guard=14-2*(p.it.shield-1);p.inv=.66;this.effect('ring',p.x,p.y,powerColors.evade,44);this.effect('float',p.x,p.y-45,powerColors.evade,0,4);return}
   if(p.it.gills){
    let count=0;
    for(let e of this.en)if(e.hp>0&&dist(p,e)<=156){
     if(e.poison>0)count++;
     this.poison(p,e,6)
    }
-   n*=1-.04*Math.min(count,5);this.effect('ring',p.x,p.y,'#a0eb56',156)
+   n*=1-.04*Math.min(count,5);this.effect('ring',p.x,p.y,powerColors.poison,156)
   }
-  p.hp=Math.max(0,p.hp-Math.max(1,Math.round(n*(1-.09*p.it.armor))));p.inv=.73;
-  this.effect('ouch',p.x,p.y,'#ff4857',26,p.id);
+  const lost=Math.max(1,Math.round(n*(1-shieldPct(p)/100)));
+  p.hp=Math.max(0,p.hp-lost);p.inv=.73;p.unhurt=0;p.escape=p.it.rush?3:0;
+  this.effect('ouch',p.x,p.y,powerColors.ouch,26,p.id);
+  this.effect('float',p.x+8,p.y-48,powerColors.ouch,lost,0);
+  if(p.it.carrot&&!p.frozen&&p.hp<maxhp(p)*.4){p.frozen=true;this.freeze(p,350,3)}
   if(p.it.urchin){
    for(let i=0;i<10;i++){
     const a=i*TAU/10+this.t;
@@ -498,17 +813,16 @@ class Game{
    this.effect('ring',p.x,p.y,'#ec89fa',52)
   }
   if(p.it.nova)this.bomb(p,p.x,p.y,78,44*p.it.nova,'#ff5977',235);
+  if(p.hp<=0&&p.it.phoenix&&!p.reborn){
+   p.reborn=true;p.hp=Math.ceil(maxhp(p)*.3);p.inv=2;
+   this.effect('float',p.x,p.y-20,powerColors.heal,p.hp,1);this.bomb(p,p.x,p.y,156,200,powerColors.fire,360,'fire')
+  }
   if(p.hp<=0&&p.it.heart){p.it.heart=0;p.hp=Math.ceil(maxhp(p)*.5);p.inv=3;this.effect('ring',p.x,p.y,'#ffff9b',130)}
  }
  skill(p){
   if(p.cd>0||p.hp<=0||this.phase!=='play')return;
   p.cd=cool(p);this.effect('ring',p.x,p.y,heroes[p.h][4],104);
-  if(p.it.stasis){
-   this.effect('ring',p.x,p.y,'#8bf3ff',205);
-   for(const e of this.en)if(dist(e,p)<205){
-    if(e.boss)e.ice=Math.max(e.ice,2);else e.stasis=2
-   }
-  }
+  if(p.it.stasis)this.freeze(p,205,2);
   for(let i=0;i<p.it.sentry;i++)this.pets.push({owner:p.id,k:0,x:p.x+(i?35:-35),y:p.y-14,a:0,life:7,cd:0});
   if(p.h===0)p.special=p.inv=3;
   if(p.h===1){p.jump=3;p.special=.75;p.inv=1}
@@ -517,13 +831,14 @@ class Game{
   if(p.h===4)for(let i=0;i<3;i++)this.pets.push({owner:p.id,k:1,x:p.x+18*(i-1),y:p.y+25,a:0,life:16,cd:0});
  }
  launch(p,o,a,g,n,crit,boost=false,pet=false,chill=false){
+  if(this.shots.length>=380)return;
   let def=guns[g],speed=def[4]*(1+p.it.shell*.22);
-  this.shots.push({x:o.x,y:o.y,a,g,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:g===1?.48:1.45,hits:[],owner:p.id,pierce:def[5]+(pet?0:p.it.pierce),blast:boost?62:def[6]})
+  this.shots.push({x:o.x,y:o.y,a,g,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:(g===1?.48:1.45)+Math.max(0,attr(p,'range'))/speed,hits:[],owner:p.id,pet,pierce:def[5]+(pet?0:p.it.pierce)+(crit?p.it.nail:0),blast:boost?62:def[6]})
  }
  shoot(p,w,i,dt){
   w.k=Math.max(0,w.k-dt*7);w.cd-=dt;
   const o=p.mount===0&&i===0?p:grip(p,i,this.t);
-  const reach=w.g===1?155:w.g===2?232:182;
+  const reach=Math.max(95,(w.g===1?155:w.g===2?232:182)+attr(p,'range'));
   let e=null,best=Infinity;
   for(let unit of this.en){
    let x=unit.x-p.x,y=unit.y-p.y;
@@ -540,15 +855,17 @@ class Game{
   poseWeapon(p,i,this.t,bearing,locked&&!close?e:null);
   if(!e||!locked){w.cd=Math.max(0,w.cd);return}
   if(w.cd>0||this.shots.length>210)return;
-  w.n++;w.cd=Math.max(0,w.cd)+def[2]/(1+it.rate*.15+(p.motion>.6?it.skates*.20:0));w.k=1;
+  const haste=attr(p,'haste')*.01+it.rate*.15+(p.motion>.6?it.skates*.20:0)+p.near*.01+
+   (it.clock?Math.min(.6,p.unhurt*.03):0)+(it.shelling?new Set(p.ws.map(x=>x.g)).size*.12:0);
+  w.n++;w.cd=Math.max(0,w.cd)+def[2]/Math.max(.4,1+haste);w.k=1;
   const a=w.a,tip=muzzle(p,i,this.t);
   this.effect('fire',tip.x,tip.y,def[7],a,g);
-  let count=def[3]+it.multi+(w.r>=5?1:0);
+  let count=def[3]+it.multi+(w.r>=5?1:0)+(it.salvo&&w.n%5===0?4:0);
   const chill=it.quartz&&w.n%5===0,echo=it.echo&&w.n%4===0;
   const boost=it.star>0&&w.n%Math.max(2,9-it.star)===0;
   for(let j=0;j<count;j++){
-   const crit=(p.h===0&&p.special>0)||Math.random()<.05+(p.h===0?.20:0)+it.crit*.09;
-   const dmg=def[1]*gpower(w.r)*(1+it.power*.18+(p.planted>=.6?it.anchor*.35:0)+(p.hp<maxhp(p)*.5?it.rage*.4:0))*(crit?2+it.force*.55:1);
+   const crit=(p.h===0&&p.special>0)||p.dark>0||Math.random()<critPct(p)*.01;
+   const dmg=(def[1]*gpower(w.r)+attr(p,'ranged'))*(1+it.power*.18+(it.runner?Math.max(0,pace(p))*.01:0)+(p.planted>=.6?it.anchor*.35:0)+(p.hp<maxhp(p)*.5?it.rage*.4:0))*(crit?2+it.force*.55:1);
    let dir=a+(j-(count-1)/2)*(g===1?.112:.061)+(g===6?rand(-.074,.074):0);
    const origin=close?o:tip;
    this.launch(p,origin,dir,g,dmg,crit,boost,false,chill);
@@ -558,11 +875,12 @@ class Game{
  lightning(p,e,n,chains){
   let z=e,seen=[e.id];while(chains-->0){
    let to=this.nearest(z,this.en,seen,156);if(!to)return;
-   seen.push(to.id);this.effect('zap',z.x,z.y,'#7affff',to.x,to.y);
-   this.hurt(p,to,n,false);n*=.83;z=to
+   seen.push(to.id);this.effect('zap',z.x,z.y,powerColors.shock,to.x,to.y);
+   this.hurt(p,to,n,false,'shock');n*=.83;z=to
   }
  }
  bullets(dt){
+  const grid=this.en.length*this.shots.length>5000?shotGrid(this.en):null;
   for(let s of this.shots){
    s.t-=dt;if(s.t<=0)continue;
    const ox=s.x,oy=s.y;s.x+=s.dx*dt;s.y+=s.dy*dt;
@@ -571,18 +889,26 @@ class Game{
     continue
    }
    const p=this.ps[s.owner],it=p.it,vx=s.x-ox,vy=s.y-oy;
-   for(let e of this.en){
+   const near=grid?grid.get(cellId(Math.floor(s.x/96),Math.floor(s.y/96))):this.en;
+   if(!near)continue;
+   for(let e of near){
     if(e.hp<=0||Math.abs(s.x-e.x)>e.rad+45||Math.abs(s.y-e.y)>e.rad+45||s.hits.includes(e.id))continue;
     const t=clamp(((e.x-ox)*vx+(e.y-oy)*vy)/(vx*vx+vy*vy||1),0,1);
     if(Math.hypot(ox+vx*t-e.x,oy+vy*t-e.y)>e.rad+(s.g===9?10:4))continue;
     s.hits.push(e.id);
-    if(s.chill)e.ice=2;
+    const cold=s.chill||s.g===7||Math.random()<it.frost*.20;
+    const firstCold=cold&&e.ice<=0;
+    if(cold)e.ice=2;
     if(it.venom&&Math.random()<it.venom*.25)this.poison(p,e,Math.max(2,s.n*.08));
-    this.hurt(p,e,s.n,s.crit);
+    if(Math.random()<it.fire*.19)this.ignite(p,e,s.n*.23);
+    const type=s.g===7?'ice':s.g===4?'shock':s.g===5?'plasma':s.pet?'mech':'normal';
+    this.hurt(p,e,s.n,s.crit,type);
+    if(firstCold&&it.relay)this.hurt(p,e,10*it.relay,false,'ice');
+    if(p.drainCD<=0&&attr(p,'drain')>0&&p.hp<maxhp(p)&&Math.random()<attr(p,'drain')*.01){
+     this.restore(p,1);p.drainCD=1/6
+    }
     if(s.blast)this.bomb(p,e.x,e.y,s.blast,s.n*.76,guns[s.g][7]);
     if(s.g===4||Math.random()<it.shock*.12)this.lightning(p,e,s.n*.7,s.g===4?2:1);
-    if(s.g===7||Math.random()<it.frost*.2)e.ice=2;
-    if(Math.random()<it.fire*.19){e.fire=3;e.arson=p.id;e.burn=Math.max(e.burn||0,s.n*.23)}
     if(Math.random()<it.ric*.2&&s.hits.length<5){
      let to=this.nearest(e,this.en,s.hits,175);
      if(to){s.a=angle(e,to);const v=Math.hypot(s.dx,s.dy);s.dx=v*cos(s.a);s.dy=v*sin(s.a);break}
@@ -591,6 +917,41 @@ class Game{
    }
   }
   this.shots=this.shots.filter(s=>s.t>0)
+ }
+ equipment(p,dt){
+  const it=p.it;
+  p.escape-=dt;p.dark-=dt;p.drainCD-=dt;p.unhurt+=dt;
+  if(it.crowd){
+   let hits=0;
+   for(const e of this.en)if(e.hp>0&&(e.x-p.x)**2+(e.y-p.y)**2<=40000&&++hits===60)break;
+   p.near=hits
+  }
+  const claws=attr(p,'melee');
+  if(claws&&(p.claws-=dt)<=0){
+   p.claws=1.2;this.effect('ring',p.x,p.y,powerColors.melee,74);
+   for(const e of this.en)if(dist(p,e)<74+e.rad)this.hurt(p,e,claws,false,'melee')
+  }
+  if(it.tide&&(p.tide-=dt)<=0){p.tide+=5;this.bomb(p,p.x,p.y,120,36*it.tide,'#73eaff',275)}
+  if(it.mine&&(p.mine-=dt)<=0){
+   p.mine+=4;this.traps.push({k:0,x:p.x,y:p.y,life:13,tick:.28,owner:p.id})
+  }
+  if(it.comet&&p.motion>.5&&(p.trail-=dt)<=0){
+   p.trail+=.2;this.traps.push({k:1,x:p.x-p.dx*12,y:p.y-p.dy*12,life:1.65,tick:.02,owner:p.id})
+  }
+ }
+ trapStep(dt){
+  if(!this.traps.length)return;
+  for(const m of this.traps){
+   m.life-=dt;m.tick-=dt;if(m.life<=0||m.tick>0)continue;
+   const p=this.ps[m.owner];
+   if(!m.k){
+    if(this.nearest(m,this.en,null,34)){m.life=0;this.bomb(p,m.x,m.y,84,70*p.it.mine*machine(p),powerColors.trap,120,'mech')}
+   }else{
+    m.tick=.35;
+    for(const e of this.en)if(e.hp>0&&dist(e,m)<=e.rad+16)this.ignite(p,e,16)
+   }
+  }
+  this.traps=this.traps.filter(m=>m.life>0)
  }
  updateHero(p,input,dt){
   if(p.hp<=0)return;
@@ -602,33 +963,43 @@ class Game{
    p.compass=8;for(const l of this.loot)l.pull=true;
    this.effect('ring',p.x,p.y,'#92aaff',178)
   }
-  const speed=heroes[p.h][7]*(1+p.it.speed*.10);
+  this.equipment(p,dt);
+  const speed=heroes[p.h][7]*Math.max(.4,1+pace(p)*.01+(p.escape>0?p.it.rush*.25:0));
   let step=dt*speed*p.motion;
   if(p.h===1&&p.special>0){step=dt*410;if(p.special-dt<=(p.jump-1)*.25){p.jump--;this.bomb(p,p.x,p.y,82,89*(1+p.it.power*.18),'#c5ff54',125)}}
   p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=step*.085;
   p.inv-=dt;p.cd=Math.max(0,p.cd-dt);p.special=Math.max(0,p.special-dt);p.guard-=dt;
-  p.heal+=dt*(p.it.regen*.5+(p.h===4?2/3:0));
-  if(p.heal>=1){p.heal--;p.hp=Math.min(maxhp(p),p.hp+1)}
+  let heal=p.it.regen*.5+(p.h===4?2/3:0)+attr(p,'regen')+(p.planted>=.6?p.it.coral*2:0);
+  if(p.it.patch&&p.hp<maxhp(p)*.5)heal*=2;
+  p.heal+=dt*heal;
+  if(p.heal>=1){p.heal--;this.restore(p,1)}
   p.ws.forEach((w,i)=>this.shoot(p,w,i,dt));
-  if(p.it.aura&&(p.aura-=dt)<=0){this.bomb(p,p.x,p.y,81,p.it.aura*22,'#ff933d');p.aura=2}
-  if(p.it.mint&&(p.ice-=dt)<=0){this.effect('ring',p.x,p.y,'#88edff',186);for(let e of this.en)if(dist(p,e)<186){e.ice=3;this.hurt(p,e,p.it.mint*31,false)}p.ice=6}
+  if(p.it.aura&&(p.aura-=dt)<=0){this.bomb(p,p.x,p.y,81,p.it.aura*22,powerColors.fire,0,'fire');p.aura=2}
+  if(p.it.mint&&(p.ice-=dt)<=0){this.effect('ring',p.x,p.y,'#88edff',186);for(let e of this.en)if(dist(p,e)<186){e.ice=3;this.hurt(p,e,p.it.mint*31,false,'ice')}p.ice=6}
   if(p.it.boom&&(p.grenade-=dt)<=0){let e=this.nearest(p);if(e){this.bomb(p,e.x,e.y,82,65*p.it.boom);p.grenade=4}}
   if(p.it.drone&&(p.drone-=dt)<=0){for(let i=0;i<p.it.drone;i++){
    let o=satellite(p,i,this.t,true),to=this.nearest(o,this.en,null,350);
-   if(to)this.launch(p,o,angle(o,to),0,16*machine(p),false,false,true)
+   if(to){const crit=p.it.gyro&&Math.random()<critPct(p)/100;this.launch(p,o,angle(o,to),0,16*machine(p)*(crit?2+p.it.force*.55:1),!!crit,false,true)}
   }p.drone=.35}
-  for(let i=0;i<p.it.orbit;i++){let o=satellite(p,i,this.t);for(let e of this.en)if(e.blade<=0&&dist(e,o)<e.rad+10){e.blade=.27;this.hurt(p,e,35+7*p.it.power,false)}}
+  for(let i=0;i<p.it.orbit;i++){let o=satellite(p,i,this.t);for(let e of this.en)if(e.blade<=0&&dist(e,o)<e.rad+10){e.blade=.27;this.hurt(p,e,35+7*p.it.power+attr(p,'melee'),false,'melee')}}
  }
  updateEnemy(e,dt){
   let p=this.nearest(e,this.ps);if(!p||e.hp<=0)return;
   e.hit-=dt;e.ice-=dt;e.blade-=dt;
+  if(e.mark>0)e.mark-=dt;if(e.thermal>0)e.thermal-=dt;
   if(e.poison>0){
    e.poison-=dt;e.toxicTick-=dt;
    if(e.toxicTick<=1e-7){
-    this.hurt(this.ps[e.source],e,e.doses*e.toxin,false);e.toxicTick+=.5
+    this.hurt(this.ps[e.source],e,e.doses*e.toxin,false,'poison');e.toxicTick+=.5
    }
   }
-  if(e.fire>0){e.fire-=dt;e.tick-=dt;if(e.tick<=0){this.hurt(this.ps[e.arson],e,e.burn,false);e.tick=.5}}
+  if(e.fire>0){
+   e.fire-=dt;e.tick-=dt;
+   if(e.tick<=0){
+    const src=this.ps[e.arson],extra=src.it.ember?e.hp*(e.boss||e.kind===2?.005:.05):0;
+    this.hurt(src,e,e.burn+extra,false,'fire');e.tick=src.it.bellows?.25:.5
+   }
+  }
   if(e.hp<=0)return;
   if(e.stasis>0){e.stasis=Math.max(0,e.stasis-dt);return}
   e.cd-=dt;
@@ -649,44 +1020,75 @@ class Game{
    let z=e.target;this.effect('boom',z.x,z.y,'#ff394e',z.r);for(let h of this.ps)if(dist(z,h)<z.r||z.cross&&(Math.abs(z.x-h.x)<13||Math.abs(z.y-h.y)<13)&&dist(z,h)<350)this.damage(h,19+this.d);
    if(z.cross){this.effect('zap',z.x-350,z.y,cyber(),z.x+350,z.y);this.effect('zap',z.x,z.y-350,cyber(),z.x,z.y+350)}
    function cyber(){return '#ff46a4'}
-   if(e.boss&&this.world===2&&this.en.length<114)for(let i=0;i<3;i++)this.spawn(a+i*2.08,166,1)
+   if(e.boss&&this.world===2&&this.en.length<=swarmLimit-6)for(let i=0;i<6;i++)this.spawn(a+i*TAU/6,166,1)
    e.target=null;
   }
   if((e.kind===3||e.boss)&&d<330&&(e.shoot=(e.shoot??1)-dt)<=0){
    let spiral=e.boss&&this.world===1;
    e.shoot=spiral?.5:e.boss?2.6:3.2;let count=spiral?4:e.boss?(this.elite?14:9):1;
-   for(let j=0;j<count;j++){let b=(spiral?this.t*.63:a)+j*TAU/count;this.shots.push({x:e.x,y:e.y,dx:cos(b)*116,dy:sin(b)*116,t:3.6,enemy:true,n:10+this.d*.66})}
+   for(let j=0;j<count&&this.shots.length<450;j++){let b=(spiral?this.t*.63:a)+j*TAU/count;this.shots.push({x:e.x,y:e.y,dx:cos(b)*116,dy:sin(b)*116,t:3.6,enemy:true,n:10+this.d*.66})}
   }
  }
  updatePets(dt){
   for(let o of this.pets){
-   o.life-=dt;o.cd-=dt;let p=this.ps[o.owner],e=this.nearest(o,this.en,null,365),to=e||p;o.a=angle(o,to);
-   if(o.k===1&&dist(o,to)>19){o.x+=cos(o.a)*dt*195;o.y+=sin(o.a)*dt*195}
-   if(e&&o.cd<=0){
-    if(!o.k){this.launch(p,o,o.a,0,22*machine(p),false,false,true);o.cd=.21;this.effect('fire',o.x,o.y,'#ffd259',o.a,0)}
-    else if(dist(o,e)<33){this.hurt(p,e,27*machine(p),false);o.cd=.32}
+   o.life-=dt;o.cd-=dt;
+   const p=this.ps[o.owner],it=p.it;
+   if(o.k===4){
+    o.x=p.x-32*p.face;o.y=p.y-38+sin(this.t*3)*7;
+    if(o.cd<=0){o.cd+=5;this.restore(p,6*it.nurse);this.effect('ring',o.x,o.y,powerColors.heal,26)}
+    continue
    }
-  }this.pets=this.pets.filter(o=>o.life>0)
+   if(o.k===3){o.x=p.x+cos(this.t*1.5)*58;o.y=p.y-26+sin(this.t*1.5)*47}
+   let e=this.nearest(o,this.en,null,365),to=e||p;o.a=angle(o,to);
+   if(o.k===1&&dist(o,to)>19){o.x+=cos(o.a)*dt*195;o.y+=sin(o.a)*dt*195}
+   if(!e||o.cd>0)continue;
+   const crit=it.gyro>0&&Math.random()<critPct(p)/100,mul=machine(p)*(crit?2+it.force*.55:1);
+   if(o.k===0){this.launch(p,o,o.a,0,22*mul,crit,false,true);o.cd=.21;this.effect('fire',o.x,o.y,'#ffd259',o.a,0)}
+   if(o.k===1&&dist(o,e)<33){this.hurt(p,e,27*mul,crit,'melee');o.cd=.32}
+   if(o.k===2){
+    o.cd=1.3;this.effect('zap',o.x,o.y,powerColors.shock,e.x,e.y);
+    this.hurt(p,e,48*mul,crit,'shock');this.lightning(p,e,42*mul,3)
+   }
+   if(o.k===3){
+    let best=null,score=0;
+    for(const w of p.ws){
+     const def=guns[w.g],value=def[1]*def[3]*gpower(w.r)/def[2];
+     if(value>score){score=value;best=w}
+    }
+    const def=guns[best.g];o.cd=def[2];o.g=best.g;
+    for(let j=0;j<def[3];j++)this.launch(p,o,o.a+(j-(def[3]-1)/2)*.09,best.g,def[1]*gpower(best.r)*.6*mul,crit,false,true);
+    this.effect('fire',o.x,o.y,def[7],o.a,best.g)
+   }
+  }
+  this.pets=this.pets.filter(o=>o.life>0)
  }
  take(p,l,inCombat=true){
   p.coins+=l.g*(1+p.it.gold*.25);p.xp+=l.v*(1+p.it.xp*.25+p.it.compass*.1);
+  if(inCombat){
+   p.finds=(p.finds||0)+1;
+   if(p.it.juice&&p.finds%8===0)this.restore(p,p.it.juice*2);
+   if(p.it.bead&&p.finds%6===0){
+    const z=this.nearest(p);
+    if(z){this.hurt(p,z,24*p.it.bead,false,'shock');this.effect('zap',p.x,p.y,powerColors.shock,z.x,z.y)}
+   }
+  }
   if(p.it.cracker&&inCombat){
    p.picked=((p.picked||0)+1)%5;
    if(!p.picked)this.bomb(p,p.x,p.y,80,maxhp(p)*.4*p.it.cracker,'#ff95bc')
   }
-  while(p.xp>=need(p)){p.xp-=need(p);p.lv++;p.spare++;this.effect('ring',p.x,p.y,'#6ffeff',70)}
+  while(p.xp>=need(p)){p.xp-=need(p);p.lv++;p.spare++;if(p.it.acorn){p.up.hp=(p.up.hp||0)+4;p.hp+=4}this.effect('ring',p.x,p.y,'#6ffeff',70)}
  }
  step(dt,inputs){
   if(this.phase!=='play')return;
   this.time+=dt;this.t+=dt;
   this.fx=this.fx.filter(f=>this.t-f.t<.76);
-  if(this.time<this.dur&&(this.spawnCD-=dt)<=0&&this.en.length<120){
-   let p=this.d;let count=1+Math.floor(p/6)+(this.ps.length-1);
-   for(let i=0;i<Math.min(8,count);i++){
+  if(this.time<this.dur&&(this.spawnCD-=dt)<=0&&this.en.length<swarmLimit){
+   const p=this.d,count=2*Math.min(8,Math.floor(p/6)+this.ps.length);
+   for(let i=0;i<count&&this.en.length<swarmLimit;i++){
     let lead=this.ps[0],a=this.ps.length===1&&lead.motion>.4&&Math.random()<.55?Math.atan2(lead.dy,lead.dx)+rand(-.92,.92):rand(0,TAU),kind=Math.random()<.15&&p>=3?2:Math.random()<.13&&p>=4?3:Math.random()<.23&&this.time>4?1:0;
     this.spawn(a,Math.min(385,212/Math.max(.55,Math.abs(cos(a)))),kind)
    }
-   this.spawnCD=clamp(.59-.034*p,.24,.55)*rand(.74,1.19)
+   this.spawnCD=.91*clamp(.59-.034*p,.24,.55)*rand(.74,1.19)
   }
   if(this.bossIn&&this.time>this.dur*.45){this.bossIn=false;for(let i=0;i<Math.min(4,1+Math.floor(this.wave/50));i++)this.spawn(-Math.PI/2+i*1.9,245,4)}
   this.ps.forEach((p,j)=>this.updateHero(p,inputs[j],dt));
@@ -707,7 +1109,7 @@ class Game{
   if(this.time>=this.dur&&!this.en.some(e=>e.boss)){
    for(const l of this.loot)this.take(this.nearest(l,this.ps),l,false);
    this.loot=[];
-   for(let p of this.ps){p.coins+=33+this.wave*3;p.roll=0;p.ready=false;this.offers(p)}
+   for(let p of this.ps)this.rewardWave(p)
    this.phase=this.wave>=this.max?'won':'shop'
   }
   if(this.phase!=='won'&&this.ps.some(p=>p.spare>0)){
@@ -717,23 +1119,62 @@ class Game{
  }
  pool(p){return items.map((_,i)=>i).filter(i=>items[i][0]!=='heal'&&p.it[items[i][0]]<items[i][4])}
  choose(p){
-  p.choices=[];if(!p.spare)return;
-  const options=this.pool(p);
-  while(p.choices.length<3&&options.length)p.choices.push(options.splice(Math.floor(rand(0,options.length)),1)[0]);
-  if(!p.choices.length){p.coins+=5*p.spare;p.spare=0}
+  p.choices=[];p.grades={};if(!p.spare)return;
+  const level=Math.max(1,p.lv-p.spare+1),fortune=attr(p,'luck');
+  const options=training.map((_,i)=>i).filter(i=>{
+   const k=training[i][0];
+   if(k==='crit')return critPct(p)<100;
+   if(k==='armor')return p.it.armor*9+attr(p,'armor')<75;
+   if(k==='evade')return dodgePct(p)<70;
+   if(k==='drain')return attr(p,k)<100;
+   return true
+  });
+  while(p.choices.length<4){
+   const key=items.length+options.splice(Math.floor(rand(0,options.length)),1)[0];
+   p.choices.push(key);p.grades[key]=rollTier(level,fortune,true)
+  }
+  // Players can still take a passive rather than a stat at any level.
+  const extra=drawItem(this.pool(p),rollTier(level,fortune,true));
+  if(extra!==undefined)p.choices.push(extra)
+ }
+ train(p,n){
+  const id=n-items.length,k=training[id][0],before=maxhp(p);
+  p.up[k]=(p.up[k]||0)+gainAt(p,id,p.grades[n]);
+  p.hp+=maxhp(p)-before
+ }
+ updatePrices(p){
+  for(const entry of p.shop)if(entry)entry.cost=priceFor(p,entry.g===undefined?items[entry.key][3]:gunCost(entry.g,entry.r))
  }
  offers(p){
-  const pool=this.pool(p);p.shop=[];
+  const pool=this.pool(p),fortune=attr(p,'luck');
+  p.shop=[];
   for(let i=0;i<3;i++){
-   let g=i===0&&p.ws.length?pick(p.ws).g:Math.floor(rand(0,guns.length)),r=Math.min(5,Math.floor(Math.random()*(1+this.wave/6)));
-   if(!i)r=Math.min(5,p.ws.find(w=>w.g===g)?.r||0);
-   p.shop.push({g,r,cost:gunCost(g,r)})
+   const match=i===0&&p.ws.length?pick(p.ws):null,g=match?match.g:Math.floor(rand(0,guns.length));
+   const r=match&&match.r<4&&[1,2,4,8][match.r]<=this.wave?match.r:rollTier(this.wave,fortune);
+   p.shop.push({g,r,cost:priceFor(p,gunCost(g,r))})
   }
-  for(let j=0;j<4&&pool.length;j++){const key=pool.splice(Math.floor(rand(0,pool.length)),1)[0];p.shop.push({key,cost:items[key][3]})}
-  if(p.hp<maxhp(p))p.shop.push({key:26,cost:11})
+  for(let j=0;j<4&&pool.length;j++){
+   const key=drawItem(pool,rollTier(this.wave,fortune));
+   if(key!==undefined)p.shop.push({key,cost:priceFor(p,items[key][3])})
+  }
+  if(p.hp<maxhp(p))p.shop.push({key:26,cost:priceFor(p,items[26][3])})
  }
  addItem(p,i){
-  let k=items[i][0];p.it[k]++;if(k==='life'||k==='heal')p.hp=Math.min(maxhp(p),p.hp+(k==='life'?25:45));
+  const [k,,,,limit]=items[i],prev=maxhp(p);
+  if(k==='heal'){p.hp=Math.min(prev,p.hp+45);return}
+  if(p.it[k]>=limit)return;
+  p.it[k]++;rebuildGear(p);
+  const current=maxhp(p);
+  p.hp=Math.min(current,p.hp+Math.max(0,current-prev))
+ }
+ rewardWave(p){
+  if(p.it.crown){p.up.hp=(p.up.hp||0)+4;p.up.dmg=(p.up.dmg||0)+4;p.hp+=4}
+  if(p.it.press){
+   let candidate=null;
+   for(const gun of p.ws)if(gun.r<6&&(!candidate||gun.r<candidate.r))candidate=gun;
+   if(candidate)candidate.r++
+  }
+  p.coins+=33+this.wave*3+attr(p,'harvest');p.roll=0;p.ready=false;this.offers(p)
  }
  action(id,act,n){
   const p=this.ps[id];if(!p)return;
@@ -741,9 +1182,15 @@ class Game{
   if(act==='pause'&&this.phase==='play'){this.phase='pause';return}
   if(act==='resume'&&this.phase==='pause'){this.phase='play';return}
   if(act==='extend'&&this.phase==='won'&&this.mode===1){this.mode=2;this.max=Infinity;this.phase='shop';return}
-  if(act==='choose'&&this.phase==='upgrade'&&p.choices.includes(n)){
-   this.addItem(p,n);p.spare--;this.choose(p);
-   if(this.after==='shop'&&p.it[items[n][0]]>=items[n][4])p.shop=p.shop.map(a=>a?.key===n?null:a);
+  if(act==='reroll'&&this.phase==='upgrade'&&p.spare>0&&p.coins>=respecPrice(p)){
+   p.coins-=respecPrice(p);p.rerolls++;this.choose(p);return
+  }
+  if(act==='choose'&&this.phase==='upgrade'&&p.spare>0&&p.choices.includes(n)){
+   const gift=n<items.length;
+   if(gift)this.addItem(p,n);else this.train(p,n);
+   p.rerolls=0;p.spare--;this.choose(p);
+   if(gift&&this.after==='shop'&&p.it[items[n][0]]>=items[n][4])p.shop=p.shop.map(a=>a?.key===n?null:a);
+   if(gift&&this.after==='shop'&&items[n][0]==='fare')this.updatePrices(p);
    if(this.ps.every(x=>x.spare===0))this.phase=this.after;
    return
   }
@@ -759,25 +1206,28 @@ class Game{
    const a=p.shop[n];if(p.coins<a.cost)return;
    if(a.g!==undefined){
     let old=p.ws.find(w=>w.g===a.g&&w.r===a.r&&w.r<6);
-    if(p.ws.length<p.slots)p.ws.push(weapon(a.g,a.r));else if(old)old.r++;else return
+    if(p.ws.length<p.slots)p.ws.push(weapon(a.g,a.r));else if(old){old.r++;p.coins+=8*p.it.tongs}else return
    }else{
     const [key,,,,cap]=items[a.key];if(key!=='heal'&&p.it[key]>=cap)return;
     if(key==='heal'&&p.hp>=maxhp(p))return;
-    this.addItem(p,a.key)
+    const copy=canCopy(p,a.key);
+    this.addItem(p,a.key);
+    if(copy){p.it.locker--;this.addItem(p,a.key)}
    }
-   p.coins-=a.cost;p.shop[n]=null
+   p.coins-=a.cost;p.shop[n]=null;
+   if(items[a.key]?.[0]==='fare')this.updatePrices(p)
   }
   let w=p.ws[n];if(!w)return;
   if(act==='main')p.ws.unshift(...p.ws.splice(n,1));
   if(act==='sell'&&p.ws.length>1){p.coins+=Math.ceil(gunCost(w.g,w.r)*.6);p.ws.splice(n,1)}
-  if(act==='merge'&&w.r<6){let other=p.ws.findIndex(x=>x!==w&&x.r===w.r&&x.g===w.g);if(other!==-1){w.r++;p.ws.splice(other,1)}}
+  if(act==='merge'&&w.r<6){let other=p.ws.findIndex(x=>x!==w&&x.r===w.r&&x.g===w.g);if(other!==-1){w.r++;p.ws.splice(other,1);p.coins+=8*p.it.tongs}}
  }
 }
 function satellite(p,i,t,isDrone=false){
  let a=(isDrone?-1.7:3.35)*t+i*TAU/(isDrone?p.it.drone:p.it.orbit),r=isDrone?42:64;
  return {x:p.x+cos(a)*r,y:p.y+sin(a)*r-(isDrone?22:0)}
 }
-function machine(p){return (p.h===3?1.3:1)*(1+p.it.mech*.3)*(1+p.it.power*.18)}
+function machine(p){return (p.h===3?1.3:1)*(1+p.it.mech*.3+attr(p,'mech')*.01+(p.it.scale?attr(p,'elem')*.005:0))*(1+p.it.power*.18)}
 
 // Sprites are authored directly on a coarse grid. All edges share a one-pixel ink line.
 const ink='#200f32',ivory='#fff2db',gold='#ffc537',hot='#ff726b',cy='#55f4ea',navy='#393563',black='#352743',pale='#c2b4db';
@@ -1165,7 +1615,109 @@ const furColors={
  violet:'#8d37b4',iris:'#ba55dc',edge:'#e38cf4',grape:'#4c1c71',
  navy:'#212047',blue:'#353264',periwinkle:'#575092',lime:'#bdfa41',lemon:'#fff492'
 };
+// Hand-placed pixels from the three selected designs, at one common pitch.
+// Neon 04: the long ears counterbalance his low, forward stance.
+function sprinterHead(blink,bend){
+ return pixels(49,39,(R,E,L,P,S)=>{
+  const edge='#251537',mid='#403764',low='#31264e',cream='#fff5f8',green='#cbf532';
+  const u=bend;
+  P(low,33,16,29,10,24,6+u,16,2+u,10,1+u,7,2+u,6,4+u,7,8+u,11,10+u,20,11+u,27,16);
+  P(mid,31,15,27,10,23,7+u,16,3+u,10,2+u,7,4+u,8,7+u,12,9+u,21,10+u);
+  S('#5a4b78',8,4+u,10,3+u,15,3+u);
+  for(const x of [14,19]){
+   const y=x===14?2+u:4+u;
+   P(green,x,y,x+1,y+1,x-1,y+3,x-2,9+u,x-3,9+u,x-3,y+4)
+  }
+  P(low,26,15,17,12-u,10,12-u,4,14-u,2,17-u,1,20-u,3,23-u,8,24-u,18,20,24,19);
+  P(mid,24,15,15,13-u,9,13-u,4,15-u,2,19-u,4,22-u,9,22-u,17,19,23,18);
+  S('#534875',4,17-u,9,14-u,16,14-u);
+  P(edge,18,26,20,19,24,15,29,13,35,13,40,15,44,19,47,27,47,31,44,34,40,36,27,36,21,34,18,31);
+  P(mid,19,27,21,20,25,16,29,14,35,14,40,16,44,21,46,27,46,30,38,34,25,34,19,30);
+  P(mid,20,16,24,13,29,13,31,14,24,17,21,21,19,19);
+  S(low,18,21,21,19,23,19);
+  S('#534675',22,21,25,17,30,15,36,15);
+  P('#eddce8',19,30,24,30,31,28,37,26,44,29,46,29,45,32,40,35,27,35,22,33);
+  P(cream,19,29,29,29,35,26,38,26,44,29,46,29,43,32,39,34,28,34,23,32);
+  for(const x of [30,42]){
+   if(blink)R(x-1,26,3,1,green);
+   else{R(x-1,23,3,4,green);R(x,22,1,6,green);R(x,22,1,1,'#edf96c')}
+  }
+  for(const x of [27,44]){E(x,29,1,1,'#ff889f');R(x-1,29,3,2,'#ff91a9')}
+  R(35,26,3,1,'#ff84a2');R(36,27,1,1,'#ff84a2');
+  S(edge,33,29,34,30,35,30,36,29,37,30,38,30,39,29);R(36,28,1,1,edge)
+ })
+}
+// Yokozuna 02: small face, wide eyes and a five-section tied topknot.
+function sumoHead(blink){
+ return pixels(36,32,(R,E,L,P,S)=>{
+  const black='#291831',grey='#44324b',iv='#fff6f8',blush='#ff91ad';
+  for(const x of [6,30]){
+   E(x,14,4,4,black);E(x,13,3,3,grey);E(x,15,3,2,black)
+  }
+  P(black,12,10,9,7,10,4,14,2,20,1,25,3,27,6,25,9,22,11);
+  for(let i=-2;i<=2;i++){
+   const x=18+i*3,y=2+Math.abs(i);
+   P(grey,x-1,y+1,x,y,x+1,y,x+2,y+1,18+2*i,8,17+2*i,8);
+   L(x-1,y+1,x+1,y,'#5f4861')
+  }
+  for(const x of [-5,-2,2,5])L(18+x,3+Math.abs(x>>2),18+Math.round(x*.59),8,black);
+  R(14,9,9,3,'#a9613f');R(15,9,7,2,gold);R(16,9,3,1,'#fff28b');
+  P('#edddec',3,23,6,17,11,13,16,11,21,11,27,13,32,18,34,23,33,27,29,29,23,30,15,30,8,28,4,26);
+  P(iv,4,23,7,17,12,13,17,12,22,12,27,14,31,18,33,24,30,27,25,29,16,29,10,28,5,25);
+  for(let j of [-1,1]){
+   const x=21+j*6;
+   E(x,19,3,3,grey);E(x+j,20,3,2,grey);
+   if(!blink){E(x,19,2,2,black);R(x,18,2,2,iv);R(x+1,19,1,1,'#eadcea')}
+   else S('#1c0f29',x-2,20,x,19,x+2,20);
+   E(x+j*3,24,2,1,blush);R(x+j*3-1,23,3,1,'#ffa9b6')
+  }
+  R(20,21,2,1,black);S(black,18,23,19,24,20,24,21,23,22,24,23,24,24,23)
+ })
+}
+// Admiral 04: low visor, folded ears, pronounced jowls and white teeth.
+function captainHead(blink){
+ return pixels(42,38,(R,E,L,P,S)=>{
+  const black='#281329',fur='#eba16c',fold='#a95d49',honey='#ffc383',iv='#fff3e8',cream='#ffe3d5';
+  P(fold,4,23,7,14,12,10,29,10,36,14,38,21,39,29,35,34,28,36,12,35,4,32,2,27);
+  P(fur,5,23,8,14,13,11,29,11,35,15,37,20,38,29,34,33,12,34,4,31,3,27);
+  P(honey,4,25,9,17,16,15,23,16,26,21,20,29,5,31);
+  P(fold,13,13,9,11,5,12,1,16,1,19,4,22,7,22,9,16,10,15,12,16);
+  P(fur,11,13,7,12,2,16,2,19,4,21,6,21,8,15);
+  P(fold,30,12,35,11,40,15,40,19,38,21,36,20,35,16,32,15);
+  P(fur,32,13,35,12,39,15,39,19,37,19,36,15);
+  S(fold,15,16,19,17,22,20,22,22);S(fold,21,14,23,16,25,21);
+  S(fold,26,14,28,16,28,21,31,17,34,16);
+  S('#b86d4d',14,16,18,17,22,21);
+  if(!blink){
+   P(black,15,20,20,22,19,24,17,24,16,23);
+   P(black,31,22,35,20,34,23,33,24,32,24)
+  }
+  L(14,20,21,22,black);L(31,22,35,19,black);
+  P(cream,4,28,8,25,16,25,21,22,27,21,33,24,37,27,38,30,34,34,13,34,6,32);
+  P(iv,5,28,9,25,18,25,24,22,33,25,36,28,31,32,11,33,5,31);
+  P(fold,12,33,13,29,18,24,23,21,29,21,36,25,38,29,38,33,36,35,13,35);
+  P(iv,13,32,14,29,18,25,23,22,29,22,35,25,37,29,37,33,35,35,15,35);
+  E(26,24,3,2,black);R(24,23,4,1,'#553146');R(26,26,1,3,black);
+  S(black,19,35,20,31,22,29,25,28,27,28,31,29,33,32,34,35);
+  for(const x of [23,30]){P(black,x-2,29,x-1,26,x,26,x+1,29);R(x-1,27,1,2,'#ffffff')}
+  P(cream,20,35,22,31,24,29,29,29,32,32,33,35);
+  S(black,21,30,25,29,29,29,32,30);
+  const cap='#393662',deep='#231936';
+  P(deep,7,11,9,7,16,3,22,1,27,1,31,2,33,5,33,8,31,11,32,14,14,14,10,12);
+  P(cap,8,10,11,7,18,3,25,2,30,3,32,6,31,9,25,7,18,8,12,11);
+  S('#534e85',10,8,17,4,22,3);
+  P(deep,12,12,18,10,25,9,31,11,32,13,17,13);
+  L(21,11,23,13,'#e7e2ff',1);L(22,11,24,13,'#ddd8ff');
+  L(13,11,19,9,gold,2);R(19,9,10,1,gold);L(28,9,31,10,gold);
+  E(13,11,1,1,gold);R(13,10,1,1,'#fff5a4');
+  for(const [x,y] of [[20,5],[23,3],[26,5]]){R(x,y,2,1,gold);R(x,y,1,1,'#ffeb7d')}
+  R(22,6,3,2,gold);R(23,5,1,1,'#ffdc56')
+ })
+}
 function castHead(h,blink=false,ear=0){
+ if(h===1)return sprinterHead(blink,ear);
+ if(h===2)return sumoHead(blink);
+ if(h===4)return captainHead(blink);
  if(h===3)return pixels(39,32,dredgerIcon);
  return pixels(48,36,(R,E,L,P,S)=>{
   const {coal,shadow,fur,glint,pink,light,cream,shade,toe,violet,iris,edge,grape,navy,blue,periwinkle,lime,lemon}=furColors;
@@ -1210,84 +1762,6 @@ function castHead(h,blink=false,ear=0){
    }
    R(25,25,3,1,light);smile(26,26,cream)
   }
-  if(h===1){
-   // Neon • two long, rounded flight ears, with stripes on the top ear only.
-   const u=ear;
-   P(navy,32,15,23,7+u,15,3+u,9,2+u,6,4+u,6,8+u,9,11+u,19,12+u,25,17);
-   P(blue,30,14,21,7+u,14,4+u,9,3+u,7,5+u,7,7+u,11,9+u,20,10+u);
-   S(periwinkle,8,6+u,10,4+u,14,4+u,21,7+u);
-   for(let x of [14,20]){
-    const y=x===14?4+u:6+u;
-    P(lime,x,y,x+2,y+1,x,y+4,x-1,y+6,x-3,y+5,x-2,y+2);
-    L(x,y,x+1,y+1,lemon)
-   }
-   P(navy,27,14,21,12,15,11-u,9,12-u,3,16-u,1,20-u,2,23-u,6,24-u,13,20-u,23,19);
-   P(blue,24,14,16,12-u,10,13-u,4,17-u,3,20-u,6,22-u,14,18-u,21,17);
-   S(periwinkle,3,19-u,6,16-u,12,13-u,17,13-u);
-   P(navy,15,24,18,17,23,13,29,11,34,11,39,13,44,19,45,25,42,30,36,33,24,33,18,30,15,27);
-   P(blue,16,24,20,17,25,13,31,12,35,12,40,15,44,21,44,26,36,29,22,30,17,27);
-   P('#403d75',17,21,20,17,27,13,32,12,37,14,29,14,25,16,21,22,19,26,17,25);
-   S(periwinkle,17,22,20,17,25,14,30,12,33,12);R(23,15,3,1,'#8870ac');
-   P(shade,17,25,24,26,32,24,36,26,44,25,43,29,37,32,25,32,20,30);
-   P(cream,17,25,24,26,30,23,34,23,39,26,44,25,42,28,37,31,26,31,20,29);
-   eye(26,22,lime,'#436039');eye(39,22,lime,'#436039');
-   cheeks(21,27);cheeks(42,27);
-   R(31,24,3,2,pink);R(31,24,2,1,light);smile(32,27,coal)
-  }
-  if(h===2){
-   // Yokozuna • fan-shaped chonmage with a gold tie and rounded cheek fur.
-   P(coal,17,10,14,6,16,3,21,1,27,1,32,3,34,6,30,11);
-   for(let j=-2;j<=2;j++){
-    const x=24+j*4,y=2+Math.abs(j);
-    L(x,y,23+j*2,8,fur,3);L(x,y,22+j*2,8,shadow);R(x,y,2,1,glint)
-   }
-   R(19,8,11,4,brass[1]);R(20,8,9,2,gold);R(21,8,3,1,lemon);
-   for(let x of [11,37]){
-    E(x,14,5,5,coal);E(x,13,4,4,fur);E(x,14,3,3,shadow);R(x-2,10,3,1,glint)
-   }
-   P(toe,6,25,8,18,14,12,22,9,27,9,35,12,40,18,42,25,41,29,36,32,30,34,18,34,10,31,7,28);
-   E(24,22,17,11,shade);
-   P(cream,7,25,9,18,15,12,22,10,28,10,35,13,40,20,41,26,39,29,32,31,18,32,12,30,8,28);
-   E(24,19,13,8,'#fffaf0');
-   for(let j of [-1,1]){
-    const x=26+j*8;
-    E(x,21,5,4,fur);E(x,20,5,4,shadow);E(x+j*2,22,3,3,shadow);
-    eye(x-j,20,'#301b36',coal,true);
-    if(!blink){R(x-j-1,18,2,2,'#fff9ee');R(x-j+1,22,1,1,glint)}
-    cheeks(x+j*4,26)
-   }
-   R(25,22,3,1,coal);R(26,23,1,1,coal);smile(26,25,coal);
-   S('#ffdcd4',14,29,20,31,28,31)
-  }
-  if(h===4){
-   const honey='#ffb873',tan='#e8884b',red='#a34a42',lightTan='#ffda90';
-   E(24,22,17,12,red);E(24,21,17,12,tan);E(24,21,16,11,honey);
-   for(let j of [-1,1]){
-    let x=n=>24+j*n;
-    P(red,x(11),13,x(15),9,x(20),11,x(22),16,x(21),20,x(18),21,x(15),17);
-    P(tan,x(12),12,x(16),10,x(20),12,x(21),17,x(19),19,x(16),15);
-    S(lightTan,x(14),12,x(17),12,x(20),15);
-    S(red,x(9),13,x(6),16,x(5),19)
-   }
-   P(shade,8,24,17,23,24,18,29,18,36,23,41,24,38,30,31,34,18,33,12,30);
-   P(cream,9,24,16,23,24,19,28,19,35,24,40,24,37,29,31,32,18,32,12,29);
-   if(!blink){for(let x of [18,34]){E(x,21,2,2,coal);R(x-1,21,1,1,ivory)}}
-   L(13,17,20,20,coal,2);L(32,20,38,17,coal,2);
-   S(tan,20,15,24,17,25,19);S(tan,30,15,28,17,28,19);
-   E(26,28,10,6,toe);E(26,27,10,6,cream);
-   E(26,23,4,2,coal);R(24,22,3,1,glint);
-   S(coal,20,30,21,28,23,27,26,28,29,27,32,29,32,30);
-   R(26,25,1,3,coal);R(19,25,1,1,toe);R(33,25,1,1,toe);
-   for(let x of [22,30]){P(coal,x-2,28,x,25,x+1,28);R(x-1,27,2,1,ivory)}
-   // The navy peaked cap is worn at a slant.
-   P(navy,9,12,11,7,21,3,31,1,36,3,39,7,38,10,34,13,18,14);
-   P(blue,10,11,13,7,22,4,32,2,36,4,38,8,30,7,20,9);
-   S('#625a9a',13,8,20,5,29,3,33,3);
-   P(coal,14,12,32,9,38,11,36,14,29,15,21,15);
-   S(gold,13,12,19,10,27,9,34,9,37,11);S(lemon,19,10,26,9);
-   L(24,11,27,14,periwinkle,2);L(25,11,28,14,ivory);
-   E(29,7,2,1,gold);R(26,5,1,2,gold);R(28,4,2,2,lemon);R(31,5,1,2,gold);E(14,12,1,1,gold)
-  }
  })
 }
 const faceSprites=heroes.map((_,h)=>castHead(h));
@@ -1297,6 +1771,8 @@ const flyingEars=[castHead(1,false,-1),faceSprites[1],castHead(1,false,1)];
 // The floor is row 56 and the aiming pivot is (32,44). Offset the upper
 // body during a gait, keeping the support foot in contact with the ground.
 function castFrame(h,pose,holding){
+ if(h===2)return sumoFrame(pose,holding);
+ if(h!==0)return trackFrame(h,pose,holding);
  const move=pose<8,t=pose*TAU/8,step=move?sin(t):0;
  const lift=move?Math.round(Math.abs(step)*(h===2?1:2)):pose===9?1:0;
  const swing=Math.round(step*3),y=43-lift,idle=pose===9?1:0;
@@ -1315,116 +1791,150 @@ function castFrame(h,pose,holding){
    S(edge,20,y-4,17,y+1+swing,15,y+3+swing);
    S('#9e3db8',14,y+7+swing,21,y+5,28,y+7)
   }
-  if(h===1){
-   E(19,y+1,5,5,toe);E(18,y,5,4,shade);E(18,y-1,4,4,cream);
-   R(15,y-3,2,2,'#fff')
+  for(const j of [-1,1]){
+   const x=32+j*(6+swing),heel=54-Math.round(Math.max(0,step*j)*4);
+   E(x,heel-3,4,5,coal);E(x+1,heel,4,2,coal);
+   R(x-2,heel-2,6,3,fur);R(x-1,heel-2,3,1,glint)
   }
-  if(h===4){
-   E(18,y+2,5,4,'#9b4d45');E(17,y+1,5,3,'#e58b54');
-   S('#ffcf8e',13,y+1,15,y-1,18,y-1)
-  }
-  // Paws, sneakers, sumo stance and bulldog toes.
-  for(let j of [-1,1]){
-   const x=32+j*[6,10,12,0,9][h]+swing*j;
-   const heel=54-Math.round(Math.max(0,step*j)*(h===1?6:4));
-   if(h===0){
-    E(x,heel-3,4,5,coal);E(x+1,heel,4,2,coal);
-    R(x-2,heel-2,6,3,fur);R(x-1,heel-2,3,1,glint)
-   }
-   if(h===1){
-    const knee=x+3+Math.round(j*step*2);
-    L(29+j*4,y+2,knee-3,heel-7,navy,7);L(knee-3,heel-7,x-3,heel-4,navy,6);
-    L(30+j*5,y+2,knee-2,heel-6,blue,4);L(knee-2,heel-6,x-2,heel-4,blue,4);
-    if(j<0)L(26,y+3,x-3,heel-4,lime,2);else R(knee,heel-6,2,4,lime);
-    P(navy,x-5,heel+2,x-5,heel-2,x-2,heel-5,x+2,heel-5,x+6,heel-2,x+6,heel+2);
-    R(x-4,heel,10,2,cream);R(x-4,heel-2,9,2,'#75a737');
-    P(lime,x-4,heel-1,x-2,heel-4,x+2,heel-4,x+5,heel-1);
-    R(x-2,heel-3,4,1,lemon)
-   }
-   if(h===2){
-    E(x,heel-7,6,6,toe);E(x,heel-8,6,5,cream);E(x,heel-3,6,5,coal);
-    E(x,heel-4,5,3,shadow);E(x,heel,6,3,coal);
-    for(let a of [-4,0,4]){E(x+a,heel+1,1,1,pink);R(x+a,heel,1,1,light)}
-   }
-   if(h===4){
-    E(x,heel-5,5,6,'#aa5144');E(x,heel-6,4,5,'#ec9956');
-    E(x+1,heel,5,3,toe);E(x+1,heel-1,5,3,cream);R(x-2,heel+1,8,1,cream);
-    R(x,heel,1,2,shade);R(x+3,heel,1,2,shade)
-   }
-  }
-  // Explicit costumes. Dark outlines keep the visible layers apart.
-  if(h===0){
-   E(32,y-1,10,9,coal);E(32,y-2,9,8,grape);R(25,y-1,15,6,'#642583');
-   R(24,y+2,17,2,coal);R(31,y+1,5,3,fur);R(32,y+2,3,1,grape);
-   S(iris,24,y-3,26,y+4,29,y+6);R(30,y+5,6,1,violet)
-  }else if(h===1){
-   E(31,y-2,10,9,navy);E(31,y-3,9,8,blue);
-   R(33,y-6,2,11,lime);R(34,y-6,1,10,'#85b134');
-   L(24,y+1,28,y-1,periwinkle,2);R(24,y+4,15,2,navy);
-   R(26,y+4,4,1,lime);R(37,y+4,2,1,lime)
-  }else if(h===2){
-   E(32,y-6,17,15,coal);E(32,y-6,16,14,shadow);E(33,y-3,15,12,toe);
-   E(33,y-4,15,11,shade);E(34,y-5,14,10,cream);S('#e9bcaa',33,y-1,34,y,36,y);
-   P(navy,16,y+1,23,y+3,42,y+3,48,y+1,48,y+6,39,y+9,35,y+13,29,y+13,25,y+9,16,y+6);
-   R(20,y+5,24,2,blue);R(29,y+8,8,4,blue);
-   S('#79424c',15,y-1,19,y-1,25,y+1,39,y+1,45,y-1,49,y-1);
-   R(17,y+3,30,4,'#a96055');
-   for(let j=0;j<8;j++){
-    const x=16+j*4,v=y+(j===0||j===7?0:j===1||j===6?1:2);
-    L(x+1,v,x+4,v+3,'#854b48',2);L(x,v,x+3,v+3,'#db9e79',2);
-    L(x,v,x+2,v+2,'#ffe2aa',2);R(x,v,2,1,cream)
-   }
-   for(let j of [-1,0,1]){
-    let x=32+j*6,v=y+6;
-    S(toe,x,v,x+1,v+1,x,v+3,x+2,v+5);
-    L(x-1,v,x,v+1,cream,2);L(x,v+2,x-1,v+3,cream,2);R(x,v+4,2,1,cream)
-   }
-  }else{
-   E(31,y,13,10,navy);E(31,y-1,12,9,blue);
-   P(navy,21,y-6,30,y-2,34,y+2,41,y-4,40,y+5,34,y+8,24,y+7);
-   S(gold,21,y-5,27,y-4,26,y-2,32,y+1,40,y-4);
-   S(periwinkle,21,y+4,31,y+6,41,y+5);
-   for(let x of [28,36]){E(x,y+3,1,1,gold);R(x,y+2,1,1,lemon)}
-   E(39,y-1,2,2,brass[1]);R(38,y-2,3,3,gold);R(39,y-2,1,2,lemon)
-  }
+  E(32,y-1,10,9,coal);E(32,y-2,9,8,grape);R(25,y-1,15,6,'#642583');
+  R(24,y+2,17,2,coal);R(31,y+1,5,3,fur);R(32,y+2,3,1,grape);
+  S(iris,24,y-3,26,y+4,29,y+6);R(30,y+5,6,1,violet)
  });
  const c=base.getContext('2d');
- c.imageSmoothingEnabled=false;
- const head=pose===10?blinkFaces[h]:h===1?flyingEars[move?Math.round(sin(t-.8))+1:1+idle]:faceSprites[h];
- const headY=[5,5,0,0,5][h]-Math.min(lift,h===2?0:2);
- c.drawImage(head,h===1?3:8,headY);
- if(h===0||h===1){
-  const collar=h===0?grape:navy,border=h===0?iris:lime;
-  box(c,24,y-5,17,3,coal);box(c,25,y-5,15,2,collar);box(c,26,y-5,13,1,border);
-  if(h===0){box(c,31,y-6,7,5,ink);box(c,32,y-5,5,3,gold);box(c,33,y-4,3,1,grape)}
- }
- if(!holding){
-  const arms=pixels(64,64,(R,E,L,P,S)=>{
-   for(let j of [-1,1]){
-    const x=32+j*[10,10,15,0,12][h]+(j===-1?1:0)+Math.round(swing*j*.7);
-    let v=y+Math.round(swing*j*.68);
-    if(h===2){
-     const front=j<0;
-     v-=front?8:3;
-     E(x,v,7,7,coal);E(x,v-1,6,6,shadow);
-     if(front){
-      E(x,v,5,5,coal);E(x,v+2,3,2,pink);
-      for(let i of [-1,0,1]){E(x+i*3,v-3+Math.abs(i),1,1,pink);R(x+i*3,v-4+Math.abs(i),1,1,light)}
-      E(x+5,v,1,1,pink);R(x-1,v,2,1,light)
-     }else S(fur,x-2,v-5,x+1,v-5,x+4,v-2)
-     continue
-    }
-    const sleeve=[grape,blue,null,null,blue][h];
-    E(x,v-2,5,5,h===0?coal:navy);E(x,v-3,4,4,sleeve);
-    S(h===0?iris:h===1?lime:gold,x-3,v-4,x-3,v-2,x-1,v);
-    if(h===4)S(gold,x-1,v-6,x-1,v-4,x+1,v-2);
-    const px=x+2;
-    E(px,v+2,4,4,coal);E(px,v+2,3,3,h===0?shadow:shade);E(px,v+1,3,3,h===0?fur:cream);
-    R(px-2,v,2,1,h===0?glint:'#fff')
+ c.drawImage(pose===10?blinkFaces[h]:faceSprites[h],8,5-lift);
+ box(c,24,y-5,17,3,coal);box(c,25,y-5,15,2,grape);box(c,26,y-5,13,1,iris);
+ box(c,31,y-6,7,5,ink);box(c,32,y-5,5,3,gold);box(c,33,y-4,3,1,grape);
+ if(!holding)c.drawImage(pixels(64,64,(R,E,L,P,S)=>{
+  for(const j of [-1,1]){
+   const x=32+j*10+(j===-1?1:0)+Math.round(swing*j*.7),v=y+Math.round(swing*j*.68);
+   E(x,v-2,5,5,coal);E(x,v-3,4,4,grape);
+   S(iris,x-3,v-4,x-3,v-2,x-1,v);
+   E(x+2,v+2,4,4,coal);E(x+2,v+2,3,3,shadow);E(x+2,v+1,3,3,fur);
+   R(x,v,2,1,glint)
+  }
+ }),0,0);
+ return base
+}
+function trackFrame(h,pose,holding){
+ const move=pose<8,t=pose*TAU/8,s=move?sin(t):0,up=pose===9?1:Math.round(Math.abs(s)*2);
+ const rabbit=h===1,y=43-up,sw=Math.round(s*(rabbit?7:5)),sky='#443962',deep='#271637';
+ const {pink,cream,navy,blue,periwinkle,lemon}=furColors,green='#c6f136',ivory='#fff4ef';
+ const frame=pixels(64,64,(R,E,L,P,S)=>{
+  if(rabbit){
+   E(20,y+1,4,5,deep);E(19,y+1,4,4,'#e9dce9');E(19,y,3,3,'#fff7fa');
+   E(20,y-2,2,1,'#fff7fa')
+  }else{
+   E(18,y+2,6,6,'#95473c');E(17,y+2,5,5,'#ea9564');E(17,y+1,4,4,'#f7b575');
+   E(20,y,4,4,navy)
+  }
+  for(let j of [1,-1]){
+   const stride=move?sw*j:0,heel=55-Math.round(Math.max(0,s*j)*(rabbit?7:4));
+   if(rabbit){
+    let x=32+j*(move?7:10)+stride,knee=33+j*6+Math.round(stride*.5);
+    L(29+j*4,y,knee-3,heel-8,deep,7);L(knee-3,heel-8,x-3,heel-4,deep,7);
+    L(30+j*4,y+1,knee-2,heel-7,sky,5);L(knee-2,heel-7,x-2,heel-4,sky,5);
+    L(31+j*5,y+1,knee-2,heel-7,green,2);L(knee-2,heel-7,x-2,heel-4,green,2);
+    P(deep,x-5,heel+1,x-5,heel-2,x-2,heel-5,x+2,heel-5,x+6,heel-2,x+6,heel+1);
+    R(x-4,heel-1,10,2,'#fff4e8');R(x-4,heel-2,9,2,'#90aa23');
+    P(green,x-4,heel-1,x-1,heel-4,x+2,heel-4,x+5,heel-1);R(x,heel-3,3,1,lemon)
+   }else{
+    let x=32+j*9+stride;
+    E(x-1,heel-5,5,6,'#bb634b');E(x-1,heel-5,4,5,'#f7af6a');
+    P('#d89b8a',x-5,heel+1,x-5,heel-2,x+2,heel-3,x+5,heel-2,x+5,heel+1);
+    R(x-4,heel-2,9,3,ivory);R(x-1,heel,1,2,'#c08f7f');R(x+2,heel,1,2,'#c08f7f')
    }
-  });
-  c.drawImage(arms,0,0)
- }
+  }
+  if(rabbit){
+   P(deep,21,y+3,23,y-4,28,y-9,39,y-7,42,y+4,37,y+7,29,y+6);
+   P(sky,22,y+2,25,y-5,30,y-7,38,y-6,40,y+3,36,y+5,29,y+5);
+   S('#645782',24,y-1,27,y-5,30,y-6);
+   R(35,y-5,1,9,navy);R(36,y-5,1,8,green);R(24,y+3,4,1,green);
+   R(27,y-8,13,3,green)
+  }else{
+   P(deep,17,y+4,19,y-6,26,y-11,42,y-9,46,y-5,46,y+7,39,y+9,27,y+9);
+   P('#363563',18,y+3,20,y-6,26,y-9,42,y-8,45,y-5,45,y+6,39,y+8,28,y+8);
+   P(navy,25,y-5,40,y-1,44,y+1,44,y+6,40,y+7,30,y+7);
+   P(cream,30,y-9,39,y-9,35,y-3);
+   S(gold,19,y-8,25,y-7,24,y-5,32,y-2,35,y-2,41,y-6,44,y-5);
+   S('#655c8c',19,y+1,24,y+5,28,y+6);
+   for(let x of [29,36]){E(x,y+4,2,2,deep);E(x,y+4,1,1,gold);R(x,y+3,1,1,lemon)}
+   L(26,y+5,26,y+7,gold);
+   P(gold,39,y-7,43,y-7,43,y-4,41,y-3,39,y-4);
+   R(40,y-6,2,2,'#f99d29');R(40,y-7,2,1,lemon)
+  }
+ });
+ const c=frame.getContext('2d');
+ const head=pose===10?blinkFaces[h]:rabbit?flyingEars[move?Math.round(sin(t-.8))+1:pose===9?2:1]:faceSprites[h];
+ c.drawImage(head,rabbit?4:12,(rabbit?2:3)-up);
+ if(!holding)c.drawImage(pixels(64,64,(R,E,L,P,S)=>{
+  for(let j of [1,-1]){
+   const x=32+j*(rabbit?9:12)+Math.round(s*j*3),v=y+Math.round(s*j*4);
+   E(x,v-2,5,5,deep);E(x,v-2,4,4,rabbit?sky:blue);
+   if(rabbit){
+    S(green,x+1,v-6,x-2,v-5,x-3,v-1,x+1,v+1);
+    R(x-4,v-4,1,4,green)
+   }else{
+    L(x-4,v-1,x-1,v-5,gold);L(x-3,v+1,x+1,v-4,gold);
+    L(x-3,v-6,x+1,v-6,lemon)
+   }
+   E(x+3,v+1,4,4,deep);E(x+3,v+1,3,3,'#eabab2');E(x+4,v,3,3,ivory)
+  }
+ }),0,0);
+ return frame
+}
+function sumoFrame(pose,holding){
+ const step=pose<8?sin(pose*TAU/8):0,shift=Math.round(step*2);
+ const y=3+(pose===9?1:0)-Math.round(Math.abs(step)),k='#281932',m='#41314b',s='#594461',w='#fff4f5',shade='#ebdaef',p='#ff92ac';
+ const base=pixels(72,76,(R,E,L,P,S)=>{
+  for(const j of [-1,1]){
+   const x=36+j*14+shift*j,v=66-Math.round(Math.max(0,j*step)*5);
+   E(x,v-10,6,7,k);E(x,v-10,5,6,shade);R(x-4,v-11,8,4,w);
+   E(x,v-5,6,6,k);E(x,v-5,5,5,m);E(x+j,v,5,3,k);E(x+j,v-1,4,2,m);
+   for(const a of [-3,0,3]){
+    E(x+j+a,v+1,1,1,'#bd6279');R(x+j+a-1,v+1,2,2,p);R(x+j+a,v+1,1,1,'#ffc0c9')
+   }
+  }
+  E(36,y+37,19,16,k);E(36,y+37,18,15,m);
+  E(38,y+39,16,13,shade);E(39,y+37,15,12,w);
+  S('#fffafb',33,y+30,40,y+28,47,y+31);E(47,y+40,3,3,'#fff7f6');
+  if(!holding){
+   E(52,y+34,6,7,k);E(52,y+34,5,6,m);
+   S(s,50,y+30,54,y+31,56,y+34);S(k,54,y+35,52,y+36,51,y+39)
+  }
+  // The blue mawashi is visible under the rope, between the legs.
+  P(k,16,y+47,22,y+46,50,y+46,56,y+48,55,y+54,45,y+56,41,y+59,30,y+59,26,y+56,17,y+54);
+  P('#282352',17,y+49,54,y+49,54,y+53,41,y+55,40,y+58,31,y+58,27,y+55,17,y+53);
+  P('#373577',17,y+48,29,y+52,48,y+52,54,y+48,54,y+51,43,y+54,26,y+54,17,y+51);
+  S('#5c5092',18,y+50,24,y+52,30,y+53,45,y+53);
+  // Three folded white shide. They swing independently below the belt.
+  for(let j of [-1,0,1]){
+   let x=38+j*8,v=y+50+(j?0:1);
+   for(let i=0;i<3;i++){
+    let a=x+Math.round(shift*i/3),b=v+i*3;
+    P(k,a-3,b+2,a,b-1,a+3,b+1,a,b+5);
+    P(w,a-2,b+2,a,b,a+2,b+1,a,b+4);
+    R(a-1,b+2,2,1,shade)
+   }
+  }
+  for(let i=0;i<8;i++){
+   const x=16+i*5,v=y+42+Math.round((1-((i-3.5)/3.5)**2)*4);
+   E(x+2,v+2,3,3,k);E(x+2,v+2,2,2,'#cc906a');
+   P('#ffdbb8',x-1,v,x+1,v-1,x+5,v+3,x+4,v+5,x+1,v+4,x,v+2);
+   L(x,v,x+2,v+2,'#fff1d5',2);S('#9c614e',x-1,v+1,x,v+3,x+2,v+5)
+  }
+  E(20,y+30,7,7,k);E(20,y+30,6,6,m)
+ });
+ const c=base.getContext('2d');
+ c.drawImage(pose===10?blinkFaces[2]:faceSprites[2],17+Math.round(shift*.5),y);
+ c.drawImage(pixels(72,76,(R,E,L,P,S)=>{
+  const x=17+shift,v=y+28+shift;
+  E(x+1,v+1,8,8,k);E(x,v,7,7,m);
+  for(const [a,b] of [[-6,-2],[-3,-5],[1,-6],[5,-4]]){
+   E(x+a,v+b,2,3,k);E(x+a,v+b,1,2,p);R(x+a-1,v+b-1,2,2,'#ffacbb')
+  }
+  E(x,v+2,4,3,p);E(x,v+1,3,2,'#ffa1b5');R(x-2,v,2,1,'#ffc3cf');
+  S(s,x-4,v+6,x,v+7,x+4,v+6)
+ }),0,0);
  return base
 }
 const castCache=new Map();
@@ -1439,7 +1949,7 @@ function drawActor(c,p,t,holding=false){
   pic(c,dredger[Number(moving)][phase],-3,-4,1.25);return
  }
  const pose=moving?phase:mod(t+p.id,4.3)>4.16?10:8+Number(sin(t*3)>0);
- pic(c,castPose(p.h,pose,holding),0,-15,1.25)
+ pic(c,castPose(p.h,pose,holding),0,p.h===2?-23:-15,1.25)
 }
 
 // Every item has its own 24px inventory illustration. The bright ridge and
@@ -1705,6 +2215,284 @@ const itemSprites=items.map(([key])=>pixels(24,24,(R,E,L,P,S)=>{
    P(gold,3,9,17,3,20,6,17,8,21,11,21,13,6,19,4,18,6,15,3,13);
    L(4,10,17,5,lemon);L(7,18,20,12,peach);for(let j=0;j<4;j++)R(14+j,7+j*2,1,1,red);
    star(10,12,fire);shine(19,4);break;
+  case 'plush':
+   for(const x of [6,17]){E(x,7,4,4,rose);E(x,7,2,2,pink)}
+   E(12,13,9,8,rose);E(12,12,8,7,pink);E(12,15,5,3,peach);
+   for(const x of [8,16])R(x,11,2,3,dk);
+   R(11,14,3,2,plum);S(white,6,10,9,7,12,7);R(17,16,2,2,white);break;
+  case 'tea':
+   R(14,10,7,8,peach);R(15,12,4,4,plum);E(10,18,8,2,peach);
+   P(white,3,9,17,9,15,17,12,19,7,19,4,16);
+   E(10,9,7,2,lemon);E(10,9,5,1,teal);
+   S(mint,9,7,6,4,9,2);S(white,13,6,12,4,14,2);R(6,12,3,4,mint);break;
+  case 'straw':
+   P(violet,4,9,18,9,16,21,7,21);P(pink,5,10,16,10,14,20,8,20);L(6,14,15,12,rose,3);
+   L(12,8,15,2,white,2);R(15,2,6,2,rose);R(3,8,16,2,white);shine(10,14);break;
+  case 'match':
+   for(let j=0;j<2;j++){L(3+j*5,19,12+j*5,8,brass[1],3);L(3+j*5,19,12+j*5,8,peach,2)}
+   E(12,8,2,3,red);P(rose,17,11,13,7,17,2,18,5,20,4,21,9,19,11);
+   P(gold,16,10,17,5,20,9,19,11);R(17,9,2,2,lemon);break;
+  case 'ram':
+   R(5,15,12,6,red);R(6,16,10,3,white);R(8,17,5,1,rose);
+   E(10,10,7,7,red);E(10,8,7,6,rose);E(17,13,4,4,red);E(18,12,3,3,rose);
+   R(6,5,7,2,pink);R(5,7,2,2,white);S(red,16,7,15,11,11,12);break;
+  case 'pin':
+   L(3,20,16,6,metal,2);L(4,20,16,7,white);
+   P(blue,7,7,10,6,15,2,21,8,17,12,16,16);
+   P(sky,8,7,11,7,16,3,20,7,15,12);L(14,2,21,9,sea,2);shine(14,7);break;
+  case 'fan':
+   P(plum,8,10,13,10,16,20,11,21);L(11,12,14,19,rose,2);
+   R(7,6,14,7,rose);E(7,9,5,5,red);E(7,8,4,4,pink);E(7,8,3,3,plum);
+   for(let j of [-2,0,2])L(5,8+j,9,8+j,lilac);
+   R(14,7,5,2,pink);R(20,6,2,7,peach);break;
+  case 'mintgum':
+   for(let j of [-1,1])P(mint,12+j*4,12,12+j*10,6,12+j*10,17);
+   disc(7,mint,teal,sea);S(white,7,14,12,13,11,10,15,10,15,14,11,16);shine(10,7);break;
+  case 'spring':
+   for(let x of [7,16]){disc(5,lemon,gold,brass[1],x,7);E(x,7,2,2,dk)}
+   R(10,9,4,12,brass[1]);R(10,10,2,10,gold);R(14,15,4,2,gold);R(14,19,4,2,gold);shine(6,4);break;
+  case 'lens':
+   L(2,18,16,6,dk,5);L(3,18,16,6,blue,3);L(4,17,16,6,sky);
+   L(13,5,18,11,brass[1],4);L(15,5,19,10,gold,3);E(19,7,3,4,sea);E(19,6,2,3,sky);
+   S(lemon,3,16,6,20,9,20);shine(18,5);break;
+  case 'bowl':
+   P(metal,2,8,22,8,19,17,15,20,8,20,4,17);P(steel,3,9,19,9,16,17,9,18,5,16);
+   E(12,8,10,4,white);E(12,8,8,3,metal);E(12,9,6,1,silver);R(6,13,3,2,white);
+   R(11,13,3,4,gold);R(10,14,5,2,gold);break;
+  case 'soap':
+   P(sea,2,12,14,6,21,10,21,15,10,21,2,17);P(sky,3,12,14,7,20,10,20,13,10,18,3,15);
+   P(ice,3,12,13,7,20,10,10,15);E(6,5,3,3,teal);E(6,5,2,2,ice);E(16,4,2,2,white);shine(9,11);break;
+  case 'sock':
+   P(blue,4,3,14,3,13,12,19,12,22,15,21,19,17,21,6,19,4,16);
+   P(white,5,5,13,5,12,14,18,13,20,17,16,19,6,18);
+   R(4,3,11,3,rose);R(5,7,8,2,rose);E(19,16,2,3,rose);R(5,15,4,3,red);break;
+  case 'clover':
+   L(12,11,17,21,sea,2);
+   for(const j of [-1,1])for(const i of [-1,1]){
+    let x=11+j*4,y=10+i*4;E(x,y,4,4,sea);E(x,y-1,4,3,teal);R(x-2,y-3,3,2,mint)
+   }
+   shine(11,10,lemon);break;
+  case 'seed':
+   S(teal,12,16,11,6,14,4);P(mint,11,10,5,9,2,4,7,4);P(teal,12,8,15,3,21,2,19,6,16,8);
+   disc(6,lemon,gold,brass[1],12,16);R(11,12,2,7,brass[1]);R(13,13,1,5,lemon);break;
+  case 'pepper':
+   P(red,3,18,9,16,12,7,16,5,21,8,20,14,15,19,7,20);
+   P(rose,5,18,10,16,13,8,18,7,18,14,13,18);
+   S(peach,9,17,12,14,14,9);P(teal,11,6,14,4,19,5,21,9,16,7,16,10);
+   S(mint,16,5,17,3,20,2);break;
+  case 'hook':
+   E(16,5,3,3,gold);E(16,5,1,1,dk);S(steel,17,8,17,15,14,19,8,21,4,17,4,11);
+   S(white,16,8,16,15,13,18,8,20,5,16,5,12);
+   P(silver,3,14,5,9,9,14);L(15,9,18,10,rose,2);shine(9,19);break;
+  case 'juice':
+   P(red,5,6,15,6,19,9,19,20,5,20);R(6,9,10,11,fire);R(7,10,2,8,peach);
+   R(5,5,11,4,lemon);S(white,12,9,15,2,20,2);E(12,15,3,3,gold);L(12,12,14,11,mint,2);break;
+  case 'fare':
+   disc(10,ice,sky,blue);
+   E(12,12,7,7,sea);R(7,7,10,9,lemon);R(8,8,8,4,blue);
+   for(let x of [8,14]){R(x,13,2,2,white);R(x,16,2,2,steel)}R(11,8,2,4,gold);break;
+  case 'bead':
+   disc(9,lilac,violet,plum);boltShape(lemon,gold,red);R(2,7,2,9,steel);R(20,7,2,9,steel);shine(6,6);break;
+  case 'mine':
+   for(let x of [3,10,17])R(x,15,4,5,dk);
+   E(12,14,10,5,metal);E(12,11,8,5,steel);E(12,11,7,3,dk);E(12,10,5,3,red);
+   R(8,8,8,3,rose);R(10,8,4,1,pink);shine(12,4,rose);R(5,14,3,2,gold);R(16,14,3,2,gold);break;
+  case 'nurse':
+   for(let x of [2,15]){R(x,6,7,2,ice);R(x+3,8,1,4,blue)}
+   R(5,10,15,9,sea);R(6,9,13,9,white);R(11,10,3,7,rose);R(9,12,7,3,rose);
+   R(7,18,2,3,sky);R(16,18,2,3,sky);break;
+  case 'relay':
+   for(let v of [6,11,16]){R(v,2,2,20,steel);R(2,v,20,2,silver)}
+   R(4,4,16,16,blue);R(6,6,12,12,sea);
+   for(let j of [-1,1])L(7,12+j*4,16,12-j*4,ice,2);R(11,6,2,12,white);shine(12,12);break;
+  case 'bellows':
+   P(red,3,12,7,7,14,6,21,3,18,10,18,14,21,19,9,18);
+   P(fire,4,12,9,8,18,6,16,11,17,16,10,16);
+   for(let v of [7,10,13])L(v,10,v+1,15,red,2);
+   S(gold,6,9,19,3,21,4);L(6,15,20,19,brass[1],2);R(2,10,5,4,steel);R(2,10,5,1,white);break;
+  case 'wick':
+   S(steel,3,20,7,13,13,17,18,12,13,7,8,9,5,5);
+   S(peach,4,20,8,14,13,18,19,12,13,6,8,8,5,4);
+   for(let [x,y] of [[7,14],[12,17],[17,11],[12,7]])R(x,y,3,3,red);shine(5,4,gold);shine(20,16,fire);break;
+  case 'ribbon':
+   P(red,3,4,10,6,12,11,16,7,21,5,17,13,13,15,18,21,12,19,9,15,4,21,6,13);
+   L(5,5,14,17,rose,3);L(17,6,6,17,pink,2);disc(4,lemon,gold,brass[1]);R(11,10,2,4,rose);break;
+  case 'pearl':
+   P(plum,2,13,3,6,9,3,12,6,16,3,21,6,22,13,18,20,6,20);
+   for(let i=0;i<5;i++)L(12,17,4+i*4,6+i%2*2,violet,2);
+   disc(6,white,ice,blue,12,12);
+   P(lilac,2,12,9,17,16,17,21,12,20,18,15,21,7,21,3,18);
+   S(white,3,14,9,18,15,18,20,15);shine(12,9);break;
+  case 'boot':
+   P(metal,5,3,15,3,13,11,20,13,21,17,4,17);R(6,5,7,8,steel);R(5,4,11,3,red);
+   for(let i=0;i<3;i++){L(7,8+i*2,11,9+i*2,peach);P(silver,5+i*6,17,9+i*6,17,6+i*6,21)}
+   R(4,15,18,2,gold);break;
+  case 'pillow':
+   P(blue,2,5,5,7,13,5,20,3,20,9,22,18,17,17,8,20,3,20,4,16);
+   P(lilac,3,6,5,8,19,4,18,11,21,16,14,16,5,19,5,13);
+   S(white,5,9,14,6,17,6);R(10,9,4,7,white);R(8,11,8,3,white);break;
+  case 'coral':
+   for(let [x,y] of [[4,9],[8,4],[13,8],[18,4],[19,12]]){
+    L(10,18,x,y,sky,3);L(10,16,x,y,white,2);E(x,y,2,2,ice)
+   }
+   E(12,19,8,2,blue);L(6,18,14,19,silver);break;
+  case 'bait':
+   P(brass[1],5,3,17,3,14,8,21,15,20,19,13,21,5,20,3,14,9,8);
+   E(11,15,7,5,peach);R(7,6,9,3,red);
+   S(rose,10,15,13,11,17,13,14,16,18,18);
+   R(12,12,1,2,dk);R(6,12,2,5,lemon);break;
+  case 'nail':
+   P(metal,3,21,11,8,16,12);P(white,4,20,11,8,13,10);
+   P(steel,9,4,14,2,22,9,19,15);L(10,4,19,13,silver,2);L(13,3,21,10,ice);
+   L(9,12,12,15,rose,2);shine(17,6);break;
+  case 'pawprint':
+   for(let [x,y] of [[4,10],[9,5],[15,5],[20,10]]){E(x,y,2,3,red);E(x,y-1,2,2,peach)}
+   E(12,16,6,5,red);E(12,15,5,4,fire);L(9,14,11,12,lemon,2);R(14,15,3,3,rose);break;
+  case 'plate':
+   R(4,2,16,20,metal);R(5,3,13,18,steel);R(6,4,11,13,silver);
+   R(7,6,10,4,dk);R(8,7,8,2,teal);
+   for(let v of [8,11,14])R(v,5,1,5,metal);
+   R(13,13,4,2,gold);for(let y of [6,16])R(2,y,4,3,metal);break;
+  case 'acorn':
+   P(brass[1],5,9,18,8,18,15,12,21,6,17);E(12,13,5,5,gold);R(8,12,2,4,lemon);
+   E(12,8,8,4,red);R(5,7,14,3,fire);L(12,6,14,2,brass[1],2);
+   P(teal,14,5,15,2,21,2,19,5);shine(12,11);break;
+  case 'rush':
+   can(ice,sky,blue);R(9,2,5,4,metal);R(12,2,6,2,rose);
+   R(7,9,10,6,sea);for(let x of [8,12])S(white,x,10,x+3,12,x,14);break;
+  case 'lure':
+   P(red,3,3,11,8,20,3,20,13,12,21,4,14);P(white,4,5,11,10,19,5,18,14,12,20,5,14);
+   for(let j of [-1,1]){L(12+j*3,13,12+j*5,10,rose,2);R(11+j*4,13,3,1,plum)}
+   R(11,16,3,2,dk);shine(12,9,gold);break;
+  case 'scale':
+   for(let i=0;i<8;i++)R(10+Math.round(8*cos(i*TAU/8)),10+Math.round(8*sin(i*TAU/8)),4,4,steel);
+   disc(8,ice,blue,metal);E(12,12,6,6,plum);boltShape(white,sky,blue);break;
+  case 'vial':
+   E(12,15,7,6,sea);E(12,14,6,6,ice);R(9,4,7,7,ice);R(8,4,9,2,white);R(10,2,5,3,fire);
+   E(12,15,5,4,teal);R(8,13,9,3,mint);E(13,10,1,1,teal);shine(9,13);break;
+  case 'tongs':
+   for(let j of [-1,1]){
+    S(silver,12+j*2,3,12+j*6,6,12+j*5,9,12-j*4,19);
+    L(11+j*5,6,11-j*4,18,steel,2);L(11-j*2,14,11-j*5,20,rose,3)
+   }
+   bolt(R,E,12,11);shine(12,5,gold);break;
+  case 'cannon':
+   L(5,13,17,4,plum,5);L(5,12,17,3,lilac,4);L(5,12,17,3,white,2);
+   L(14,3,19,9,violet,3);L(15,3,20,8,ice);R(4,16,17,3,steel);
+   wheel(7,18);wheel(17,18);shine(9,9);break;
+  case 'crowd':
+   L(8,12,10,20,metal,4);R(4,8,6,7,red);P(rose,7,9,17,3,17,19,7,14);
+   E(17,11,4,8,pink);E(18,11,3,6,plum);E(17,11,2,2,lemon);R(3,9,5,2,white);
+   R(10,17,3,3,steel);L(11,9,13,5,pink);break;
+  case 'runner':
+   disc(10,mint,teal,sea);E(12,12,7,7,dk);
+   for(let j=0;j<6;j++)L(12,12,12+Math.round(cos(j*1.047)*7),12+Math.round(sin(j*1.047)*7),sky);
+   bolt(R,E,12,12);R(3,6,6,1,lemon);R(2,9,6,1,lemon);R(2,12,4,1,lemon);break;
+  case 'snow':
+   for(let j of [-1,1])for(let v of [-1,1]){L(12,12,12+j*7,12+v*7,sky,2);R(11+j*7,11+v*7,3,3,white)}
+   gem(12,12,white,sky,blue,sea);R(11,2,3,6,ice);R(11,16,3,6,ice);
+   S(white,4,12,12,8,19,12);shine(12,12);break;
+  case 'mist':
+   for(let [x,y,r] of [[6,11,4],[12,8,6],[18,12,4],[12,15,5]]){E(x,y,r,r,sea);E(x,y-1,r-1,r-1,teal)}
+   E(12,11,6,5,mint);R(9,13,7,5,mint);R(8,10,3,3,plum);R(14,10,3,3,plum);
+   for(let v of [10,13])R(v,16,1,3,sea);shine(7,7);E(5,20,1,1,teal);break;
+  case 'clock':
+   disc(10,silver,steel,metal);E(12,12,8,8,dk);
+   for(let j=0;j<9;j++){const a=2.6+j*.5;R(11+Math.round(cos(a)*7),11+Math.round(sin(a)*7),2,2,j>5?rose:mint)}
+   L(11,12,16,6,red,2);L(12,12,17,6,rose);bolt(R,E,12,12);R(9,16,6,1,ice);break;
+  case 'patch':
+   for(let j of [-1,1]){L(3,10-7*j,16,10+6*j,brass[1],5);L(4,11-7*j,17,11+6*j,peach,3)}
+   R(8,8,9,9,white);R(11,9,3,7,rose);R(9,11,7,3,rose);break;
+  case 'tide':
+   P(blue,2,18,7,14,10,7,16,4,20,6,22,11,17,9,16,13,21,17,21,20,2,20);
+   P(sky,3,18,8,14,11,7,17,5,20,9,16,8,14,13,18,18);
+   S(white,4,17,8,13,11,7,16,5,19,6,21,9);S(ice,15,15,18,17,21,17);E(5,8,2,2,ice);break;
+  case 'locker':
+   for(let x of [3,10]){R(x,x-1,11,13,plum);R(x+1,x,9,11,violet);R(x+2,x+1,6,2,lilac);
+    R(x+4,x+4,3,6,pink);R(x+3,x+6,5,2,pink)}
+   shine(16,16);break;
+  case 'gyro':
+   disc(8,lemon,gold,brass[1]);E(12,12,6,6,dk);gem(12,12,4,white,sky,sea);
+   L(2,15,20,7,blue,2);L(3,15,20,8,ice);R(11,2,2,4,gold);R(11,19,2,3,gold);shine(4,15);break;
+  case 'tower':
+   P(steel,5,20,9,8,15,8,19,20);R(4,18,16,3,metal);R(9,12,6,4,plum);R(10,12,2,4,sky);
+   disc(6,ice,violet,plum,12,7);S(white,13,3,10,7,14,7,11,12);shine(5,7);shine(19,6);break;
+  case 'flask':
+   E(12,15,8,6,blue);R(9,4,7,10,ice);R(8,3,9,3,steel);
+   P(sky,11,8,12,17,8,19,5,16,8,12);P(rose,13,8,15,12,19,14,18,19,12,19);
+   S(lemon,13,10,11,14,14,15,10,20);shine(8,15);break;
+  case 'transmit':case 'amplify':case 'battery':{
+   const hue=key==='transmit'?ice:key==='amplify'?pink:mint;
+   R(4,5,16,15,plum);R(5,5,14,13,violet);R(6,7,12,10,dk);
+   for(let x of [6,10,14])R(x,19,3,3,steel);
+   if(key==='transmit'){
+    L(9,5,6,2,sky,2);L(14,5,18,2,sky,2);
+    for(let j=0;j<3;j++)R(8+j*3,13-j*2,2,2+j*2,hue)
+   }else if(key==='amplify'){
+    E(12,12,4,4,hue);E(12,12,3,3,red);R(11,10,2,4,white);R(10,11,4,2,white);R(7,3,9,2,rose)
+   }else{
+    R(8,2,8,3,teal);for(let i=0;i<3;i++)R(8,8+i*3,8,2,hue)
+   }
+   R(6,5,7,1,hue);shine(18,6);break
+  }
+  case 'meteor':
+   for(const [x,y] of [[5,13],[12,18],[18,9]]){
+    P(rose,x-3,y,x+3,y-7,x+2,y);L(x,y,x+3,y-5,gold);
+    disc(3,peach,fire,red,x,y);R(x-1,y-1,2,2,lemon)
+   }break;
+  case 'shelling':
+   R(3,7,18,14,red);R(3,8,18,5,rose);R(9,3,7,4,steel);R(10,4,5,3,dk);
+   R(4,15,16,4,fire);R(10,11,4,5,dk);R(11,12,2,3,gold);R(5,9,5,1,pink);break;
+  case 'carrot':
+   P(red,6,18,8,6,12,4,16,6,18,18);R(9,7,6,9,rose);R(10,7,2,7,white);R(4,17,16,4,steel);
+   for(let j of [-1,1]){L(12+j*7,8,12+j*9,6,peach,2);L(12+j*7,11,12+j*9,12,peach,2)}
+   shine(12,4,lemon);break;
+  case 'press':
+   R(4,2,16,4,steel);R(6,6,3,14,metal);R(16,6,3,14,metal);R(3,19,18,3,red);
+   R(10,6,5,3,rose);R(5,9,15,3,gold);R(5,9,15,1,lemon);
+   R(5,16,15,3,gold);shine(12,14);shine(4,12,fire);shine(19,14,fire);break;
+  case 'abyss':
+   disc(10,rose,red,plum);E(12,12,8,7,dk);
+   for(let x of [6,10,14]){P(white,x,7,x+4,7,x+2,12);P(peach,x,17,x+4,17,x+2,14)}
+   S(pink,9,4,14,4,18,6);shine(12,12,red);break;
+  case 'ember':
+   for(let i=0;i<8;i++){let a=i*TAU/8;L(11+Math.round(cos(a)*6),11+Math.round(sin(a)*6),11+Math.round(cos(a)*10),11+Math.round(sin(a)*10),rose,2)}
+   disc(8,gold,fire,red);E(12,12,5,5,gold);E(12,12,3,3,lemon);shine(11,11);break;
+  case 'pollen':
+   for(let [x,y] of [[12,6],[6,11],[18,11],[8,17],[16,17]])disc(4,lemon,gold,fire,x,y);
+   E(12,12,4,4,red);E(12,12,3,3,gold);shine(12,11);shine(3,5,lemon);shine(21,18);break;
+  case 'salvo':
+   for(let j=-2;j<3;j++){let x=11+j*4,y=2+Math.abs(j)*3;R(x-1,y+2,4,18-y,brass[1]);R(x-1,y+2,2,16-y,gold);R(x-1,y,4,4,rose);R(x,y,2,1,lemon)}
+   R(4,16,17,5,red);R(5,17,15,1,gold);shine(12,18);break;
+  case 'phoenix':
+   for(let j of [-1,1]){
+    const x=n=>12+j*n;
+    P(rose,x(1),14,x(10),4,x(9),14,x(6),17,x(2),17);
+    P(fire,x(2),13,x(9),8,x(7),15,x(3),16);L(x(7),12,x(3),15,lemon)
+   }
+   P(gold,12,22,8,13,12,5,17,7,13,9,15,15);R(12,6,2,2,dk);shine(12,14);break;
+  case 'crown':
+   P(brass[1],2,6,8,11,12,3,16,11,22,6,19,20,5,20);
+   P(gold,3,7,8,13,12,5,16,13,21,7,18,17,5,17);
+   for(const x of [3,12,21])E(x,x===12?4:6,1,2,lemon);
+   gem(12,13,3,pink,rose,red);R(6,18,13,1,white);shine(6,13);break;
+  case 'mirrorbot':
+   R(3,6,18,13,metal);R(4,5,16,12,silver);R(5,7,14,8,dk);
+   for(let x of [7,14]){R(x,9,3,4,ice);R(x,9,3,1,white);R(x,19,3,3,sky)}
+   R(11,2,2,5,metal);R(10,2,4,2,rose);R(2,9,2,6,gold);R(20,9,2,6,gold);break;
+  case 'comet':
+   P(red,2,14,9,14,5,8,11,9,11,2,18,9,21,17,8,18);L(6,12,15,15,gold,2);
+   R(10,11,8,5,lilac);R(11,10,5,4,ice);R(7,15,14,2,blue);wheel(10,19);wheel(18,19);shine(18,6);break;
+  case 'mantle':
+   P(plum,2,19,6,6,11,3,18,6,22,20,15,17,12,22,8,17);
+   P(violet,4,17,8,6,14,5,19,17,12,14,11,18,8,14);E(12,8,6,5,dk);
+   E(12,8,3,3,gold);E(13,7,2,2,dk);S(lilac,4,16,6,8,10,4);shine(16,15);break;
+  case 'medal':
+   P(blue,3,2,9,2,14,11,9,15);P(rose,21,2,15,2,9,11,14,15);
+   L(4,3,9,11,white);L(19,3,14,11,white);disc(7,lemon,gold,brass[1],12,15);star(12,15,fire);break;
+  case 'heartcore':
+   for(let j=0;j<6;j++){let a=j*TAU/6;R(10+Math.round(cos(a)*9),10+Math.round(sin(a)*9),4,4,gold)}
+   disc(9,ice,steel,metal);E(12,12,7,7,dk);heart(12,10,3,pink,rose,red);shine(12,11,lemon);break;
   default:throw Error('Missing item sprite: '+key)
  }
 }));
@@ -1814,10 +2602,11 @@ function sleeves(c,p,ax,ay,dx,dy){
  const arm=h===2?13:9,oneHand=dy<-.52,center=p.y-hopHeight(p);
  const toGrid=(x,origin)=>Math.round((x-origin)/1.25);
  for(let j of [1,-1]){
-  const side=j*sign,upper=p.x+side*arm,top=center-(h===2?8:5);
+  if(h===2&&j===1)continue;
+  const side=h===2?p.face:j*sign,upper=p.x+side*(h===2?20:arm),top=center-(h===2?23:h===0?5:3);
   // For vertical shots, the near paw carries the stock and the other curls
   // into a guard. Avoid stretching a limb the whole width of the character.
-  let relaxed=oneHand&&j<0,handle=oneHand?-5:j*8;
+  let relaxed=h!==2&&oneHand&&j<0,handle=oneHand?-5:j*8;
   const tx=relaxed?upper+sign*3:ax+handle*dx;
   const ty=relaxed?top+7:ay+handle*dy+(oneHand?0:4);
   const ex=upper+side*2,ey=top+5+Math.round(sin(p.walk)*p.motion*j*2);
@@ -1834,7 +2623,13 @@ function sleeves(c,p,ax,ay,dx,dy){
    }
    dab(upper,top,ex,ey);dab(ex,ey,tx,ty)
   }
-  if(h!==2){
+  if(h===1&&j<0){
+   for(const [x,y] of [[2,-7],[0,-6],[-2,-5],[-3,-3],[-3,-1],[-2,1],[0,2],[2,3]]){
+    box(c,ex+x*sign-1,ey+y,3,2,trim)
+   }
+  }else if(h===4&&j<0){
+   for(const n of [0,4])for(let k=0;k<4;k++)box(c,ex+(n+k-1)*sign,ey+2-k*2,2,2,trim)
+  }else if(h!==2){
    const x=tx*.62+ex*.38,y=ty*.62+ey*.38;
    box(c,x-1,y-3,2,4,trim);box(c,x,y+1,2,2,trim)
   }
@@ -1849,7 +2644,7 @@ function drawArmament(c,p,i,t){
  if(paws)sleeves(c,p,ax,ay,dx,dy);
  c.save();c.translate(Math.round(ax),Math.round(ay));c.rotate(a);if((paws&&w.side?w.side:dx)<0)c.scale(1,-1);
  pic(c,weaponSprites[w.g],0,0,w.g===3?1.35:1.22);
- if(w.r)box(c,-6,-5,7,2,tiers[w.r]);c.restore();
+ if(w.r)box(c,-6,-5,7,2,tiers[rankTier(w.r)]);c.restore();
  if(paws){
   let reach=dy<-.52?5:7;
   pic(c,grips[p.h],ax-reach*dx,ay-reach*dy+(dy<-.52?0:4),p.h===2?1.04:.88)
@@ -1883,7 +2678,35 @@ function body(c,p,t,fx=true){
  if(p.inv>0||p.it.shield&&p.guard<=0)ring(c,p.x,y-6,31,p.inv>0?v:'#79cafa',1.6);
  for(let i=0;i<p.ws.length;i++)if(!rearWeapon(p,i,t))drawArmament(c,p,i,t)
 }
-function enemy(c,e,world,t){
+// Compact glyphs keep stacked effects legible even in low-effects mode.
+const sigils={
+ fire:make(9,9,(R)=>{
+  R(4,1,1,2,powerColors.fire);R(3,2,2,4,powerColors.fire);R(2,4,5,3,powerColors.fire);
+  R(2,3,1,2,powerColors.fire);R(6,3,1,2,powerColors.fire);R(3,6,3,2,gold);R(4,4,1,3,ivory)
+ }),
+ poison:make(9,9,(R,E)=>{
+  E(4,5,2,2,powerColors.poison);R(3,2,3,3,powerColors.poison);R(4,1,1,2,powerColors.poison);
+  R(3,4,1,2,ivory);R(5,6,1,1,'#41b46a')
+ }),
+ ice:make(9,9,(R,E,L)=>{
+  R(1,4,7,1,powerColors.ice);R(4,1,1,7,powerColors.ice);
+  L(2,2,6,6,powerColors.ice);L(2,6,6,2,powerColors.ice);R(3,3,3,3,ivory)
+ }),
+ mark:make(9,9,(R,E,L)=>{
+  L(1,4,4,1,powerColors.mark);L(4,1,7,4,powerColors.mark);
+  L(1,4,4,7,powerColors.mark);L(4,7,7,4,powerColors.mark);R(4,4,1,1,ivory)
+ })
+};
+function statusRow(c,e,sc,bar){
+ const frost=e.ice>0||e.stasis>0,count=(e.fire>0)+(e.poison>0)+frost+(e.mark>0);
+ if(!count)return;
+ let x=Math.round(e.x-count*6),y=Math.round(e.y-sc*13-(bar?17:11));
+ if(e.fire>0){c.drawImage(sigils.fire,x,y,12,12);x+=12}
+ if(e.poison>0){c.drawImage(sigils.poison,x,y,12,12);x+=12}
+ if(frost){c.drawImage(sigils.ice,x,y,12,12);x+=12}
+ if(e.mark>0)c.drawImage(sigils.mark,x,y,12,12)
+}
+function enemy(c,e,world,t,full=true){
  let sc=e.kind===4?(e.rad>26?4.5:3.75):[2,1.65,2.65,2][e.kind],s=sin(e.phase),w=worlds[world];
  oval(c,e.x,e.y+sc*7,sc*8,sc*3,'#170d2788');
  c.save();c.translate(Math.round(e.x),Math.round(e.y));c.scale(e.face,1);
@@ -1895,26 +2718,48 @@ function enemy(c,e,world,t){
  pic(c,foes[world][e.kind],0,-(2+Math.abs(s))*sc,sc*.8);
  if(e.hit>0){c.globalCompositeOperation='lighter';c.globalAlpha=.6;pic(c,foes[world][e.kind],0,-(2+Math.abs(s))*sc,sc*.8)}
  c.restore();
- if(e.fire>0){
+ if(full&&e.fire>0){
   light(c,e.x,e.y,27,'#ff5d16',.8);
   for(let j=0;j<4;j++){let u=mod(t*2+j*.33,1),x=e.x+sin(j*5+t)*10,y=e.y-23*u;box(c,x,y,5,9,'#ff7234');box(c,x+1,y+4,3,5,gold)}
  }
- if(e.ice>0||e.stasis>0)light(c,e.x,e.y,28,'#42daff',.6);
+ if(full&&(e.ice>0||e.stasis>0))light(c,e.x,e.y,28,'#42daff',.6);
  if(e.stasis>0){
-  pic(c,itemSprites[19],e.x,e.y-e.rad-9,.78);
   for(let i=-1;i<=1;i++){box(c,e.x+8*i-4,e.y+6+Math.abs(i)*4,7,8,'#73e7ffc6');box(c,e.x+8*i-3,e.y+5+Math.abs(i)*4,3,6,ivory)}
  }
- if(e.poison>0){
+ if(full&&e.poison>0){
   for(let j=0;j<3;j++){
    let f=mod(t*1.5+j*.36,1),x=e.x+sin(f*5+j*2)*11,y=e.y-23*f;
    box(c,x,y,5,5,'#347a55');box(c,x,y,4,4,'#b8fc5e');box(c,x,y,2,2,ivory)
   }
  }
- if(e.boss||e.kind===2&&e.hp<e.max){
+ const bar=e.boss||e.kind===2&&e.hp<e.max;
+ statusRow(c,e,sc,bar);
+ if(bar){
   box(c,e.x-22,e.y-sc*13-3,44,5,ink);box(c,e.x-21,e.y-sc*13-2,Math.ceil(42*e.hp/e.max),3,hot)
  }
 }
-function showFx(c,f,t,maxFx){
+// Put combat text on top of the flashes. Reserve space around the player's
+// face, then separate simultaneous numbers from pellets and status ticks.
+function combatText(c,labels,ox,oy){
+ const placed=[{x:ox,y:oy-13,w:31,h:36}];
+ c.save();
+ for(const priority of [true,false])for(const a of labels){
+  if(a.hero!==priority)continue;
+  let {text,x,y,size,color,alpha}=a;
+  const w=Math.ceil(String(text).length*size*.32)+2,h=Math.ceil(size*.55)+1;
+  for(let i=0;i<5;i++){
+   const prev=y;
+   for(const b of placed)if(Math.abs(x-b.x)<w+b.w&&Math.abs(y-b.y)<h+b.h)y=b.y-h-b.h;
+   if(y===prev)break
+  }
+  // Keep a hit next to its target even during chain explosions.
+  if(!priority&&a.y-y>56)continue;
+  placed.push({x,y,w,h});
+  c.globalAlpha=alpha;print(c,text,x,y,size,color)
+ }
+ c.restore()
+}
+function showFx(c,f,t,maxFx,labels){
  let age=Math.max(0,t-f.t),x=f.x,y=f.y,r=f.r,b=f.b,col=f.c;
  if(f.k==='fire'&&maxFx&&b!==3&&t>=f.t&&age<.63){
   const sx=x-cos(r)*17-age*(30+sin(f.id)*55),sy=y-sin(r)*17-78*age+202*age*age;
@@ -1929,7 +2774,12 @@ function showFx(c,f,t,maxFx){
   c.globalAlpha=1-age*age*3.5;
   if(age<.11){light(c,x,y+11,21,'#ffeaac');box(c,x-7,y+8,15,3,ivory);box(c,x,y+2,3,16,ivory)}
   if(age<.22&&maxFx)for(let i=0;i<5;i++){let a=i*TAU/5+f.id,d=age*130;line(c,x+cos(a)*d,y+11+sin(a)*d,x+cos(a)*(d+6),y+11+sin(a)*(d+6),i%2?gold:ivory,2)}
-  print(c,r,x,y-16-42*age,b?20:13,col)
+  const drift=(f.id%3-1)*age*35;
+  labels.push({text:b?r+'!':r,x:x+drift,y:y-23-51*age,size:b?20:14,color:col,alpha:c.globalAlpha,hero:false})
+ }else if(f.k==='float'&&age<.73){
+  c.globalAlpha=Math.min(1,(.73-age)*4);
+  const label=b===2?'УВОРОТ':b===4?'БЛОК':(b===0?'−':'+')+r;
+  labels.push({text:label,x:x+(b===1?-11:9),y:y-10-47*age,size:b===0?19:b===2||b===4?13:15,color:col,alpha:c.globalAlpha,hero:b!==3})
  }else if((f.k==='ring'||f.k==='boom'||f.k==='ouch'||f.k==='pop')&&age<.49){
   let q=age/.49,rs=r*(1-(1-q)**4);
   c.globalAlpha=1-q;
@@ -1976,6 +2826,22 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   }
   c.restore()
  }
+ for(const a of g.traps||[])if(visible(a)){
+  if(a.k===0){
+   const armed=a.tick<=0;
+   oval(c,a.x,a.y+5,13,6,'#130d26b8');pic(c,itemSprites[70],a.x,a.y,1.11);
+   if(armed&&sin(t*19)>.1){box(c,a.x-2,a.y-6,4,4,powerColors.trap);light(c,a.x,a.y,17,powerColors.trap,.87)}
+  }else{
+   c.save();c.globalAlpha=Math.min(1,a.life*2);
+   oval(c,a.x,a.y+4,16,9,'#d8413669');
+   if(full)light(c,a.x,a.y,27,powerColors.fire,.72);
+   for(let j=0;j<3;j++){
+    const x=a.x-9+8*j,y=a.y+3*sin(j+a.y+8*t);
+    pic(c,sigils.fire,x,y-3,1.5+.4*sin(t*8+j+a.x))
+   }
+   c.restore()
+  }
+ }
  for(let l of g.loot)if(visible(l)){
   light(c,l.x,l.y,16,l.g?gold:cy,.5);pic(c,l.g?coinSprite:crystalSprite,l.x,l.y+sin(l.age*6)*2,l.g?1:.85)
  }
@@ -1983,7 +2849,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   let {x,y,r,t:remain}=e.target;oval(c,x,y,r,r,'#ff244632');ring(c,x,y,r,'#ff525f',3);ring(c,x,y,r*(1-remain),'#ff8b82',2)
   if(e.target.cross){box(c,x-13,y-350,26,700,'#ff245976');box(c,x-350,y-13,700,26,'#ff245976')}
  }
- for(let e of g.en)if(visible(e))enemy(c,e,g.world,t);
+ for(let e of g.en)if(visible(e))enemy(c,e,g.world,t,full);
  if(full&&g.world===0){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    let x=180+(Math.round((ox-180)/640)+i)*640,y=65+(Math.round((oy-65)/640)+j)*640;
@@ -1993,7 +2859,19 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   }
  }
  for(let o of g.pets){
-  if(o.k===1){pic(c,faceSprites[4],o.x,o.y+sin(15*t)*2,.88,cos(o.a)<0)}
+  if(!visible(o))continue;
+  if(o.k===2){
+   if(full)light(c,o.x,o.y,34,powerColors.shock,.8);
+   oval(c,o.x,o.y+10,16,6,'#130d2699');pic(c,itemSprites[100],o.x,o.y,1.8)
+  }else if(o.k===3){
+   if(full)light(c,o.x,o.y,26,powerColors.mech,.66);
+   pic(c,itemSprites[115],o.x,o.y,1.18,cos(o.a)<0);c.save();c.translate(o.x,o.y+4);c.rotate(o.a);
+   if(cos(o.a)<0)c.scale(1,-1);
+   pic(c,weaponSprites[o.g??g.ps[o.owner].ws[0].g],12,0,.69);c.restore()
+  }else if(o.k===4){
+   if(full)light(c,o.x,o.y,23,powerColors.heal,.6);
+   pic(c,itemSprites[71],o.x,o.y,1.16)
+  }else if(o.k===1){pic(c,faceSprites[4],o.x,o.y+sin(15*t)*2,.88,cos(o.a)<0)}
   else {pic(c,turretBase,o.x,o.y+6,1.5);c.save();c.translate(o.x,o.y);c.rotate(o.a);if(cos(o.a)<0)c.scale(1,-1);pic(c,weaponSprites[6],7,0,.98);c.restore()}
  }
  for(let q of g.ps){
@@ -2031,12 +2909,13 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   line(c,s.x,s.y,s.x-14*cos(s.a),s.y-14*sin(s.a),color,4);box(c,s.x-2,s.y-2,5,4,ivory);
   if(s.g===9)ring(c,s.x,s.y,9,color,3)
  }
- const fx=g.fx;let cnt=0;
+ const fx=g.fx,labels=[];let cnt=0;
  for(let j=fx.length-1;j>=0;j--){
   const f=fx[j];if(!visible(f))continue;
-  if(f.k==='hit'&&cnt++>(full?19:7))continue;
-  showFx(c,f,t,full)
+  if(f.k==='hit'&&(t-f.t>=.53||cnt++>(full?19:7)))continue;
+  showFx(c,f,t,full,labels)
  }
+ if(labels.length)combatText(c,labels,ox,oy);
  c.restore();
 }
 
@@ -2057,11 +2936,11 @@ function forget(){try{localStorage.removeItem(saveKey)}catch{}}
 function loadRun(){
  const v=saved();if(!v)return home();
  const q={mode:v.mode,world:v.start,h:v.p.h,g:v.p.ws[0].g,mount:v.p.mount};
- game=new Game(q,[q]);game.wave=v.wave;v.p.it={...game.ps[0].it,...v.p.it};game.ps[0]=v.p;game.phase='shop';game.en=[];
+ game=new Game(q,[q]);game.wave=v.wave;v.p.it={...game.ps[0].it,...v.p.it};game.ps[0]={...game.ps[0],...v.p};rebuildGear(game.ps[0]);game.phase='shop';game.en=[];
  game.world=v.mode===0?v.start:mod(v.start+Math.floor((v.wave-1)/10),4);
  me=0;lastPhase='';lastEffect=0;acc=0;syncUI(true)
 }
-let game=null,me=0,net=null,screenName='',bind='',toastTid,setupType='',guideBack='home',inventory=-1,lastPhase='',lastEffect=0,shake=0,WW=400,HH=800;
+let game=null,me=0,net=null,screenName='',bind='',toastTid,setupType='',guideBack=null,inventory=-1,lastPhase='',lastEffect=0,shake=0,WW=400,HH=800;
 function styleSvg(path,color='currentColor'){return '<svg viewBox="0 0 24 24" fill="'+color+'" aria-hidden="true"><path d="'+path+'"/></svg>'}
 const ico={
  back:styleSvg('M11 2h4v4h-3v3H8v1h14v5H8v1h4v3h3v4h-4v-3H8v-3H5v-3H2v-4h3V7h3V5h3Z'),
@@ -2090,8 +2969,8 @@ function home(){
 }
 // New entries are visible first, even before the first shop visit.
 const bookGroups=['Новинки','Атака','Защита','Помощь','Все'];
-const defenseKeys=new Set(['life','armor','regen','leech','shield','luck','heal','rage','nova','heart','gills','stasis','urchin']);
-const utilityKeys=new Set(['speed','mag','skill','xp','gold','mech','vault','compass','voucher']);
+const defenseKeys=new Set(['life','armor','regen','leech','shield','luck','heal','rage','nova','heart','gills','stasis','urchin','plush','tea','straw','bowl','soap','juice','nurse','pillow','coral','plate','acorn','rush','patch','carrot','phoenix','mantle','heartcore']);
+const utilityKeys=new Set(['speed','mag','skill','xp','gold','mech','vault','compass','voucher','sock','clover','seed','hook','fare','bait','tongs','locker','press','pollen','crown','medal','transmit','battery','spring']);
 const combos={
  venom:['gills','Чем больше врагов отравлено, тем меньше урона ты получаешь.'],
  gills:['sludge','Лужи поддерживают защиту даже между попаданиями.'],
@@ -2108,28 +2987,163 @@ const combos={
  compass:['cracker','Серия находок запускает сразу несколько взрывов.'],
  voucher:['vault','Трать меньше на витрине и копи проценты между волнами.']
 };
-let bookTab=0;
-function book(group=0,chosen=-1,stay=false){
- bookTab=group;
+// Pairs are symmetric unless an older hand-written tip already exists.
+for(const [a,b,tip] of [
+ ['plush','sock','Гоночный носок компенсирует потерю скорости от набивки.'],
+ ['tea','patch','Удвоенная регенерация выручает при низком здоровье.'],
+ ['straw','fan','Чем чаще попадаешь, тем чаще срабатывает вампиризм.'],
+ ['match','scale','Один бонус к стихиям усиливает и механизмы.'],
+ ['ram','tide','Лапа добивает врагов, прорвавшихся между волнами отлива.'],
+ ['pin','multi','Каждый дополнительный снаряд получает прибавку к урону.'],
+ ['mintgum','ribbon','Чем больше критов, тем больше монет.'],
+ ['spring','tower','Инженерия усиливает все звенья цепной молнии маяка.'],
+ ['lens','pawprint','Дальность позволяет первым попасть в свежую цель.'],
+ ['bowl','cannon','Миска смягчает штраф к защите от пушки.'],
+ ['soap','boot','Дополнительные уклонения чаще вызывают ответный удар.'],
+ ['clover','pearl','Удача повышает редкость находок и урон.'],
+ ['seed','vault','Монеты за волну попадут под проценты перед следующей.'],
+ ['pepper','acorn','Новые уровни постепенно возмещают потерю здоровья.'],
+ ['hook','juice','Быстрый сбор добычи ускоряет лечение.'],
+ ['fare','tongs','С дешёвыми покупками выгоднее собирать пары для слияния.'],
+ ['bead','pollen','Добыча сразу летит к герою и запускает молнии.'],
+ ['mine','runner','Прокладывай путь через толпу и оставляй мины позади.'],
+ ['nurse','plate','Защита на месте помогает дождаться лечения.'],
+ ['relay','snow','Холод наносит урон при попадании и взрывает убитую цель.'],
+ ['bellows','ember','Вдвое чаще горит цель, вдвое чаще срабатывает печь.'],
+ ['wick','comet','Подожги цель на бегу. После её гибели огонь перекинется дальше.'],
+ ['pillow','mantle','Уклонение одновременно лечит героя и открывает серию критов.'],
+ ['coral','anchor','Остановись, чтобы лечиться и наносить больше урона.'],
+ ['bait','crowd','Дополнительные громилы ускоряют твою стрельбу в толпе.'],
+ ['nail','lure','Крит пробивает врага и оставляет на нём метку.'],
+ ['rush','runner','Ускорение после ранения помогает быстро оторваться от врагов.'],
+ ['vial','mist','После гибели цели отравление переходит на соседей.'],
+ ['runner','speed','Кеды дают бонус к скорости и к урону.'],
+ ['clock','shield','Заблокированный удар сохраняет накопленный темп стрельбы.'],
+ ['locker','cannon','Две «Фарфоровые пушки» по цене одной. Входящий урон тоже вырастет.'],
+ ['gyro','mirrorbot','Двойник копирует оружие и может наносить критический урон.'],
+ ['flask','frost','Охлаждай цели и добавь источник огня для взрывов.'],
+ ['transmit','amplify','Собери три детали «Сигнала» для тройного эффекта каждой.'],
+ ['battery','transmit','Детали «Сигнала» усиливают друг друга. Третья часть — усилитель.'],
+ ['meteor','blast','Пусть взрывы метеоров накроют больше врагов.'],
+ ['shelling','tongs','Слияние освобождает слот для нового вида оружия.'],
+ ['carrot','phoenix','Когда здоровье падает, враги замирают, а феникс страхует от гибели.'],
+ ['press','tongs','Сливай пары, чтобы пресс усиливал только нужные стволы.'],
+ ['abyss','crit','Крит по свежей цели снимает больше здоровья.'],
+ ['salvo','echo','Каждый 20-й залп совмещает четыре лишних пули и повтор.'],
+ ['crown','heartcore','Чем больше здоровья, тем сильнее урон стихий реактора.'],
+ ['medal','xp','Чаще повышай уровень, чтобы использовать множитель медали.'],
+ ['power','rate','Более мощные пули вылетают чаще.'],
+ ['force','crit','Чаще наноси усиленные критические удары.'],
+ ['life','armor','Бонус здоровья продержится дольше с защитой.'],
+ ['regen','shield','Блок даёт время восстановиться.'],
+ ['mag','compass','Собирай осколки, пока компас перезаряжается.'],
+ ['skill','sentry','Чаще запускай способность для дополнительной турели.'],
+ ['pierce','fire','Один снаряд может поджечь несколько врагов.'],
+ ['shock','heartcore','Максимум здоровья усиливает каждый разряд.'],
+ ['leech','nova','Контрудар по толпе может вернуть здоровье за убийства.'],
+ ['aura','orbit','Вращающиеся клинки добивают врагов рядом с героем.'],
+ ['frag','boom','Одна граната может запустить цепочку взрывов.'],
+ ['drone','mech','Инженерия усиливает урон каждого дрона.'],
+ ['gold','vault','Накопленные монеты приносят дополнительный доход.'],
+ ['luck','mantle','Уклонение даёт секунду критических попаданий.'],
+ ['fin','star','Взрывной залп особенно силён против боссов.'],
+ ['rage','heart','После возрождения можно снова использовать бонус при ранении.'],
+ ['shell','ric','Ускоренные снаряды успевают долететь до следующей цели.'],
+ ['mint','snow','Ледяная волна помечает цели для взрывов.'],
+ ['heal','armor','Защита помогает дольше сохранить восстановленное здоровье.']
+]){
+ combos[a]??=[b,tip];combos[b]??=[a,tip]
+}
+// Highlight authored descriptions, never network text. A colour denotes the
+// effect, while the border and Roman numeral refer only to the item's tier.
+const hitLegend=[
+ ['normal','Обычный урон','Пули и попадания без стихий',0],
+ ['crit','Критический удар','Крупная цифра со знаком !',2],
+ ['fire','Огонь','Горение наносит урон со временем',14],
+ ['poison','Яд','Дозы складываются и обновляют отравление',36],
+ ['ice','Холод','Замедление и заморозка',19],
+ ['shock','Молния','Электрический разряд и цепная реакция',13],
+ ['blast','Взрыв','Взрывной урон по площади',12],
+ ['melee','Ближний бой','Удары лапой и лезвиями',54],
+ ['mech','Механизмы','Турели, дроны и помощники',20],
+ ['plasma','Плазма','Попадание плазменного заряда',27],
+ ['mark','Метка','Помеченный враг получает больше урона',86],
+ ['heal','Лечение','Зелёное число со знаком +',5],
+ ['ouch','Ранение','Красное число со знаком −',6],
+ ['evade','Уклонение и блок','Удар не нанёс урона герою',24],
+ ['money','Монеты','Награда за меткий выстрел',23]
+];
+const accents=[
+ ['poison','ядовит|отрав|яд(?:а|ом|у|ы)?(?=$|[^а-яё])|доз[аы]|заража'],
+ ['fire','горени|горящ|огн|огон|подж|плам|обжиг|поджиг'],
+ ['ice','замедл|замор|замёрз|охлажд|холод|ледян|льд'],
+ ['shock','молн|разряд|электр'],
+ ['blast','взрыв|взрывн|взорв|взрыва|гранат'],
+ ['crit','крит'],['heal','здоров|лечени|лечит|аптеч|вампир|восстанавл|регенерац|возрожд'],
+ ['mark','метк|отмеч'],['evade','уклон|защит|брони|неуязвим|блокир'],
+ ['mech','дрон|турел|механизм|робот|мин(?:а|ы|у|е|ой|ам|ами|ах)?(?=$|[^а-яё])|щенк|инженер'],
+ ['plasma','плазм|стихи'],['melee','лап(?:ой|ы|а|у|ами)|лезви|ближн'],
+ ['money','монет|доход|цене|цену'],['xp','опыт|скорост|дальност|темп|заряд|снаряд|удач|пробив|стрельб'],
+ ['normal','урон|атак|пул[яиеь]|попадани']
+];
+const tintPattern=new RegExp('([+−]?[0-9]+(?:[.,][0-9]+)?(?:%|/с)?)|[а-яё]+','giu');
+const accentPatterns=accents.map(([k,re])=>[k,new RegExp('^(?:'+re+')','iu')]);
+function tone(k,s){return '<span class="tone" style="color:'+powerColors[k]+'">'+s+'</span>'}
+function tint(str){
+ return str.replace(tintPattern,(word,num)=>{
+  if(num)return tone(num[0]==='−'?'ouch':num[0]==='+'?'heal':'normal',word);
+  const match=accentPatterns.find(([,re])=>re.test(word));
+  return match?tone(match[0],word):word
+ })
+}
+const tierCss=r=>'tier t'+rankTier(r);
+const tierChip=r=>'<span class="tierChip '+tierCss(r)+'">'+rarityOf(r)+'</span>';
+const tierCorner=r=>'<span class="corner">'+rankLabel(r)+'</span>';
+const numText=x=>String(Math.round(x*100)/100).replace('.',',');
+const plus=x=>(x<0?'−':'+')+numText(Math.abs(x));
+function returnFromGuide(){
+ const {from,y,expanded}=guideBack;
+ if(!game)book(bookTab,bookSelected);
+ else if(from==='shop'&&game.phase==='shop')shop(game.ps[me],false);
+ else syncUI(true);
+ if(expanded&&$('.buildStats'))$('.buildStats').open=true;
+ el.scrollTop=y
+}
+function guide(){
+ guideBack={from:screenName,y:el.scrollTop,expanded:$('.buildStats')?.open};
+ const back={shop:'В магазин',pause:'К паузе',upgrade:'К выбору'}[screenName]||'К предметам';
+ const grade=tiers.map((_,r)=>'<div class="rule '+tierCss(r)+'">'+tierChip(r)+'<b>с '+[1,2,4,8][r]+'-й волны</b></div>').join('');
+ const effects=hitLegend.map(([k,note,help,icon])=>'<div class="legendLine">'+img(sigils[k]||itemSprites[icon])+'<div>'+tone(k,note)+'<p>'+help+'</p></div></div>').join('');
+ const list=training.map(([,label,values,unit,sprite,desc,color])=>'<div class="legendLine">'+img(itemSprites[sprite])+'<div>'+tone(color,label)+'<p>'+desc+'</p><div class="values">'+values.map((v,j)=>'<span class="'+tierCss(j)+'">'+plus(v)+unit+'</span>').join('')+'</div></div>').join('');
+ show('guide',top('Цвета и эффекты','toBook')+'<h2>Редкость в магазине</h2><div class="panel keyPanel">'+grade+'</div><p>Цвет рамки и цифра показывают редкость. При слиянии двух одинаковых пушек IV оружие получает усиление. Предел — IV +3.</p><h2>В бою</h2><div class="panel keyPanel">'+effects+'</div><h2>Рост героя</h2><p>Выбирай один из четырёх бонусов или предмет. На уровне 5 даётся II, на 10, 15 и 20 — III. С уровня 25 каждый пятый даёт IV. Цифры идут от I до IV.</p><div class="panel keyPanel">'+list+'</div>'+btn('toBook',back,'gold cta'),'codex')
+}
+let bookTab=0,bookTier=0,bookSelected=50;
+function book(group=0,chosen=-1,stay=false,filter=bookTier){
+ bookTab=group;bookTier=filter;
  const ids=items.map((_,i)=>i).filter(i=>{
-  const key=items[i][0];
-  if(group===0)return i>=36;
+  const [key,,,,,tier]=items[i];
+  if(filter&&tier!==filter-1)return false;
+  if(group===0)return i>=50;
   if(group===4)return true;
   return group===(defenseKeys.has(key)?2:utilityKeys.has(key)?3:1)
  });
- const bookItem=ids.includes(chosen)?chosen:ids[0];
- const [key,name,desc,cost,cap]=items[bookItem],combo=combos[key];
+ const bookItem=bookSelected=ids.includes(chosen)?chosen:ids[0]??-1;
  const tabs=bookGroups.map((label,i)=>btn('bookTab',label,i===group?'on':'',i)).join('');
- let detail='<div class="panel detail"><div class="relic">'+img(itemSprites[bookItem])+'</div><div><div class="row"><h2>'+name+'</h2>'+money(cost)+'</div><p>'+desc+'</p><small>'+(key==='heal'?'Расходник':'Макс. уровень · '+cap)+'</small></div></div>';
- if(combo){
-  const pair=items.findIndex(a=>a[0]===combo[0]);
-  detail+=btn('pair',img(itemSprites[pair])+'<div><b>В паре с «'+items[pair][1]+'»</b><p>'+combo[1]+'</p></div><span>›</span>','pair',pair)
- }
- const grid=ids.map(i=>'<button data-go="bookItem" data-n="'+i+'" class="'+(i===bookItem?'on':'')+'" aria-label="'+items[i][1]+'" aria-pressed="'+(i===bookItem)+'">'+img(itemSprites[i])+'</button>').join('');
- show('book',top('Предметы')+'<div class="bookTop"><div class="bar">'+tabs+'</div>'+detail+'</div><div class="label">'+bookGroups[group]+' · '+ids.length+' из '+items.length+'</div><div class="picks bookGrid">'+grid+'</div>','catalog',stay)
+ const filters=['Любая',...numerals].map((label,i)=>'<button class="'+(i?tierCss(i-1):'')+(i===filter?' chosen':'')+'" data-go="bookTier" data-n="'+i+'" aria-pressed="'+(i===filter)+'" aria-label="'+(i?rarities[i-1]:'Любая редкость')+'">'+label+'</button>').join('');
+ let detail='';
+ if(bookItem>=0){
+  const [key,name,desc,cost,cap,r]=items[bookItem],combo=combos[key];
+  detail='<div class="panel detail '+tierCss(r)+'"><div class="relic">'+img(itemSprites[bookItem])+'</div><div><div class="row"><h2>'+name+'</h2>'+money(cost)+'</div><p>'+tint(desc)+'</p><small>'+tierChip(r)+' · '+(key==='heal'?'Расходник':'Макс. ур. '+cap)+'</small></div></div>';
+  if(combo){
+   const pair=items.findIndex(a=>a[0]===combo[0]);
+   detail+=btn('pair',img(itemSprites[pair])+'<div><b>Хорошая пара · '+items[pair][1]+'</b><p>'+tint(combo[1])+'</p></div><span>›</span>','pair '+tierCss(items[pair][5]),pair)
+  }
+ }else detail='<div class="panel center"><p>В этой группе пока нет предметов такой редкости.</p>'+btn('bookTier','Любая редкость','',0)+'</div>';
+ const grid=ids.map(i=>'<button data-go="bookItem" data-n="'+i+'" class="'+tierCss(items[i][5])+(i===bookItem?' on':'')+'" aria-label="'+items[i][1]+' · '+rarities[items[i][5]]+'" aria-pressed="'+(i===bookItem)+'">'+img(itemSprites[i])+tierCorner(items[i][5])+'</button>').join('');
+ show('book',top('Предметы')+'<div class="bookTop"><div class="bar">'+tabs+'</div><div class="filters">'+filters+btn('guide','Цвета')+'</div>'+detail+'</div><div class="label">'+bookGroups[group]+' · '+ids.length+' из '+items.length+'</div><div class="picks bookGrid">'+grid+'</div>','catalog',stay)
 }
 let galleryPose=1;
-const heroText=a=>a[3].replace(/(\d) (с|ед)(?=\.| )/g,'$1&nbsp;$2');
+const heroText=a=>tint(a[3].replace(/(\d) (с|ед)(?=\.| )/g,'$1\u00a0$2'));
 function heroPicks(){
  return '<div class="picks">'+heroes.map((a,i)=>'<button class="'+(i===cfg.h?'on':'')+'" data-go="hero" data-n="'+i+'" aria-label="'+a[0]+'" aria-pressed="'+(i===cfg.h)+'">'+img(faceSprites[i])+'</button>').join('')+'</div>'
 }
@@ -2147,7 +3161,8 @@ function gallery(stay=false){
  const cv=$('#heroStage'),d=cv.getContext('2d'),p=hero(config(),0);
  d.imageSmoothingEnabled=false;
  p.motion=running?1:0;p.ws[0].a=.01;
- const rig=armed&&p.mount!==0,scale=rig?1.58:armed?2.02:2.4,center=rig?103:armed?128:138;
+ const rig=armed&&p.mount!==0,big=p.h===2;
+ const scale=rig?1.45:big?(armed?1.86:2.03):armed?2.02:2.4,center=rig?106:big?144:armed?128:138;
  // Paint the static backdrop once. It does not run the combat simulation.
  const bg=sheet(320,196),b=bg.getContext('2d'),tone=a[4];
  let grad=b.createLinearGradient(0,0,0,196);
@@ -2222,7 +3237,7 @@ function setup(type,stay=false){
  '<div class="panel champ"><canvas id="heroPic" width="112" height="110"></canvas><div><h2 style="color:'+H[4]+'">'+H[0]+' <small>'+H[1]+'</small></h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+heroText(H)+'</p></div></div>'+
  '<div class="bar">'+mounts.map((a,i)=>btn('mount',a,cfg.styles[cfg.h]===i?'on':'',i)).join('')+'</div>';
 
-  html+='<div class="picks">'+guns.map((a,i)=>btn('gun',img(weaponSprites[i]),i===cfg.g?'on':'',i)).join('')+'</div><div class="gdesc"><span>'+guns[cfg.g][0]+' · '+guns[cfg.g][1]+(guns[cfg.g][3]>1?' × '+guns[cfg.g][3]:'')+' урона</span><p>'+guns[cfg.g][8]+'</p></div>';
+  html+='<div class="picks">'+guns.map((a,i)=>btn('gun',img(weaponSprites[i])+tierCorner(0),tierCss(0)+(i===cfg.g?' on':''),i)).join('')+'</div><div class="gdesc"><span>'+guns[cfg.g][0]+' · '+guns[cfg.g][1]+(guns[cfg.g][3]>1?' × '+guns[cfg.g][3]:'')+' урона</span> '+tierChip(0)+'<p>'+tint(guns[cfg.g][8])+'</p></div>';
   if(driver){
    html+='<div class="bar">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="center">'+['20 волн в одном мире','40 волн · по 10 на каждый мир','Без лимита · смена мира каждые 10 волн'][cfg.mode]+'</p>';
    if(cfg.mode!==1)html+='<div class="label">Стартовый мир · '+worlds[cfg.world][1]+'</div><div class="grid">'+worlds.map((a,i)=>btn('world',a[0],cfg.world===i?'on':'',i)).join('')+'</div>'
@@ -2231,7 +3246,7 @@ function setup(type,stay=false){
  show('setup',html,'loadout',stay);
  const cv=$('#heroPic'),d=cv.getContext('2d');d.imageSmoothingEnabled=false;
  const p=hero(config(),0);p.x=56;p.y=66;p.ws[0].a=.03;
- const zoom=p.mount===0?(p.h===3?1:1.08):.82;
+ const zoom=p.mount===0?(p.h===2?.87:p.h===3?1:1.08):.82;
  d.translate(56,55);d.scale(zoom,zoom);d.translate(-56,-55);
  let last=-200;
  function preview(ms){
@@ -2251,35 +3266,73 @@ function settings(){
  '<label>Масштаб · <span id="zoomVal">'+Math.round(cfg.zoom*100)+'%</span></label><input id="zoom" type="range" min="65" max="150" value="'+Math.round(cfg.zoom*100)+'"><p>Веди пальцем по арене, чтобы двигаться. Стрельба автоматическая. Два пальца меняют масштаб. Кнопка справа запускает способность.</p><p>На компьютере — WASD или стрелки, пробел, колесо мыши и Esc.</p><p>Рекорд выживания · '+cfg.best+' '+waves(cfg.best)+'</p>'+btn(pause?'backPause':'home','Готово','gold')+'</div>','overlay')
 }
 function waves(n){return (n%100>10&&n%100<15)?'волн':n%10===1?'волна':[2,3,4].includes(n%10)?'волны':'волн'}
-function itemInfo(i){const a=items[i];return img(itemSprites[i])+'<div><b>'+a[1]+'</b><p>'+a[2]+'</p></div>'}
+function thumb(sprite,r){
+ return '<span class="thumb">'+img(sprite)+tierCorner(r)+'</span>'
+}
+function itemInfo(i,copy=false){
+ const [,name,desc,,,r]=items[i];
+ return thumb(itemSprites[i],r)+'<div><b>'+name+(copy?' ×2':'')+'</b><p>'+tint(desc)+'</p></div>'
+}
 function collection(p){
- let labels=items.map(([key,name],i)=>p.it[key]>0&&key!=='heal'?'<span class="tag">'+img(itemSprites[i])+name+' ×'+p.it[key]+'</span>':'').join('');
+ const labels=items.map(([key,name,,,,r],i)=>p.it[key]>0&&key!=='heal'?'<span class="tag '+tierCss(r)+'">'+img(itemSprites[i])+'<b>'+numerals[r]+'</b> '+name+' ×'+p.it[key]+'</span>':'').join('');
  return '<div class="wrap">'+(labels||'<p>Собирай кристаллы для улучшений.</p>')+'</div>'
+}
+function buildStats(p,open=false){
+ const stats={
+  hp:maxhp(p),crit:critPct(p),armor:shieldPct(p),evade:dodgePct(p),pace:pace(p),
+  haste:attr(p,'haste')+p.it.rate*15+(p.it.shelling?new Set(p.ws.map(w=>w.g)).size*12:0),
+  regen:attr(p,'regen')+p.it.regen*.5+(p.h===4?2/3:0),
+  drain:Math.min(100,attr(p,'drain')),mech:(machine(p)-1)*100,
+  dmg:attr(p,'dmg')+p.it.pearl*Math.min(45,Math.floor(attr(p,'luck')/10)*3)
+ };
+ const rows=training.map(([k,label,,unit,,,accent])=>{
+  const value=stats[k]??attr(p,k);
+  return '<div class="row"><span>'+label+'</span>'+tone(value<0?'ouch':accent,(k==='hp'?numText(value):plus(value))+unit)+'</div>'
+ }).join('');
+ return '<details class="panel buildStats"'+(open?' open':'')+'><summary>Характеристики героя · Ур. '+p.lv+'</summary><div class="grid">'+rows+'</div><p>Основные показатели с предметами. Временные эффекты и бонусы отдельных атак могут менять их в бою.</p></details>'
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+collection(p)+btn('resume','Продолжить','gold cta')+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
 }
 function shop(p,keep){
  let w=p.ws[inventory],title='Магазин';
- let h='<div class="row"><h1>'+title+'</h1>'+money(p.coins)+btn('pauseShop','☰','square')+'</div><p>Волна '+game.wave+' пройдена · Здоровье '+Math.ceil(p.hp)+' / '+maxhp(p)+'</p>';
+ let h='<div class="row"><h1>'+title+'</h1>'+money(p.coins)+'<div class="row"><button class="square" data-go="guide" data-n="" aria-label="Цвета и эффекты">?</button>'+btn('pauseShop','☰','square')+'</div>'+'</div><p>Волна '+game.wave+' пройдена · '+tone('heal','Здоровье '+Math.ceil(p.hp)+' / '+maxhp(p))+'</p>';
  if(p.ready){show('shop','<div class="modal"><h2>Ждём напарника</h2>'+btn('ready','Вернуться в магазин')+'</div>','overlay');return}
  if(p.it.vault)h+='<p class="interest">Золотой краб · в начале волны +'+money(interest(p))+'</p>';
- h+='<div class="label">Оружие · '+p.ws.length+' / '+p.slots+'</div><div class="wrap">'+p.ws.map((a,i)=>btn('selectGun',img(weaponSprites[a.g])+'<span style="color:'+tiers[a.r]+'">'+(a.r+1)+'</span>',i===inventory?'on':'',i)).join('')+'</div>';
+ if(p.it.locker)h+='<p class="interest">Копировальная лапа готова · ищи ×2</p>';
+ h+='<div class="label">Оружие · '+p.ws.length+' / '+p.slots+'</div><div class="wrap racks">'+p.ws.map((a,i)=>btn('selectGun',img(weaponSprites[a.g])+tierCorner(a.r),tierCss(a.r)+(i===inventory?' on':''),i)).join('')+'</div>';
  if(w){
-  let fusion=w.r<6&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
-  h+='<div class="panel" style="margin-top:1.6cqw"><span style="color:'+tiers[w.r]+'">'+guns[w.g][0]+' · '+rarities[w.r]+'</span><div class="bar">'+btn('main','В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
+  const fusion=w.r<6&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
+  const next=fusion?' → '+tierChip(w.r+1)+(p.it.tongs?' +'+money(8*p.it.tongs):''):'';
+  h+='<div class="panel fuse">'+guns[w.g][0]+' · '+tierChip(w.r)+next+'<div class="bar">'+btn('main','В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
  }
- h+='<div class="bar">'+btn('style',mounts[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div>'+
- '<div class="stack">';
+ h+='<div class="bar">'+btn('style',mounts[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div><div class="stack">';
  p.shop.forEach((a,i)=>{
   if(!a)return;
   const isGun=a.g!==undefined,full=p.ws.length>=p.slots,match=isGun&&p.ws.some(w=>w.g===a.g&&w.r===a.r&&w.r<6);
-  let text=isGun?img(weaponSprites[a.g])+'<div><b style="color:'+tiers[a.r]+'">'+guns[a.g][0]+'</b><p>'+rarities[a.r]+' · '+Math.round(guns[a.g][1]*gpower(a.r))+' урона'+(match?(full?' · Слияние сразу':' · Есть пара'):full?' · Нужен слот':' · '+guns[a.g][8])+'</p></div>':itemInfo(a.key);
-  h+=btn('buy',text+money(a.cost),'item',i,p.coins<a.cost||isGun&&full&&!match||a.key===26&&p.hp>=maxhp(p))
+  const r=isGun?a.r:items[a.key][5];
+  let text;
+  if(isGun){
+   const gun=guns[a.g],damage=Math.round(gun[1]*gpower(r))+(gun[3]>1?' × '+gun[3]:'')+' урона';
+   const hint=match?(full?'Слияние сразу → '+rankLabel(r+1):'Есть пара'):full?'Нужен слот':gun[8];
+   text=thumb(weaponSprites[a.g],r)+'<div><b>'+gun[0]+'</b><p>'+tint(damage)+' · '+(match?tone('money',hint):tint(hint))+'</p></div>'
+  }else text=itemInfo(a.key,canCopy(p,a.key));
+  h+=btn('buy',text+money(a.cost),'item '+tierCss(r),i,p.coins<a.cost||isGun&&full&&!match||a.key===26&&p.hp>=maxhp(p))
  });
- h+='</div><div class="label">Улучшения</div>'+collection(p)+'<div class="bottom">'+btn('ready',net?'ГОТОВ':'ВОЛНА '+(game.wave+1)+' ►','gold cta')+'</div>';
- show('shop',h,'',keep)
+ h+='</div>'+buildStats(p,keep&&$('.buildStats')?.open)+'<div class="label">Предметы</div>'+collection(p)+'<div class="bottom">'+btn('ready',net?'ГОТОВ':'ВОЛНА '+(game.wave+1)+' ►','gold cta')+'</div>';
+ show('shop',h,'shop',keep)
+}
+function levelScreen(p){
+ const choices=p.choices.map(n=>{
+  if(n<items.length)return btn('choose',itemInfo(n)+'<span class="buy">Взять</span>','item '+tierCss(items[n][5]),n);
+  const j=n-items.length,[,label,,unit,sprite,desc,color]=training[j],r=p.grades[n];
+  const card=thumb(itemSprites[sprite],r)+'<div><b>'+tone(color,label)+'</b><p>'+tint(desc)+'</p></div><strong>'+plus(gainAt(p,j,r))+unit+'</strong>';
+  return btn('choose',card,'item stat '+tierCss(r),n)
+ }).join('');
+ const reroll=btn('reroll','Другой выбор '+money(respecPrice(p)),'',0,p.coins<respecPrice(p));
+ const content=choices?'<div class="row"><span>Выбери одно улучшение</span>'+money(p.coins)+btn('guide','Цвета','levelGuide')+'</div>'+choices+reroll:'<p class="center">Напарник выбирает улучшение</p>';
+ show('upgrade','<div class="modal"><h1>Уровень '+(choices?p.lv-p.spare+1:p.lv)+'</h1>'+content+'</div>','overlay level')
 }
 function syncUI(force=false){
  if(!game)return;
@@ -2290,9 +3343,7 @@ function syncUI(force=false){
  if(phase==='play'){show('play','');bind='';return}
  if(phase==='pause'){pauseScreen();return}
  if(phase==='shop'){if(!keep)inventory=-1;checkpoint();shop(p,keep);return}
- if(phase==='upgrade'){
-  show('upgrade','<div class="modal"><h1>Уровень '+(p.lv-p.spare+1)+'</h1><p class="center">'+(p.choices.length?'Выбери улучшение':'Напарник выбирает улучшение')+'</p>'+p.choices.map(i=>btn('choose',itemInfo(i)+'<span class="buy">＋</span>','item',i)).join('')+'</div>','overlay');return
- }
+ if(phase==='upgrade')return levelScreen(p);
  if(phase==='lost'||phase==='won'){
   if(!net)forget();
   let won=phase==='won',num=game.wave-(won?0:1);if(game.mode===2){cfg.best=Math.max(num,cfg.best);persist()}
@@ -2302,7 +3353,7 @@ function syncUI(force=false){
 function hudUpdate(){
  let p=game.ps[me],h=heroes[p.h],id=p.h+'-'+p.ws.map(w=>w.g+':'+w.r).join(',')+'-'+p.slots+'-'+game.wave;
  if(bind!==id){
-  bind=id;$('#avatar').innerHTML=img(faceSprites[p.h]);$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<div style="border-color:'+tiers[p.ws[i].r]+'">'+img(weaponSprites[p.ws[i].g])+'</div>':'<div></div>').join('');
+  bind=id;$('#avatar').innerHTML=img(faceSprites[p.h]);$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<div class="'+tierCss(p.ws[i].r)+'">'+img(weaponSprites[p.ws[i].g])+tierCorner(p.ws[i].r)+'</div>':'<div></div>').join('');
   $('#round').textContent='ВОЛНА '+game.wave+'/'+([20,40,'∞'][game.mode]);$('#skill').innerHTML=moons[p.h]+'<span></span>';$('#skill').setAttribute('aria-label',h[2])
  }
  $('#hp').style.width=100*p.hp/maxhp(p)+'%';$('#hpNum').textContent=Math.ceil(p.hp)+'/'+maxhp(p);
@@ -2323,7 +3374,7 @@ function coop(){
 const nativeApp=location.origin==='https://appassets.androidplatform.net';
 let channel=null,version='',autoUpdate=true;
 function tell(msg){if(channel)channel.postMessage(msg)}
-const controls=new Set(['ready','pause','resume','extend','skill','slot','roll','merge','main','style','buy','sell','choose']);
+const controls=new Set(['ready','pause','resume','extend','skill','slot','roll','merge','main','style','buy','sell','choose','reroll']);
 function validChoice(q){
  return q&&['h','g','mount','mode','world'].every((k,i)=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<[5,10,3,3,4][i])
 }
@@ -2348,7 +3399,8 @@ function sendWifi(){
   let {blasts,echoes,...state}=game;
   state.fx=game.fx.filter(f=>f.id>s.since);s.since=game.fxid;
   state.shots=game.shots.map(({x,y,a,g,enemy})=>({x,y,a,g,enemy}));
-  if(game.phase!=='play'){state.en=[];state.loot=[];state.pets=[];state.shots=[];state.fx=[];}
+  state.en=game.en.map(visibleEnemy);
+  if(game.phase!=='play'){state.en=[];state.loot=[];state.pets=[];state.shots=[];state.traps=[];state.pools=[];state.fx=[];}
   tell('packet '+JSON.stringify({state,rev:s.rev},(k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v))
  }else{
   tell('packet '+JSON.stringify({joy:input(),actions:s.pending.splice(0,10)}))
@@ -2356,11 +3408,23 @@ function sendWifi(){
 }
 // The guest never sends HTML, filenames or executable code. Reject unexpected text in a snapshot.
 function validState(g){
- if(!g||!Array.isArray(g.ps)||g.ps.length!==2||!['play','shop','pause','upgrade','won','lost'].includes(g.phase))return false;
- for(const p of g.ps)if(!heroes[p.h]||!Number.isInteger(p.slots)||p.slots<2||p.slots>8||!Array.isArray(p.ws)||p.ws.length>8||
-   !Array.isArray(p.choices)||!Array.isArray(p.shop)||p.shop.length>12||!p.it||
-   !Number.isInteger(p.it.drone)||p.it.drone<0||p.it.drone>3||!Number.isInteger(p.it.orbit)||p.it.orbit<0||p.it.orbit>5)return false;
- return Array.isArray(g.pools)&&g.pools.length<=8&&Array.isArray(g.en)&&g.en.length<150&&Array.isArray(g.shots)&&g.shots.length<500&&Array.isArray(g.fx)&&g.fx.length<=165
+ const index=(n,limit)=>Number.isInteger(n)&&n>=0&&n<limit;
+ const array=(a,limit)=>Array.isArray(a)&&a.length<=limit;
+ const position=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y);
+ const gun=w=>w&&index(w.g,guns.length)&&index(w.r,7);
+ if(!g||!index(g.world,worlds.length)||!Array.isArray(g.ps)||g.ps.length!==2||
+   !['play','shop','pause','upgrade','won','lost'].includes(g.phase))return false;
+ for(const p of g.ps){
+  if(!position(p)||!index(p.h,heroes.length)||!index(p.mount,mounts.length)||!index(p.slots,9)||p.slots<2||
+   !array(p.ws,p.slots)||!p.ws.length||!p.ws.every(gun)||!p.it||!p.up||!p.mods||
+   !items.every(([key,,,,cap])=>index(p.it[key],cap+1)))return false;
+  if(!array(p.choices,5)||!p.choices.every(i=>index(i,actionCount)&&(i<items.length||index(p.grades?.[i],4)))||
+    !array(p.shop,12)||!p.shop.every(a=>a===null||a&&Number.isFinite(a.cost)&&(a.g===undefined?index(a.key,items.length):gun(a))))return false
+ }
+ return array(g.pools,8)&&array(g.traps,32)&&g.traps.every(a=>position(a)&&index(a.k,2))&&
+  array(g.en,swarmLimit+4)&&g.en.every(e=>position(e)&&index(e.kind,5))&&
+  array(g.pets,48)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,5)&&(o.g===undefined||index(o.g,guns.length)))&&
+  array(g.loot,1800)&&array(g.shots,450)&&g.shots.every(s=>position(s)&&(s.enemy===true||index(s.g,guns.length)))&&array(g.fx,165)
 }
 function sanitize(k,v){
  if(k==='__proto__'||k==='prototype'||k==='constructor'||k==='toString'||k==='valueOf')throw Error();
@@ -2378,18 +3442,18 @@ function receiveWifi(payload){
   }
   for(let axis of ['x','y'])s.remote[axis]=Number.isFinite(m.joy?.[axis])?clamp(m.joy[axis],-1,1):0;
   if(Array.isArray(m.actions))for(const a of m.actions.slice(0,10)){
-   if(Array.isArray(a)&&controls.has(a[0])&&Number.isInteger(a[1])&&a[1]>=0&&a[1]<items.length){
+   if(Array.isArray(a)&&controls.has(a[0])&&Number.isInteger(a[1])&&a[1]>=0&&a[1]<actionCount){
     game.action(1,a[0],a[1]);s.rev++;syncUI()
    }
   }
  }else{
   let g=m.state;if(!validState(g))throw Error();
   if(game&&game.wave===g.wave&&game.phase==='play'&&g.phase==='play'){
-   g.fx=game.fx.filter(f=>g.t-f.t<.75).concat(g.fx);
+   g.fx=game.fx.filter(f=>g.t-f.t<.75).concat(g.fx).slice(-165);
    s.interp=new Map();s.frame=performance.now();
    game.ps.forEach(p=>s.interp.set('p'+p.id,[p.x,p.y]));game.en.forEach(e=>s.interp.set(e.id,[e.x,e.y]))
   }else s.interp=null;
-  game=g;syncUI(s.ack!==m.rev&&g.phase==='shop');s.ack=m.rev
+  game=g;syncUI(s.ack!==m.rev&&(g.phase==='shop'||g.phase==='upgrade'));s.ack=m.rev
  }
 }
 function nativeEvent(text){
@@ -2400,6 +3464,7 @@ function nativeEvent(text){
  }
  if(kind==='pause'){if(game?.phase==='play')action('pause');return}
  if(kind==='back'){
+  if(screenName==='guide')return returnFromGuide();
   if(game?.phase==='play')action('pause');
   else if(game?.phase==='pause')action('resume');
   else if(!game)home();return
@@ -2496,7 +3561,7 @@ async function poll(){
    const g=JSON.parse(JSON.stringify(a.state),sanitize),old=game;
    if(!validState(g))throw Error();
    if(old&&old.wave===g.wave){
-    g.fx=old.fx.filter(f=>g.t-f.t<.75).concat(g.fx);
+    g.fx=old.fx.filter(f=>g.t-f.t<.75).concat(g.fx).slice(-165);
     if(old.phase==='play'&&g.phase==='play'){
      s.interp=new Map();const remember=(key,f)=>s.interp.set(key,[f.x,f.y]);
      old.en.forEach(f=>remember(f.id,f));old.ps.forEach(f=>remember('p'+f.id,f));s.frame=performance.now()
@@ -2523,10 +3588,13 @@ function doClick(act,n){
   case 'heroes':case 'solo':case 'host':case 'join':return setup(act);
   case 'pose':galleryPose=n;return gallery(true);
   case 'coop':return coop();
-  case 'book':return book();
+  case 'book':return book(0,-1,false,0);
+  case 'bookTier':return book(bookTab,bookSelected,false,n);
+  case 'guide':return guide();
+  case 'toBook':return returnFromGuide();
   case 'bookTab':return book(n);
   case 'bookItem':return book(bookTab,n,true);
-  case 'pair':return book(n>=36?0:4,n);
+  case 'pair':return book(n>=50?0:4,n,false,0);
   case 'notes':if($('#desktop'))webNotes();return;
   case 'settings':return settings();
   case 'backPause':return pauseScreen();
@@ -2592,6 +3660,7 @@ for(let ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEvent
 canvas.addEventListener('wheel',e=>{if(game?.phase==='play'){e.preventDefault();cfg.zoom=clamp(cfg.zoom-e.deltaY*.001,.65,1.5);persist()}},{passive:false});
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
+ if(e.code==='Escape'&&!e.repeat&&screenName==='guide')return returnFromGuide();
  if(e.code==='Escape'&&!e.repeat&&game){if(game.phase==='play')action('pause');else if(game.phase==='pause')action('resume');return}
  if(game?.phase!=='play')return;
  keys.add(e.code);if(e.code==='Space'){e.preventDefault();if(!e.repeat)action('skill')}
@@ -2611,7 +3680,7 @@ function frame(tm){
   for(let f of game.fx)if(f.id>lastEffect){
    lastEffect=f.id;
    if(f.k==='boom'||f.k==='ouch'||f.k==='ring')shake=Math.max(shake,f.k==='ring'?1:3.6);
-   if(f.k!=='hit'&&f.k!=='pop'&&played++<4)sound(f.k)
+   if(f.k!=='hit'&&f.k!=='float'&&f.k!=='pop'&&played++<4)sound(f.k)
   }
   const g=displayState();
   renderWorld(ctx,g,g.ps[me],WW,HH,cfg.zoom,cfg.full,cfg.full?shake:0);shake*=Math.exp(-dt*14);
