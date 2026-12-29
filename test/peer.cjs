@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8');
-const create=new Function('host','post',`
-const location={origin:'test'},config=()=>({mode:0,mount:0,h:host?0:4,g:host?3:1,world:0});
+const create=new Function('host','post','options',`
+const location={origin:'test'},config=()=>({mode:0,mount:0,h:host?0:4,g:host?3:1,world:0,...options});
 let net={wifi:true,host,connected:true,since:0,ack:0,rev:0,pending:[],remote:{}},game=null,lastPhase='',acc=0;
 const input=()=>({x:.7,y:0}),syncUI=()=>{};
 ${read('data')}
@@ -59,3 +59,34 @@ assert.deepEqual(b.game().pets.map(z=>z.k),[2,3,4]);
 const wrong=structuredClone(b.game());wrong.ps[1].choices=[136];
 assert.throws(()=>b.receiveWifi(JSON.stringify({state:wrong})));
 console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemies and 380 shots in '+bytes+' bytes.');
+// A second room uses the new actions across the actual in-memory Wi-Fi bridge.
+{
+ const profile=make=>create(make[0],make[1],{rules:make[0]?7:8,looks:make[0]?[2,0,1,0,3]:[1,0,3,0,4]});
+ let h,j;
+ h=profile([true,x=>j.receiveWifi(x.slice(7))]);j=profile([false,x=>h.receiveWifi(x.slice(7))]);j.join();
+ const g=h.game(),[first,second]=g.ps;h.sendWifi();
+ assert.equal(g.rules,7);assert.equal(j.game().rules,7);assert.equal(g.en.length,56);
+ assert.equal(first.skin,2);assert.equal(second.skin,4);assert.equal(j.game().ps[1].skin,4);
+ first.spare=2;second.spare=1;h.sendWifi();j.wifiAction('points',0);h.sendWifi();
+ assert.equal(j.game().learner,1);assert.equal(g.phase,'upgrade');
+ h.wifiAction('later',0);assert.equal(g.phase,'upgrade');j.wifiAction('later',0);h.sendWifi();
+ assert.equal(j.game().phase,'play');assert.equal(second.spare,1);
+ j.wifiAction('points',0);h.sendWifi();j.wifiAction('choose',j.game().ps[1].choices[0]);
+ assert.equal(g.phase,'play');assert.equal(second.spare,0);assert.equal(first.spare,2);
+ second.x=g.lab.x;second.y=g.lab.y;h.step();assert(g.lab.open);
+ g.take(second,{item:0});g.take(second,{boost:7});h.sendWifi();
+ assert.equal(j.game().ps[1].seals[0],1);assert.equal(j.game().ps[1].boosts[7],6);
+ g.time=g.dur;h.step();h.sendWifi();assert.equal(j.game().phase,'shop');
+ const guestPick=j.game().ps[1].labMenu[0];j.wifiAction('mutate',guestPick);h.sendWifi();
+ assert.deepEqual(j.game().ps[1].mutations,[guestPick]);assert.equal(first.mutations.length,0);
+ j.wifiAction('mutate',second.labMenu[1]);assert.equal(second.mutations.length,1);
+ h.wifiAction('mutate',first.labMenu[0]);j.wifiAction('claim',0);h.sendWifi();
+ assert.equal(j.game().ps[1].it.power,1);assert.equal(second.seals[0],0);assert.equal(first.mutations.length,1);
+ h.wifiAction('ready',0);j.wifiAction('ready',0);h.sendWifi();assert.equal(j.game().wave,2);
+ assert.equal(j.game().ps[1].mutations[0],guestPick);assert.equal(j.game().ps[0].spare,2);
+ for(const [k,v] of [['mutations',[12]],['mutations',[0,0]],['worn',[136]],['seals',[1,2]],['labMenu',[999]],['skin',7],['found',{k:1,r:0,i:120}]]){
+  const invalid=structuredClone(j.game());invalid.ps[1][k]=v;
+  assert.throws(()=>j.receiveWifi(JSON.stringify({state:invalid})))
+ }
+ console.log('Wi-Fi rules, personal outfits, points, lab, seals, boost timers, next wave and packet bounds OK.');
+}

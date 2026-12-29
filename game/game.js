@@ -3,7 +3,8 @@ const swarmLimit=384,openingCount=28,hpScale=1.12;
 function weapon(g,r=0){return {g,r,cd:0,a:0,k:0,n:0}}
 function hero(config,id){
  const h=config.h,it=Object.fromEntries(items.map(t=>[t[0],0]));
- return {id,h,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
+ const looks=looksFor(config.looks);
+ return {id,h,looks,skin:looks[h],boosts:boosts.map(()=>0),seals:[0,0,0,0],mutations:[],followers:[],worn:[],legacy:-1,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
 }
 function hopHeight(p){
  return p.h===1&&p.special>0?Math.abs(sin(p.special*Math.PI*4))*22:0
@@ -18,7 +19,7 @@ function grip(p,i,t){
   // Move the grip to the shoulder as the barrel aims up. The same position
   // drives both the illustrated paws and the projectile origin.
   if(p.h===3)return {x:p.x+dx*15+side*31*Math.max(0,-dy)**3,y:y+12+dy*8-rise};
-  const gripX=[16,15,27,0,15][p.h],gripY=p.h===2?-13:1;
+  const gripX=[16,15,27,0,15][p.h],gripY=p.skin<5?(p.h===2?-10:-4):p.h===2?-13:1;
   return {x:p.x+dx*gripX+side*(p.h===0?22:29)*Math.max(0,-dy)**3,y:y+gripY+dy*10-rise}
  }
  let order=p.mount===0?i-1:i,count=p.ws.length-(p.mount===0?1:0);
@@ -44,8 +45,8 @@ function muzzle(p,i,t){
  return {x:o.x+cos(w.a)*length,y:o.y+sin(w.a)*length}
 }
 // Omit simulation-only timers and ownership tables from each LAN snapshot.
-function visibleEnemy({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target,mark}){
- return {id,x,y,rad,hp,max,kind,boss,phase,face,hit:hit>0?1:0,ice:ice>0?1:0,fire:fire>0?1:0,poison:poison>0?1:0,stasis:stasis>0?1:0,mark:mark>0?1:0,target:target||undefined}
+function visibleEnemy({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target,mark,elite,biome,soul,copy,skin,gun,warden}){
+ return {id,x,y,rad,hp,max,kind,boss,phase,face,elite:elite||undefined,biome,soul:soul?1:undefined,copy,skin,gun,warden,hit:hit>0?1:0,ice:ice>0?1:0,fire:fire>0?1:0,poison:poison>0?1:0,stasis:stasis>0?1:0,mark:mark>0?1:0,target:target||undefined}
 }
 // A projectile only needs enemies whose expanded bounds cover its end
 // position. Insert in spawn order so piercing, ricochets and RNG stay stable.
@@ -65,13 +66,192 @@ function shotGrid(enemies){
 }
 class Game{
  constructor(cfg,players){
-  this.mode=cfg.mode;this.start=cfg.world;this.max=[20,40,Infinity][this.mode];this.wave=0;this.ps=players.map(hero);this.uid=0;this.t=0;this.fxid=0;this.fx=[];this.startWave();
+  this.mode=cfg.mode;this.start=cfg.world;this.max=[20,40,Infinity][this.mode];this.wave=0;this.ps=players.map(hero);this.uid=0;this.t=0;this.fxid=0;this.fx=[];this.initRules(cfg,players);this.startWave();
+ }
+ // Run-wide switches are chosen by the host. Actors keep their own outfits,
+ // followers and loot. The counters below are persisted between waves.
+ initRules(cfg,players){
+  this.rules=ruleBits(cfg.rules);this.evolution=[0,0,0,0];this.oaths=0;this.oathWave=0;this.labMiss=0;
+  for(const p of this.ps){
+   p.glass=hasRule(this,'glass');p.hp=maxhp(p);
+   if(hasRule(this,'rebirth')){
+    const id=players[p.id].legacy;
+    this.addItem(p,validGift(id)?id:drawItem(this.pool(p),0))
+   }
+   if(hasRule(this,'enigma'))p.surprise=Math.floor(rand(0,4))
+  }
+ }
+ prepareWave(){
+  this.hazardsAt=[];this.learner=null;this.invaded=false;
+  this.kin=hasRule(this,'kin')?Math.floor(rand(0,4)):-1;
+  this.symbol=hasRule(this,'delusion')?Math.floor(rand(0,symbols.length)):-1;
+  this.crowd=hasRule(this,'swarms')?2:1;
+  if(hasRule(this,'evolution')&&this.wave>1&&this.wave<=13)this.evolution[Math.floor(rand(0,4))]++;
+  const place=(this.wave<this.max||this.mode===1)&&this.ps.some(p=>p.mutations.length<mutations.length)&&
+   (this.wave===1||this.labMiss>=2||Math.random()<.44);
+  this.lab=null;
+  if(place){
+   const a=rand(0,TAU),r=this.wave===1?rand(104,136):rand(140,246);
+   this.lab={x:320+(this.ps.length-1)*24+Math.round(cos(a)*r),y:320+Math.round(sin(a)*r),open:false};
+   this.labMiss=0
+  }else this.labMiss++;
+  for(const p of this.ps){
+   p.labMenu=[];p.labUsed=false;p.guess=-1;p.offered=false;p.waveItems=0;p.perkCD=0;p.trinketCD=0;
+   p.thorns=2;p.arc=3;p.splinters=4;p.toxinHits=0;p.levelAt=-10;if(this.wave>1||!p.found)p.lootAt=-10;
+   if(hasRule(this,'metamorph')){
+    const life=p.hp/maxhp(p);
+    p.h=pick(heroes.map((_,i)=>i).filter(i=>this.wave===1||i!==p.h));
+    p.skin=skinId(p,p.h);p.hp=Math.ceil(life*maxhp(p))
+   }
+   for(let j=0;j<p.followers.length;j++)this.pets.push({owner:p.id,k:5,x:320+40*j,y:346,a:0,life:9999,cd:.45,i:j})
+  }
+ }
+ discover(p){
+  if(!this.lab||this.lab.open||p.hp<=0||dist(p,this.lab)>39)return;
+  this.lab.open=true;this.lab.at=this.t;this.lab.by=p.id;
+  this.effect('ring',this.lab.x,this.lab.y,'#70fbd2',108);
+  for(const q of this.ps){
+   const available=mutations.map((_,i)=>i).filter(i=>!mutated(q,i));
+   q.labMenu=[];
+   while(available.length&&q.labMenu.length<3)q.labMenu.push(available.splice(Math.floor(rand(0,available.length)),1)[0])
+  }
+ }
+ sign(p,k,i,r=0){
+  p.lootAt=this.t;p.found={k,i,r};
+  // Prioritise a newly equipped piece over older pieces in the same slot.
+  if(k===1||k===4){
+   const id=k===1?i:items.length+i;
+   p.wearAt=this.t;p.worn=[id,...p.worn.filter(x=>x!==id)]
+  }
+ }
+ treasure(p,l,e){
+  if(e.soul)return;
+  const boss=e.boss||e.copy!==undefined||e.warden,bonus=hasRule(this,'sacrifice'),
+   luck=Math.min(.6,Math.max(0,attr(p,'luck'))*.003),first=this.wave===1&&p.waveDrops===0&&!boss;
+  const guaranteed=!p.waveItems&&p.waveDrops>=(this.wave===1?7:21);
+  const special=boss||guaranteed||p.trinketCD<=0&&p.waveItems<(bonus?7:3)&&Math.random()<(bonus?.092:.023)*(e.elite?1.4:1)*(1+luck);
+  if(special&&!first){
+   const r=Math.max(e.copy!==undefined?2:e.boss||e.warden?1:0,rollTier(this.wave+(boss?3:0),attr(p,'luck')));
+   const id=drawItem(this.pool(p),r);
+   if(id!==undefined){
+    l.item=id;p.waveItems++;p.trinketCD=bonus?2:5;
+    return
+   }
+  }
+  if(first||p.perkCD<=0&&(p.waveDrops===3||Math.random()<.12*(1+luck))){
+   l.boost=first?0:p.hp<maxhp(p)*.45&&Math.random()<.5?pick([0,6]):pick([0,1,1,2,2,3,4,5,6,7]);
+   p.perkCD=2.3
+  }
+ }
+ collectExtra(p,l){
+  if(l.boost!==undefined){
+   const i=l.boost,d=boosts[i];
+   if(i===6)this.restore(p,25);
+   else p.boosts[i]=Math.min(2*d[1],p.boosts[i]+d[1]);
+   this.effect('ring',p.x,p.y,d[2],56);
+   if(i===4)for(const z of this.loot)z.pull=true;
+   this.sign(p,0,i,d[5])
+  }
+  if(l.item!==undefined){
+   const r=items[l.item][5];
+   if(!usableSeal(p,r)){p.coins+=12+6*r;this.sign(p,6,12+6*r);return}
+   if(hasRule(this,'command')){p.seals[r]++;this.sign(p,2,r,r)}
+   else this.addItem(p,claimable(p,l.item)?l.item:pick(this.pool(p).filter(i=>items[i][5]===r)));
+   this.effect('ring',p.x,p.y,tiers[r],76)
+  }
+ }
+ grow(p,dt){
+  for(let i=0;i<p.boosts.length;i++)if(p.boosts[i]>0)p.boosts[i]=Math.max(0,p.boosts[i]-dt);
+  p.perkCD-=dt;p.trinketCD-=dt;
+  if(mutated(p,1)&&(p.thorns-=dt)<=0){
+   p.thorns=2;this.bomb(p,p.x,p.y,83,35+attr(p,'melee'),mutations[1][3],155,'melee')
+  }
+  if(mutated(p,5)&&(p.splinters-=dt)<=0){
+   p.splinters=4;
+   for(let i=0;i<9;i++)this.launch(p,p,TAU*i/9,7,29,false,false,true,true)
+  }
+  if(mutated(p,9)&&(p.arc-=dt)<=0){
+   p.arc=3;const e=this.nearest(p,this.en,null,265);
+   if(e){const n=46*machine(p);this.hurt(p,e,n,false,'shock');this.effect('zap',p.x,p.y-38,mutations[9][3],e.x,e.y);this.lightning(p,e,n,3)}
+  }
+ }
+ ruleSkill(p){
+  const i=p.surprise;if(!hasRule(this,'enigma'))return;
+  if(i===0)for(const q of this.ps)this.restore(q,Math.ceil(maxhp(q)*.3));
+  if(i===1)this.freeze(p,365,3);
+  if(i===2)for(const e of this.en.filter(e=>e.hp>0&&dist(e,p)<300).slice(0,8)){
+   this.effect('zap',p.x,p.y,powerColors.shock,e.x,e.y);this.hurt(p,e,85,false,'shock')
+  }
+  if(i===3)for(let j=0;j<18;j++)this.launch(p,p,TAU*j/18,0,48,false,true,true);
+  this.sign(p,5,i);p.surprise=mod(i+1+Math.floor(rand(0,3)),4)
+ }
+ remnants(e){
+  if(e.soul)return;
+  if(hasRule(this,'spite')&&this.hazardsAt.length<35){
+   const dir=rand(0,TAU);
+   for(const j of [-1,1])this.hazardsAt.push({x:e.x+j*27*cos(dir),y:e.y+j*27*sin(dir),r:32,t:1.3})
+  }
+  if(hasRule(this,'soul')&&!e.boss&&this.en.length<swarmLimit){
+   const z=this.spawn(0,0,1,true);
+   if(z){z.hp=z.max=Math.max(2,e.max*.23);z.speed=96;z.x=e.x;z.y=e.y;z.rad=8;z.soul=7;z.elite=false}
+  }
+ }
+ ruleStep(dt){
+  if(this.hazardsAt.length){
+   for(const z of this.hazardsAt)if((z.t-=dt)<=0){
+    this.effect('boom',z.x,z.y,'#ff525c',z.r);
+    for(const p of this.ps)if(dist(z,p)<z.r)this.damage(p,(10+this.d*.42)*(hasRule(this,'frailty')?2:1))
+   }
+   this.hazardsAt=this.hazardsAt.filter(z=>z.t>0)
+  }
+  if(!this.invaded&&this.time>=this.dur*.35&&this.time<this.dur&&this.wave%3===0&&hasRule(this,'vengeance')){
+   this.invaded=true;
+   for(const p of this.ps){
+    if(this.en.length>=swarmLimit){
+     const j=this.en.findIndex(e=>!e.boss&&!e.warden&&e.copy===undefined);
+     if(j<0)break;
+     this.en.splice(j,1)
+    }
+    const z=this.spawn(-1.6+p.id,160,3,true);
+    if(z){
+     z.copy=p.h;z.skin=p.skin;z.gun=p.ws[0].g;z.speed=69;z.hp=z.max=z.max*4;z.rad=16;z.shoot=.7;
+     this.effect('ring',z.x,z.y,'#dc8dff',65)
+    }
+   }
+  }
+ }
+ shopRule(p,act,n){
+  if(act==='mutate'&&this.lab?.open&&!p.labUsed&&p.labMenu.includes(n)&&!mutated(p,n)&&p.coins>=mutationCost(p)){
+   let prev=maxhp(p);p.coins-=mutationCost(p);p.mutations.push(n);p.labUsed=true;rebuildGear(p);
+   p.hp=Math.min(maxhp(p),p.hp+maxhp(p)-prev);this.sign(p,3,n);
+   return
+  }
+  if(act==='cashSeal'&&hasRule(this,'command')&&Number.isInteger(n)&&n>=0&&n<4&&p.seals[n]>0&&!usableSeal(p,n)){
+   p.seals[n]--;p.coins+=12+6*n
+  }
+  if(act==='claim'&&hasRule(this,'command')&&claimable(p,n)){
+   let r=items[n][5];if(p.seals[r]>0){p.seals[r]--;this.addItem(p,n)}
+  }
+  if(act==='offer'&&hasRule(this,'devotion')&&!p.offered&&validGift(n)&&p.it[items[n][0]]>0&&p.followers.length<3){
+   const key=items[n][0];p.it[key]--;p.wearVersion=(p.wearVersion||0)+1;p.followers.push(n);p.offered=true;
+   rebuildGear(p);p.hp=Math.min(maxhp(p),p.hp);this.updatePrices(p)
+  }
+  if(act==='recall'&&hasRule(this,'delusion')&&p.guess===-1&&Number.isInteger(n)&&symbols[n]&&p.coins>=10){
+   p.guess=n;
+   if(n===this.symbol){
+    const i=drawItem(this.pool(p),Math.max(1,rollTier(this.wave,attr(p,'luck'))));
+    if(i===undefined)p.coins+=25;else this.addItem(p,i)
+   }else p.coins-=10
+  }
+  if(act==='vow'&&hasRule(this,'prestige')&&this.oaths<3&&this.oathWave!==this.wave){
+   this.oaths++;this.oathWave=this.wave
+  }
  }
  startWave(){
   this.wave++;this.world=this.mode===0?this.start:mod(this.start+Math.floor((this.wave-1)/10),4);
   this.phase='play';this.time=0;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.traps=[];this.echoes=[];this.blasts=[];this.fx=[];
   this.dur=Math.min(34,21+this.wave);this.spawnCD=.4;this.bossIn=this.wave%5===0;this.elite=this.wave%((this.mode===0)?20:10)===0;
-  this.d=this.wave+(this.mode===0?this.start*2:0);
+  this.d=this.wave+(this.mode===0?this.start*2:0);this.prepareWave();
   for(const p of this.ps){
    p.x=320+p.id*55;p.y=320;p.ready=false;p.cd=p.special=p.jump=0;p.inv=1;p.guard=0;p.planted=0;p.compass=8;
    // Per-wave relics use one timer per owner, including in local co-op.
@@ -85,19 +265,30 @@ class Game{
    p.hp=Math.min(maxhp(p),Math.max(1,p.hp)+(this.wave>1?Math.ceil(maxhp(p)*.23):0));p.ws.forEach(w=>{w.cd=0;w.k=0});
   }
   for(const p of this.ps)for(let i=0;i<p.it.bait*4;i++)this.spawn(TAU*(i+.25)/(4*p.it.bait),251,2);
-  for(let i=0;i<openingCount;i++){
-   const a=(i+rand(-.18,.18))*TAU/openingCount;
+  for(let j=0;j<this.oaths;j++){
+   const e=this.spawn(-1.5+j*2,201,2,true);
+   if(e){e.warden=true;e.hp=e.max=e.max*3;e.rad=21;e.speed*=1.2}
+  }
+  const opening=openingCount*this.crowd;
+  for(let i=0;i<opening;i++){
+   const a=(i+rand(-.18,.18))*TAU/opening;
    // Stagger the two rings, keeping both inside a portrait arena.
-   this.spawn(a,(rand(136,157)+(i%2)*30)/Math.max(.6,Math.abs(cos(a))),i===7||i===21?1:0)
+   this.spawn(a,(rand(136,157)+(i%2)*30)/Math.max(.6,Math.abs(cos(a))),i%openingCount===7||i%openingCount===21?1:0)
   }
  }
  effect(k,x,y,c='',r=0,b=0){this.fx.push({id:++this.fxid,k,x,y,c,r,b,t:this.t});if(this.fx.length>165)this.fx.shift()}
- spawn(a,d,kind){
+ spawn(a,d,kind,unique=false){
+  if(kind!==4&&!unique&&this.kin>=0)kind=this.kin;
   let p=pick(this.ps.filter(p=>p.hp>0));if(!p)return;
   let boss=kind===4,scalar=1+(this.d-1)*.132+Math.pow(Math.max(0,this.d-9),1.72)*.034;
   let hp=[21,14,57,34,this.elite?610:330][kind]*scalar*(this.ps.length===2?1.45:1)*hpScale;
-  const speed=[41,75,32,48,56][kind]*rand(.9,1.12)*Math.min(2,1+.025*this.d);
-  let e={id:++this.uid,kind,boss,hp,max:hp,x:p.x+d*cos(a),y:p.y+d*sin(a),rad:[12,10,17,13,this.elite?32:26][kind],speed,phase:rand(0,6),face:1,hit:0,fire:0,ice:0,tick:0,cd:boss?2:rand(2.2,4),knx:0,kny:0,blade:0,
+  const elite=hasRule(this,'honor'),biome=hasRule(this,'dissonance')?Math.floor(rand(0,4)):undefined;
+  const foreign=biome!==undefined&&biome!==this.world;
+  hp*=(elite?1.45:1)*(1+this.evolution[0]*.14)*(foreign&&biome===0?1.2:1)/(boss||unique?1:this.crowd);
+  const speed=[41,75,32,48,56][kind]*rand(.9,1.12)*Math.min(2,1+.025*this.d)*(1+this.evolution[1]*.07)*(foreign&&biome===1?1.25:1);
+  const force=(elite?1.2:1)*(1+this.evolution[2]*.11)*(foreign&&biome===2?1.25:1);
+  const reload=1+this.evolution[3]*.14+(foreign&&biome===3?.45:0);
+  let e={id:++this.uid,kind,boss,elite,biome,force,reload,hp,max:hp,x:p.x+d*cos(a),y:p.y+d*sin(a),rad:[12,10,17,13,this.elite?32:26][kind],speed,phase:rand(0,6),face:1,hit:0,fire:0,ice:0,tick:0,cd:boss?2:rand(2.2,4),knx:0,kny:0,blade:0,
    stasis:0,mark:0,thermal:0,poison:0,doses:0,toxicTick:0,toxin:0,source:0,burn:0,arson:0,target:null,shoot:1};
   this.en.push(e);return e;
  }
@@ -109,6 +300,7 @@ class Game{
  }
  bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast'){
   r*=1+.25*p.it.blast;this.effect('boom',x,y,col,r);
+  if(hasRule(this,'chaos')&&kind==='blast')for(const q of this.ps)if(dist({x,y},q)<r)this.damage(q,Math.max(2,dmg*.18));
   for(let e of this.en)if(e.hp>0&&Math.abs(x-e.x)<r+e.rad&&Math.hypot(x-e.x,y-e.y)<r+e.rad){
    if(knock){const a=Math.atan2(e.y-y,e.x-x);e.knx=cos(a)*knock;e.kny=sin(a)*knock}
    this.hurt(p,e,dmg,false,kind);
@@ -142,7 +334,7 @@ class Game{
  }
  hurt(p,e,n,crit=false,kind='normal'){
   if(!e||e.hp<=0||!p)return;
-  const it=p.it,elite=e.boss||e.kind===2;
+  const it=p.it,elite=e.boss||e.elite||e.kind===2;
   if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=maxhp(p)*.06;
   if(elite)n*=1+it.fin*.35;
   if(it.quartz&&(e.ice>0||e.stasis>0))n*=1+.4*it.quartz;
@@ -157,6 +349,7 @@ class Game{
    if(it.lure)e.mark=4;
    if(it.abyss)n+=e.hp*(elite?.01:.09)
   }
+  if(p.glass)n*=5;
   e.hp-=n;e.hit=.081;
   this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?powerColors.crit:powerColors[kind],Math.max(1,Math.round(n)),crit?1:0);
   if(e.hp>0)return;
@@ -187,14 +380,16 @@ class Game{
   // Keep the opening and all bosses generous. Later hordes award loot in
   // groups so hundreds of kills don't trigger a stream of level-up screens.
   // Per-player counters keep one partner from using up the other's drops.
-  if(boss||--p.nextDrop<=0){
+  if(boss||e.warden||e.copy!==undefined||--p.nextDrop<=0){
    p.drops++;
-   this.loot.push({x:e.x,y:e.y,v:worth,g:boss?15:Math.random()<.46?worth:0,age:0,pull:!!it.pollen||!!it.hook&&p.drops%3===0});
+   const l={x:e.x,y:e.y,v:worth,g:boss?15:Math.random()<(e.elite?.62:.46)?worth:0,age:0,pull:!!it.pollen||!!it.hook&&p.drops%3===0};
+   this.treasure(p,l,e);this.loot.push(l);
    if(!boss){
     p.waveDrops++;
     p.nextDrop=this.wave<=5?1:3**Math.min(4,Math.floor(p.waveDrops/60))
    }
   }
+  this.remnants(e);
   if(boss||Math.random()<.15*it.frag)this.blasts.push([p,e.x,e.y,boss?118:56,boss?100:19+4*it.frag,'#ff8536']);
   else if(crit||p.kills%4===0)this.effect('boom',e.x,e.y,crit?'#ffce40':'#ff7e35',crit?43:31)
  }
@@ -218,7 +413,7 @@ class Game{
   }
  }
  damage(p,n){
-  if(p.hp<=0||p.inv>0)return;
+  if(p.hp<=0||p.inv>0||activeBoost(p,3))return;
   if(Math.random()<dodgePct(p)/100){
    p.inv=.35;this.effect('float',p.x,p.y-45,powerColors.evade,0,2);
    if(p.it.boot)this.bomb(p,p.x,p.y,86,p.it.boot*55,powerColors.melee,180,'melee');
@@ -248,15 +443,16 @@ class Game{
    this.effect('ring',p.x,p.y,'#ec89fa',52)
   }
   if(p.it.nova)this.bomb(p,p.x,p.y,78,44*p.it.nova,'#ff5977',235);
+  if(p.hp<=0&&hasRule(this,'death'))return;
   if(p.hp<=0&&p.it.phoenix&&!p.reborn){
    p.reborn=true;p.hp=Math.ceil(maxhp(p)*.3);p.inv=2;
    this.effect('float',p.x,p.y-20,powerColors.heal,p.hp,1);this.bomb(p,p.x,p.y,156,200,powerColors.fire,360,'fire')
   }
-  if(p.hp<=0&&p.it.heart){p.it.heart=0;p.hp=Math.ceil(maxhp(p)*.5);p.inv=3;this.effect('ring',p.x,p.y,'#ffff9b',130)}
+  if(p.hp<=0&&p.it.heart){p.it.heart=0;p.wearVersion=(p.wearVersion||0)+1;p.hp=Math.ceil(maxhp(p)*.5);p.inv=3;this.effect('ring',p.x,p.y,'#ffff9b',130)}
  }
  skill(p){
   if(p.cd>0||p.hp<=0||this.phase!=='play')return;
-  p.cd=cool(p);this.effect('ring',p.x,p.y,heroes[p.h][4],104);
+  p.cd=cool(p);this.ruleSkill(p);this.effect('ring',p.x,p.y,heroes[p.h][4],104);
   if(p.it.stasis)this.freeze(p,205,2);
   for(let i=0;i<p.it.sentry;i++)this.pets.push({owner:p.id,k:0,x:p.x+(i?35:-35),y:p.y-14,a:0,life:7,cd:0});
   if(p.h===0)p.special=p.inv=3;
@@ -320,6 +516,11 @@ class Game{
    s.t-=dt;if(s.t<=0)continue;
    const ox=s.x,oy=s.y;s.x+=s.dx*dt;s.y+=s.dy*dt;
    if(s.enemy){
+    if(hasRule(this,'chaos')){
+     const list=grid?(grid.get(cellId(Math.floor(s.x/96),Math.floor(s.y/96)))||[]):this.en;
+     const z=list.find(e=>e.id!==s.from&&e.hp>0&&dist(e,s)<e.rad+2);
+     if(z){this.hurt(this.nearest(z,this.ps),z,s.n,false,'blast');s.t=0;continue}
+    }
     for(let p of this.ps)if(p.hp>0&&dist(s,p)<17){this.damage(p,s.n);s.t=0;break}
     continue
    }
@@ -331,9 +532,10 @@ class Game{
     const t=clamp(((e.x-ox)*vx+(e.y-oy)*vy)/(vx*vx+vy*vy||1),0,1);
     if(Math.hypot(ox+vx*t-e.x,oy+vy*t-e.y)>e.rad+(s.g===9?10:4))continue;
     s.hits.push(e.id);
-    const cold=s.chill||s.g===7||Math.random()<it.frost*.20;
+    const cold=activeBoost(p,7)||s.chill||s.g===7||Math.random()<it.frost*.20;
     const firstCold=cold&&e.ice<=0;
     if(cold)e.ice=2;
+    if(mutated(p,4)&&++p.toxinHits%3===0)this.poison(p,e,9+s.n*.1);
     if(it.venom&&Math.random()<it.venom*.25)this.poison(p,e,Math.max(2,s.n*.08));
     if(Math.random()<it.fire*.19)this.ignite(p,e,s.n*.23);
     const type=s.g===7?'ice':s.g===4?'shock':s.g===5?'plasma':s.pet?'mech':'normal';
@@ -398,11 +600,11 @@ class Game{
    p.compass=8;for(const l of this.loot)l.pull=true;
    this.effect('ring',p.x,p.y,'#92aaff',178)
   }
-  this.equipment(p,dt);
+  this.equipment(p,dt);this.grow(p,dt);
   const speed=heroes[p.h][7]*Math.max(.4,1+pace(p)*.01+(p.escape>0?p.it.rush*.25:0));
   let step=dt*speed*p.motion;
   if(p.h===1&&p.special>0){step=dt*410;if(p.special-dt<=(p.jump-1)*.25){p.jump--;this.bomb(p,p.x,p.y,82,89*(1+p.it.power*.18),'#c5ff54',125)}}
-  p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=step*.085;
+  p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=step*.085;this.discover(p);
   p.inv-=dt;p.cd=Math.max(0,p.cd-dt);p.special=Math.max(0,p.special-dt);p.guard-=dt;
   let heal=p.it.regen*.5+(p.h===4?2/3:0)+attr(p,'regen')+(p.planted>=.6?p.it.coral*2:0);
   if(p.it.patch&&p.hp<maxhp(p)*.5)heal*=2;
@@ -420,6 +622,8 @@ class Game{
  }
  updateEnemy(e,dt){
   let p=this.nearest(e,this.ps);if(!p||e.hp<=0)return;
+  if(e.soul&&(e.soul-=dt)<=0){e.hp=0;return}
+  const biome=e.biome??this.world;
   e.hit-=dt;e.ice-=dt;e.blade-=dt;
   if(e.mark>0)e.mark-=dt;if(e.thermal>0)e.thermal-=dt;
   if(e.poison>0){
@@ -437,37 +641,47 @@ class Game{
   }
   if(e.hp<=0)return;
   if(e.stasis>0){e.stasis=Math.max(0,e.stasis-dt);return}
-  e.cd-=dt;
+  e.cd-=dt*e.reload;
   let d=dist(p,e);if(!e.boss&&d>670){let a=rand(0,TAU);e.x=p.x+cos(a)*460;e.y=p.y+sin(a)*460;d=460}
   // Recompute pursuit each step. No stop distance, no path nodes or inter-enemy blocking.
-  let chase=e.boss&&d>265?Math.max(e.speed,Math.min(650,d*.97)):e.speed;
+  let chase=(e.boss||e.warden||e.copy!==undefined)&&d>265?Math.max(e.speed,Math.min(650,d*.97)):e.speed;
   let a=angle(e,p),stride=Math.min(d,chase*(e.ice>0?.6:1)*dt);
   e.x+=cos(a)*stride+e.knx*dt;e.y+=sin(a)*stride+e.kny*dt;
   e.knx*=Math.exp(-9*dt);e.kny*=Math.exp(-9*dt);
   if(Math.abs(p.x-e.x)>1)e.face=Math.sign(p.x-e.x);
   e.phase+=stride*.155;
-  if(d<e.rad+9)this.damage(p,(e.boss?21:e.kind===2?13:8)+this.d*.62);
+  if(d<e.rad+9)this.damage(p,((e.boss?21:e.kind===2?13:8)+this.d*.62)*e.force);
   if((e.kind===2||e.boss)&&e.cd<=0&&d<(e.boss?230:92)){
    e.target={x:p.x,y:p.y,r:e.boss?82:48,t:.92};e.cd=e.boss?2.75:4;
-   if(e.boss&&this.world===3)e.target.cross=true;
+   if(e.boss&&biome===3)e.target.cross=true;
   }
   if(e.target&&(e.target.t-=dt)<=0){
-   let z=e.target;this.effect('boom',z.x,z.y,'#ff394e',z.r);for(let h of this.ps)if(dist(z,h)<z.r||z.cross&&(Math.abs(z.x-h.x)<13||Math.abs(z.y-h.y)<13)&&dist(z,h)<350)this.damage(h,19+this.d);
+   let z=e.target;this.effect('boom',z.x,z.y,'#ff394e',z.r);for(let h of this.ps)if(dist(z,h)<z.r||z.cross&&(Math.abs(z.x-h.x)<13||Math.abs(z.y-h.y)<13)&&dist(z,h)<350)this.damage(h,(19+this.d)*e.force*(hasRule(this,'frailty')?2:1));
    if(z.cross){this.effect('zap',z.x-350,z.y,cyber(),z.x+350,z.y);this.effect('zap',z.x,z.y-350,cyber(),z.x,z.y+350)}
    function cyber(){return '#ff46a4'}
-   if(e.boss&&this.world===2&&this.en.length<=swarmLimit-6)for(let i=0;i<6;i++)this.spawn(a+i*TAU/6,166,1)
+   if(e.boss&&biome===2&&this.en.length<=swarmLimit-6)for(let i=0;i<6;i++)this.spawn(a+i*TAU/6,166,1)
    e.target=null;
   }
-  if((e.kind===3||e.boss)&&d<330&&(e.shoot=(e.shoot??1)-dt)<=0){
-   let spiral=e.boss&&this.world===1;
-   e.shoot=spiral?.5:e.boss?2.6:3.2;let count=spiral?4:e.boss?(this.elite?14:9):1;
-   for(let j=0;j<count&&this.shots.length<450;j++){let b=(spiral?this.t*.63:a)+j*TAU/count;this.shots.push({x:e.x,y:e.y,dx:cos(b)*116,dy:sin(b)*116,t:3.6,enemy:true,n:10+this.d*.66})}
+  if((e.kind===3||e.boss)&&d<330&&(e.shoot=(e.shoot??1)-dt*e.reload)<=0){
+   let spiral=e.boss&&biome===1;
+   e.shoot=spiral?.5:e.boss?2.6:e.copy!==undefined?1.25:3.2;let count=spiral?4:e.boss?(this.elite?14:9):1;
+   for(let j=0;j<count&&this.shots.length<450;j++){let b=(spiral?this.t*.63:a)+j*TAU/count;this.shots.push({x:e.x,y:e.y,dx:cos(b)*116,dy:sin(b)*116,t:3.6,enemy:true,from:e.id,n:(10+this.d*.66)*e.force})}
   }
  }
  updatePets(dt){
   for(let o of this.pets){
    o.life-=dt;o.cd-=dt;
    const p=this.ps[o.owner],it=p.it;
+   if(o.k===5){
+    let a=this.t*1.5+TAU*o.i/p.followers.length;
+    o.x=p.x+cos(a)*58;o.y=p.y+sin(a)*46-5;
+    let z=this.nearest(o,this.en,null,310);
+    if(z&&o.cd<=0&&p.hp>0){
+     const r=items[p.followers[o.i]][5];o.a=angle(o,z);o.cd=.54;
+     this.launch(p,o,o.a,0,(20+12*r)*machine(p),false,false,true)
+    }
+    continue
+   }
    if(o.k===4){
     o.x=p.x-32*p.face;o.y=p.y-38+sin(this.t*3)*7;
     if(o.cd<=0){o.cd+=5;this.restore(p,6*it.nurse);this.effect('ring',o.x,o.y,powerColors.heal,26)}
@@ -498,7 +712,8 @@ class Game{
   this.pets=this.pets.filter(o=>o.life>0)
  }
  take(p,l,inCombat=true){
-  p.coins+=l.g*(1+p.it.gold*.25);p.xp+=l.v*(1+p.it.xp*.25+p.it.compass*.1);
+  this.collectExtra(p,l);
+  p.coins+=(l.g||0)*(1+p.it.gold*.25);p.xp+=(l.v||0)*(1+p.it.xp*.25+p.it.compass*.1);
   if(inCombat){
    p.finds=(p.finds||0)+1;
    if(p.it.juice&&p.finds%8===0)this.restore(p,p.it.juice*2);
@@ -511,14 +726,17 @@ class Game{
    p.picked=((p.picked||0)+1)%5;
    if(!p.picked)this.bomb(p,p.x,p.y,80,maxhp(p)*.4*p.it.cracker,'#ff95bc')
   }
-  while(p.xp>=need(p)){p.xp-=need(p);p.lv++;p.spare++;if(p.it.acorn){p.up.hp=(p.up.hp||0)+4;p.hp+=4}this.effect('ring',p.x,p.y,'#6ffeff',70)}
+  while(p.xp>=need(p)){p.xp-=need(p);p.lv++;p.spare++;p.levelAt=this.t;if(p.it.acorn){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}this.effect('ring',p.x,p.y,'#6ffeff',70)}
+ }
+ defeated(){
+  return this.ps.every(p=>p.hp<=0)||hasRule(this,'death')&&this.ps.some(p=>p.hp<=0)
  }
  step(dt,inputs){
   if(this.phase!=='play')return;
-  this.time+=dt;this.t+=dt;
+  this.time+=dt;this.t+=dt;this.ruleStep(dt);
   this.fx=this.fx.filter(f=>this.t-f.t<.76);
   if(this.time<this.dur&&(this.spawnCD-=dt)<=0&&this.en.length<swarmLimit){
-   const p=this.d,count=2*Math.min(8,Math.floor(p/6)+this.ps.length);
+   const p=this.d,count=2*this.crowd*Math.min(8,Math.floor(p/6)+this.ps.length);
    for(let i=0;i<count&&this.en.length<swarmLimit;i++){
     let lead=this.ps[0],a=this.ps.length===1&&lead.motion>.4&&Math.random()<.55?Math.atan2(lead.dy,lead.dx)+rand(-.92,.92):rand(0,TAU),kind=Math.random()<.15&&p>=3?2:Math.random()<.13&&p>=4?3:Math.random()<.23&&this.time>4?1:0;
     this.spawn(a,Math.min(385,212/Math.max(.55,Math.abs(cos(a)))),kind)
@@ -531,25 +749,23 @@ class Game{
   for(let e of this.en)this.updateEnemy(e,dt);
   for(let i=0;i<8&&this.blasts.length;i++)this.bomb(...this.blasts.shift());
   this.en=this.en.filter(e=>e.hp>0);
-  if(this.ps.every(p=>p.hp<=0)){this.phase='lost';return}
+  if(this.defeated()){this.phase='lost';return}
   for(let l of this.loot){
    l.age+=dt;const p=this.nearest(l,this.ps);if(!p)continue;
-   if(dist(l,p)<94+p.it.mag*55||l.age>7||l.pull){
+   if(dist(l,p)<94+p.it.mag*55||l.age>7||l.pull||activeBoost(p,4)){
     l.pull=true;const a=angle(l,p),step=Math.min(dist(l,p),dt*375);
     l.x+=cos(a)*step;l.y+=sin(a)*step;
     if(dist(l,p)<17){this.take(p,l);l.gone=true}
    }
   }
   this.loot=this.loot.filter(l=>!l.gone);
-  if(this.time>=this.dur&&!this.en.some(e=>e.boss)){
+  // On-pickup explosions can also end a run with Chaos or One Life.
+  if(this.defeated()){this.phase='lost';return}
+  if(this.time>=this.dur&&!this.en.some(e=>e.hp>0&&(e.boss||e.warden||e.copy!==undefined))){
    for(const l of this.loot)this.take(this.nearest(l,this.ps),l,false);
    this.loot=[];
    for(let p of this.ps)this.rewardWave(p)
    this.phase=this.wave>=this.max?'won':'shop'
-  }
-  if(this.phase!=='won'&&this.ps.some(p=>p.spare>0)){
-   this.after=this.phase;this.ps.forEach(p=>this.choose(p));
-   if(this.ps.some(p=>p.spare>0))this.phase='upgrade'
   }
  }
  pool(p){return items.map((_,i)=>i).filter(i=>items[i][0]!=='heal'&&p.it[items[i][0]]<items[i][4])}
@@ -575,7 +791,7 @@ class Game{
  train(p,n){
   const id=n-items.length,k=training[id][0],before=maxhp(p);
   p.up[k]=(p.up[k]||0)+gainAt(p,id,p.grades[n]);
-  p.hp+=maxhp(p)-before
+  p.hp+=maxhp(p)-before;this.sign(p,4,id,p.grades[n])
  }
  updatePrices(p){
   for(const entry of p.shop)if(entry)entry.cost=priceFor(p,entry.g===undefined?items[entry.key][3]:gunCost(entry.g,entry.r))
@@ -588,7 +804,7 @@ class Game{
    const r=match&&match.r<4&&[1,2,4,8][match.r]<=this.wave?match.r:rollTier(this.wave,fortune);
    p.shop.push({g,r,cost:priceFor(p,gunCost(g,r))})
   }
-  for(let j=0;j<4&&pool.length;j++){
+  if(!hasRule(this,'sacrifice'))for(let j=0;j<4&&pool.length;j++){
    const key=drawItem(pool,rollTier(this.wave,fortune));
    if(key!==undefined)p.shop.push({key,cost:priceFor(p,items[key][3])})
   }
@@ -598,18 +814,22 @@ class Game{
   const [k,,,,limit]=items[i],prev=maxhp(p);
   if(k==='heal'){p.hp=Math.min(prev,p.hp+45);return}
   if(p.it[k]>=limit)return;
-  p.it[k]++;rebuildGear(p);
+  p.it[k]++;rebuildGear(p);this.sign(p,1,i,items[i][5]);p.legacy=i;
+  if(p.it[k]>=limit){
+   p.shop=p.shop.map(a=>a?.key===i?null:a);p.choices=p.choices.filter(n=>n!==i)
+  }
+  if(k==='fare')this.updatePrices(p);
   const current=maxhp(p);
   p.hp=Math.min(current,p.hp+Math.max(0,current-prev))
  }
  rewardWave(p){
-  if(p.it.crown){p.up.hp=(p.up.hp||0)+4;p.up.dmg=(p.up.dmg||0)+4;p.hp+=4}
+  if(p.it.crown){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.up.dmg=(p.up.dmg||0)+4;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}
   if(p.it.press){
    let candidate=null;
    for(const gun of p.ws)if(gun.r<6&&(!candidate||gun.r<candidate.r))candidate=gun;
    if(candidate)candidate.r++
   }
-  p.coins+=33+this.wave*3+attr(p,'harvest');p.roll=0;p.ready=false;this.offers(p)
+  p.coins+=33+this.wave*3+this.oaths*20+attr(p,'harvest');p.roll=0;p.ready=false;this.offers(p)
  }
  action(id,act,n){
   const p=this.ps[id];if(!p)return;
@@ -617,6 +837,13 @@ class Game{
   if(act==='pause'&&this.phase==='play'){this.phase='pause';return}
   if(act==='resume'&&this.phase==='pause'){this.phase='play';return}
   if(act==='extend'&&this.phase==='won'&&this.mode===1){this.mode=2;this.max=Infinity;this.phase='shop';return}
+  if(act==='points'&&(this.phase==='play'||this.phase==='shop')&&p.spare>0&&!p.ready&&(p.hp>0||this.phase==='shop')){
+   this.after=this.phase;this.learner=id;
+   if(!p.choices.length)this.choose(p);
+   this.phase='upgrade';return
+  }
+  if(this.phase==='upgrade'&&this.learner!=null&&id!==this.learner)return;
+  if(act==='later'&&this.phase==='upgrade'){this.phase=this.after;this.learner=null;return}
   if(act==='reroll'&&this.phase==='upgrade'&&p.spare>0&&p.coins>=respecPrice(p)){
    p.coins-=respecPrice(p);p.rerolls++;this.choose(p);return
   }
@@ -626,7 +853,7 @@ class Game{
    p.rerolls=0;p.spare--;this.choose(p);
    if(gift&&this.after==='shop'&&p.it[items[n][0]]>=items[n][4])p.shop=p.shop.map(a=>a?.key===n?null:a);
    if(gift&&this.after==='shop'&&items[n][0]==='fare')this.updatePrices(p);
-   if(this.ps.every(x=>x.spare===0))this.phase=this.after;
+   if(!p.spare){this.phase=this.after;this.learner=null}
    return
   }
   if(this.phase!=='shop')return;
@@ -634,11 +861,12 @@ class Game{
    p.ready=!p.ready;if(this.ps.every(x=>x.ready))this.startWave();return
   }
   if(p.ready)return;
+  if(['mutate','claim','cashSeal','offer','recall','vow'].includes(act))return this.shopRule(p,act,n);
   if(act==='style')p.mount=(p.mount+1)%3;
   if(act==='roll'&&p.coins>=rollCost(p)){p.coins-=rollCost(p);p.roll++;this.offers(p)}
   if(act==='slot'&&p.slots<8&&p.coins>=slotsCost(p)){p.coins-=slotsCost(p);p.slots++}
   if(act==='buy'&&p.shop[n]){
-   const a=p.shop[n];if(p.coins<a.cost)return;
+   const a=p.shop[n],paid=a.cost;if(p.coins<paid)return;
    if(a.g!==undefined){
     let old=p.ws.find(w=>w.g===a.g&&w.r===a.r&&w.r<6);
     if(p.ws.length<p.slots)p.ws.push(weapon(a.g,a.r));else if(old){old.r++;p.coins+=8*p.it.tongs}else return
@@ -649,7 +877,7 @@ class Game{
     this.addItem(p,a.key);
     if(copy){p.it.locker--;this.addItem(p,a.key)}
    }
-   p.coins-=a.cost;p.shop[n]=null;
+   p.coins-=paid;p.shop[n]=null;
    if(items[a.key]?.[0]==='fare')this.updatePrices(p)
   }
   let w=p.ws[n];if(!w)return;

@@ -100,7 +100,7 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 {
  const [g,p]=start();
  for(let [key,,,,cap] of items)if(key!=='heal')p.it[key]=cap;
- p.spare=3;g.step(dt,[{}]);assert.equal(g.phase,'upgrade');
+ p.spare=3;g.step(dt,[{}]);assert.equal(g.phase,'play');g.action(0,'points');assert.equal(g.phase,'upgrade');
  for(let i=0;i<3;i++){
   assert.equal(p.choices.length,4);assert(p.choices.every(n=>n>=items.length));
   g.action(0,'choose',p.choices[0]);

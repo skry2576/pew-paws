@@ -29,7 +29,7 @@ function action(act,n=0){
  game.action(me,act,n);syncUI(true)
 }
 function local(){
- closeNet();me=0;game=new Game(config(),[config()]);lastPhase='';bind='';lastEffect=0;acc=0;syncUI()
+ rememberItem();closeNet();storeWave=-1;me=0;game=new Game(config(),[config()]);lastPhase='';bind='';lastEffect=0;acc=0;syncUI()
 }
 function closeNet(){
  if(net?.wifi)tell('close');
@@ -95,7 +95,20 @@ function doClick(act,n){
   case 'continue':return loadRun();
   case 'replace':forget();return local();
   case 'abandon':if(!net)forget();return home();
-  case 'heroes':case 'solo':case 'host':case 'join':return setup(act);
+  case 'rules':return ruleScreen();
+  case 'rule':cfg.rules^=Rule[artifacts[n][0]];persist();return ruleScreen(true);
+  case 'clearRules':cfg.rules=0;persist();return ruleScreen(true);
+  case 'rulesDone':return setup(setupType);
+  case 'inspect':return equipmentPanel();
+  case 'inspectOne':return equipmentPanel(n,true);
+  case 'inspectDone':return syncUI(true);
+  case 'store':storePage=n;return shop(game.ps[me],false);
+  case 'tryMutation':mutationPreview=n;return labPage(game.ps[me],true);
+  case 'sealTier':sealTier=n;return artifactShelf(game.ps[me],true);
+  case 'dress':styleBack=setupType;return setup('heroes');
+  case 'look':cfg.looks[cfg.h]=n;persist();return gallery(true);
+  case 'heroes':styleBack='solo';return setup(act);
+  case 'solo':case 'host':case 'join':return setup(act);
   case 'pose':galleryPose=n;return gallery(true);
   case 'coop':return coop();
   case 'book':return book(0,-1,false,0);
@@ -171,6 +184,8 @@ canvas.addEventListener('wheel',e=>{if(game?.phase==='play'){e.preventDefault();
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
  if(e.code==='Escape'&&!e.repeat&&screenName==='guide')return returnFromGuide();
+ if(e.code==='Escape'&&!e.repeat&&specialBack())return;
+ if(e.code==='KeyU'&&!e.repeat&&game?.ps[me].spare&&(game.phase==='play'||game.phase==='shop'))return action('points');
  if(e.code==='Escape'&&!e.repeat&&game){if(game.phase==='play')action('pause');else if(game.phase==='pause')action('resume');return}
  if(game?.phase!=='play')return;
  keys.add(e.code);if(e.code==='Space'){e.preventDefault();if(!e.repeat)action('skill')}

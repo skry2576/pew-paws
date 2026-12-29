@@ -6,6 +6,8 @@ const heroes=[
  ['Левиафан','Инженер','Турель','Механизмы сильнее на 30%. Собирает автоматическую турель на 18 с.','#ff825b',3,108,160,11],
  ['Адмирал','Командир','Подкрепление','Лечится на 2 ед. раз в 3 с. Зовёт трёх щенков на 16 с.','#ffd768',4,115,163,14]
 ];
+const defaultLooks=[1,3,1,0,3];
+function looksFor(a){return defaultLooks.map((v,i)=>i!==3&&Number.isInteger(a?.[i])&&a[i]>=0&&a[i]<6?a[i]:v)}
 const worlds=[
  ['Мёртвый город','Зомби-апокалипсис','Мясной гигант','#ff8665','#454769','#383c59','#686787','#96bc70','#81455a'],
  ['Сахарный лес','Конфетный кошмар','Королева карамели','#ff9ccd','#815473','#6f4966','#be799b','#ffc16e','#d2478a'],
@@ -159,8 +161,72 @@ const items=[
 ];
 const mod=(a,b)=>((a%b)+b)%b, clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),rand=(l,h)=>l+Math.random()*(h-l), pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
-const maxhp=p=>Math.max(1,Math.round(heroes[p.h][6]+p.it.life*25+attr(p,'hp')));
-const cool=p=>heroes[p.h][8]/(1+.12*p.it.skill);
+// Stable bit positions are part of the local save and co-op protocol.
+// A rule changes a whole run. Equipment and mutations belong to one hero.
+const artifacts=[
+ ['command','Выбор','Вместо случайных предметов с врагов падают печати. В магазине выбери за печать любой доступный предмет её редкости.','#71f7c8'],
+ ['sacrifice','Добыча','Предметы с врагов выпадают чаще. Обычный магазин продаёт только оружие и лечение.','#ffc15a'],
+ ['swarms','Рой','Вдвое больше рядовых врагов, у каждого вдвое меньше здоровья. Предел на арене остаётся общим.','#81e991'],
+ ['glass','Стекло','Герои наносят в 5 раз больше урона. Остаётся 10% максимального здоровья.','#75e6ff'],
+ ['honor','Честь','Все враги элитные. У них на 45% больше здоровья и на 20% больше урона. Они щедрее.','#ffcc6e'],
+ ['kin','Стая','В каждой волне один случайный вид обычных врагов. Боссы и призраки остаются.','#c897ff'],
+ ['dissonance','Разлад','Враги всех четырёх миров перемешаны. Чужаки перенимают свойство родного мира.','#ff92cc'],
+ ['evolution','Эволюция','После каждой волны враги наследуют одно усиление. До 12 усилений за забег.','#a3ef69'],
+ ['soul','Душа','После гибели обычных врагов вылетают быстрые огоньки. Огонёк живёт до 7 секунд.','#9fe7ff'],
+ ['spite','Месть','Убитые враги оставляют на земле две бомбы. Выйди из красных кругов за 1,3 секунды.','#ff7069'],
+ ['chaos','Хаос','Взрывы героев задевают всю команду, включая самого стрелка. Пули врагов могут ранить других врагов.','#ff9066'],
+ ['frailty','Хрупкость','Красные зоны ударов и бомб наносят двойной урон. Любой такой удар может стать последним.','#ffc4da'],
+ ['death','Одна жизнь','Гибель любого героя завершает забег для всей команды. Воскрешения не работают и в одиночку.','#ff718b'],
+ ['vengeance','Двойник','В волнах 3, 6, 9 и далее вторгается тёмная копия каждого героя. Победи её ради редкой добычи.','#bc92ff'],
+ ['metamorph','Перевёртыш','В начале каждой волны меняется класс героя. Оружие, вещи, доля здоровья и выбранные облики сохраняются.','#ffc46f'],
+ ['enigma','Загадка','Умение также запускает лечащий импульс, заморозку, грозу или залп. После каждого применения эффект меняется.','#99e6ff'],
+ ['devotion','Преданность','В магазине отдай предмет питомцу. Он будет сражаться до конца забега. Можно приручить троих.','#ff9ca0'],
+ ['delusion','Наваждение','Запомни знак в начале волны. В магазине угадай его за 10 монет и получи предмет. При успехе ставка вернётся.','#ebadff'],
+ ['prestige','Восхождение','Каждый магазин предлагает клятву. Каждая добавляет стража и 20 монет во все следующие волны. До трёх клятв.','#ffd961'],
+ ['rebirth','Наследие','Начни с последним предметом, полученным в прошлом забеге. Если его нет, получишь один обычный предмет.','#6cfcba']
+];
+const Rule=Object.fromEntries(artifacts.map(([id],i)=>[id,1<<i])),ruleCount=1<<artifacts.length;
+const ruleBits=v=>Number.isInteger(v)&&v>=0&&v<ruleCount?v:0;
+const hasRule=(g,k)=>!!(g.rules&Rule[k]);
+const symbols=['Луна','Молния','Лапа','Якорь'];
+const surprises=['Лечение','Мороз','Гроза','Залп'];
+const enemyGifts=['Панцирь','Спринт','Ярость','Колчан'];
+// Name, duration, tint, icon in the item atlas, description, tier.
+const boosts=[
+ ['Регенерация',8,'#68f6b0',7,'+4 здоровья в секунду',1],
+ ['Форсаж',7,'#ffd35b',1,'+65% к скорострельности',1],
+ ['Ярость',8,'#ff805d',0,'+55% к урону',1],
+ ['Щит',3,'#86d9ff',21,'Неуязвимость',2],
+ ['Магнит',6,'#cf91ff',8,'Притягивает всю добычу',2],
+ ['Спринт',7,'#5ffff5',4,'+35% к скорости бега',0],
+ ['Аптечка',0,'#ff93b7',26,'Сразу лечит на 25 здоровья',0],
+ ['Криозаряд',6,'#78dcff',19,'Все пули замедляют врагов',2]
+];
+// Mutation slots are permanent for the current run, unlike timed pick-ups.
+const mutations=[
+ ['wings','Стрекоза','+22% к скорости бега и +8% к уклонению. За спиной вырастают крылья.','#6be4ff',{pace:22,evade:8}],
+ ['horn','Таран','+32 к ближнему бою. Рога наносят дополнительный удар каждые 2 с.','#ffc674',{melee:32}],
+ ['shell','Панцирь','+35 здоровья и +12% к защите. Спину закрывают костяные пластины.','#82f4b8',{hp:35,armor:12}],
+ ['eye','Третий глаз','+16% к шансу крита и +55 к дальности. На лбу открывается глаз.','#ff9fc7',{crit:16,range:55}],
+ ['tail','Ядовитое жало','Каждая третья попавшая пуля отравляет цель. Появляется хвост с жалом.','#b6ef5f',{}],
+ ['prism','Кристаллы','+42% к силе стихий. Гребень каждые 4 с выпускает ледяные осколки.','#b6b4ff',{elem:42}],
+ ['spore','Грибница','+2 здоровья в секунду. На голове растут светящиеся грибы.','#6bf8b0',{regen:2}],
+ ['claw','Когти','+20% к урону и +10% к вампиризму. На лапах вырастают когти.','#ff8499',{dmg:20,drain:10}],
+ ['gill','Жабры','Умение заряжается на 30% быстрее. На щеках появляются плавники.','#6ff7e0',{}],
+ ['coil','Антенны','+40% к инженерии. Усики бьют цепной молнией каждые 3 с.','#fbda65',{mech:40}],
+ ['fin','Реактор','+30% к скорострельности. На спине пульсируют огненные лопасти.','#ff9352',{haste:30}],
+ ['halo','Звёздная пыль','+40 к удаче, +12 монет после волны. Над головой вращается созвездие.','#ffe578',{luck:40,harvest:12}]
+];
+const mutationCost=p=>p.mutations.length?Math.min(80,16+8*p.mutations.length):0;
+const mutated=(p,i)=>p.mutations?.includes(i);
+const activeBoost=(p,i)=>(p.boosts?.[i]||0)>0;
+const boostValue={regen:[0,4],haste:[1,65],dmg:[2,55],pace:[5,35]};
+const validGift=i=>Number.isInteger(i)&&i>=0&&i<items.length&&items[i][0]!=='heal';
+const claimable=(p,i)=>validGift(i)&&p.it[items[i][0]]<items[i][4];
+const usableSeal=(p,r)=>items.some((a,i)=>a[5]===r&&claimable(p,i));
+const skinId=(p,h)=>p.looks?.[h]??defaultLooks[h];
+const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+p.it.life*25+attr(p,'hp'))*(p.glass?.1:1)));
+const cool=p=>heroes[p.h][8]/(1+.12*p.it.skill+(mutated(p,8)?.3:0));
 const need=p=>Math.floor(8+4*p.lv+Math.pow(p.lv,1.32));
 const slotsCost=p=>20+(p.slots-2)*15;
 const rollCost=p=>p.it.voucher&&p.roll===0?0:6+p.roll*3;
@@ -197,9 +263,18 @@ const training=[
  ['harvest','Доход',[5,9,15,24],'',64,'Дополнительные монеты в конце волны','money']
 ];
 const actionCount=items.length+training.length;
-function attr(p,k){return (p.up?.[k]||0)+(p.mods?.[k]||0)}
+const extraOptions=q=>
+ (q.looks===undefined||Array.isArray(q.looks)&&q.looks.length===heroes.length&&q.looks.every(v=>Number.isInteger(v)&&v>=0&&v<=5))&&
+ (q.rules===undefined||q.rules===ruleBits(q.rules))&&
+ (q.legacy===undefined||q.legacy===-1||validGift(q.legacy));
+const netActions=['ready','pause','resume','extend','skill','slot','roll','merge','main','style','buy','sell','choose','reroll','points','later','mutate','claim','cashSeal','offer','recall','vow'];
+function attr(p,k){
+ const bonus=boostValue[k];
+ return (p.up?.[k]||0)+(p.mods?.[k]||0)+(bonus&&activeBoost(p,bonus[0])?bonus[1]:0)
+}
 function rebuildGear(p){
  const a=p.it,m=p.mods={};
+ for(const i of p.mutations||[])for(const [k,v] of Object.entries(mutations[i][4]))m[k]=(m[k]||0)+v;
  for(const [key,,,,,,mods] of items)if(mods&&a[key]){
   for(const k in mods)m[k]=(m[k]||0)+a[key]*mods[k]
  }

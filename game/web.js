@@ -35,7 +35,7 @@ window.addEventListener('resize',paintSky);
 new ResizeObserver(resize).observe(shell);
 function updatePanel(){
  const i=game?.ps[me]?.h??cfg.h;
- $('#webFace').innerHTML=img(faceSprites[i]);
+ $('#webFace').innerHTML=img(Wardrobe.portrait(i,game?.ps[me]?.skin??cfg.looks[i]));
  $('#power').textContent=game||screenName==='setup'?heroes[i][2]:'Способность';
  $('#fresh').hidden=screenName!=='home'||!$('#fresh').hasAttribute('href')
 }

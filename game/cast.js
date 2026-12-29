@@ -341,5 +341,6 @@ function drawActor(c,p,t,holding=false){
   pic(c,dredger[Number(moving)][phase],-3,-4,1.25);return
  }
  const pose=moving?phase:mod(t+p.id,4.3)>4.16?10:8+Number(sin(t*3)>0);
+ if(Wardrobe.names[p.h]?.[p.skin])return pic(c,Wardrobe.frame(p.h,p.skin,pose,holding),0,-25,1.25);
  pic(c,castPose(p.h,pose,holding),0,p.h===2?-23:-15,1.25)
 }

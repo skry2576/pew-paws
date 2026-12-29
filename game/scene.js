@@ -99,12 +99,13 @@ const sleeveBrushes=heroes.map((_,h)=>{
 });
 function sleeves(c,p,ax,ay,dx,dy){
  const h=p.h,sign=p.ws[0].side||(dx<0?-1:1);
- const trim=[gold,furColors.lime,furColors.fur,null,gold][h];
+ const kit=Wardrobe.hands(p),trim=kit?.trim||[gold,furColors.lime,furColors.fur,null,gold][h];
  const arm=h===2?13:9,oneHand=dy<-.52,center=p.y-hopHeight(p);
  const toGrid=(x,origin)=>Math.round((x-origin)/1.25);
  for(let j of [1,-1]){
-  if(h===2&&j===1)continue;
-  const side=h===2?p.face:j*sign,upper=p.x+side*(h===2?20:arm),top=center-(h===2?23:h===0?5:3);
+  const raised=h===2&&(!kit||p.skin===1);
+  if(raised&&j===1)continue;
+  const side=raised?p.face:j*sign,upper=p.x+side*(h===2?20:arm),top=center-(kit?(h===2?20:10):h===2?23:h===0?5:3);
   // For vertical shots, the near paw carries the stock and the other curls
   // into a guard. Avoid stretching a limb the whole width of the character.
   let relaxed=h!==2&&oneHand&&j<0,handle=oneHand?-5:j*8;
@@ -112,14 +113,15 @@ function sleeves(c,p,ax,ay,dx,dy){
   const ty=relaxed?top+7:ay+handle*dy+(oneHand?0:4);
   const ex=upper+side*2,ey=top+5+Math.round(sin(p.walk)*p.motion*j*2);
   for(let i=0;i<3;i++){
-   const brush=sleeveBrushes[h][i],q=i===2?-1:0;
+   const brush=(kit?.brush||sleeveBrushes[h])[i],q=i===2?-1:0;
    function dab(a,b,x,y){
     const u=toGrid(a,p.x),v=toGrid(b,center);
     const du=toGrid(x,p.x)-u,dv=toGrid(y,center)-v;
     const n=Math.max(1,Math.ceil(Math.max(Math.abs(du),Math.abs(dv))/(i===2?1:2)));
     for(let k=0;k<=n;k++){
      const sx=u+Math.round(du*k/n),sy=v+Math.round(dv*k/n)+q;
-     c.drawImage(brush,Math.round(p.x+sx*1.25)-8,Math.round(center+sy*1.25)-8,15,15)
+     const edge=kit?10:8,w=kit?20:15;
+     c.drawImage(brush,Math.round(p.x+sx*1.25)-edge,Math.round(center+sy*1.25)-edge,w,w)
     }
    }
    dab(upper,top,ex,ey);dab(ex,ey,tx,ty)
@@ -134,7 +136,7 @@ function sleeves(c,p,ax,ay,dx,dy){
    const x=tx*.62+ex*.38,y=ty*.62+ey*.38;
    box(c,x-1,y-3,2,4,trim);box(c,x,y+1,2,2,trim)
   }
-  if(j===1&&!oneHand||relaxed)pic(c,grips[h],tx,ty,h===2?1:.86)
+  if(j===1&&!oneHand||relaxed)pic(c,kit?.grip||grips[h],tx,ty,h===2?1:.86)
  }
 }
 function drawArmament(c,p,i,t){
@@ -148,7 +150,7 @@ function drawArmament(c,p,i,t){
  if(w.r)box(c,-6,-5,7,2,tiers[rankTier(w.r)]);c.restore();
  if(paws){
   let reach=dy<-.52?5:7;
-  pic(c,grips[p.h],ax-reach*dx,ay-reach*dy+(dy<-.52?0:4),p.h===2?1.04:.88)
+  pic(c,Wardrobe.hands(p)?.grip||grips[p.h],ax-reach*dx,ay-reach*dy+(dy<-.52?0:4),p.h===2?1.04:.88)
  }
 }
 function rearWeapon(p,i,t){
@@ -173,11 +175,17 @@ function body(c,p,t,fx=true){
  }
  if(fx)for(let i=0;i<p.ws.length;i++)if(rearWeapon(p,i,t))drawArmament(c,p,i,t);
  c.save();c.translate(Math.round(p.x),Math.round(y));c.scale(dir,1);
+ genome(c,p,t,false);
  drawActor(c,p,t,fx&&p.mount===0&&p.ws.length>0);
+ genome(c,p,t,true);
  c.restore();c.globalAlpha=1;
  if(!fx)return;
  if(p.inv>0||p.it.shield&&p.guard<=0)ring(c,p.x,y-6,31,p.inv>0?v:'#79cafa',1.6);
- for(let i=0;i<p.ws.length;i++)if(!rearWeapon(p,i,t))drawArmament(c,p,i,t)
+ for(let i=0;i<p.ws.length;i++)if(!rearWeapon(p,i,t))drawArmament(c,p,i,t);
+ if(p.worn){
+  c.save();c.translate(Math.round(p.x),Math.round(y));c.scale(dir,1);
+  wear(c,p,t,p.focus);c.restore();timedWear(c,p,t)
+ }
 }
 // Compact glyphs keep stacked effects legible even in low-effects mode.
 const sigils={
@@ -208,6 +216,9 @@ function statusRow(c,e,sc,bar){
  if(e.mark>0)c.drawImage(sigils.mark,x,y,12,12)
 }
 function enemy(c,e,world,t,full=true){
+ if(e.soul){pic(c,echoSpirit,e.x,e.y+Math.round(sin(e.phase)*3),1,e.face<0);return}
+ if(e.copy!==undefined){shadowHero(c,e,t);return}
+ world=e.biome??world;
  let sc=e.kind===4?(e.rad>26?4.5:3.75):[2,1.65,2.65,2][e.kind],s=sin(e.phase),w=worlds[world];
  oval(c,e.x,e.y+sc*7,sc*8,sc*3,'#170d2788');
  c.save();c.translate(Math.round(e.x),Math.round(e.y));c.scale(e.face,1);
@@ -233,7 +244,8 @@ function enemy(c,e,world,t,full=true){
    box(c,x,y,5,5,'#347a55');box(c,x,y,4,4,'#b8fc5e');box(c,x,y,2,2,ivory)
   }
  }
- const bar=e.boss||e.kind===2&&e.hp<e.max;
+ if(e.elite||e.warden)pic(c,crest,e.x,e.y-sc*10-3,e.warden?1.45:.8);
+ const bar=e.boss||e.warden||e.kind===2&&e.hp<e.max;
  statusRow(c,e,sc,bar);
  if(bar){
   box(c,e.x-22,e.y-sc*13-3,44,5,ink);box(c,e.x-21,e.y-sc*13-2,Math.ceil(42*e.hp/e.max),3,hot)
@@ -343,7 +355,13 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
    c.restore()
   }
  }
+ drawLab(c,g,p,z,width,height,full);
+ for(const b of g.hazardsAt||[])if(visible(b)){
+  oval(c,b.x,b.y,b.r,b.r,'#fa325228');ring(c,b.x,b.y,b.r,'#ff696b',2);
+  ring(c,b.x,b.y,b.r*(1-b.t/1.3),'#ffbc75',2);pic(c,redCharge,b.x,b.y-2,1+Math.round((1.3-b.t)*3)*.08)
+ }
  for(let l of g.loot)if(visible(l)){
+  if(l.item!==undefined||l.boost!==undefined){extraLoot(c,g,l,full);continue}
   light(c,l.x,l.y,16,l.g?gold:cy,.5);pic(c,l.g?coinSprite:crystalSprite,l.x,l.y+sin(l.age*6)*2,l.g?1:.85)
  }
  for(let e of g.en)if(e.target){
@@ -361,7 +379,10 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
  }
  for(let o of g.pets){
   if(!visible(o))continue;
-  if(o.k===2){
+  if(o.k===5){
+   pic(c,allyBud,o.x,o.y+sin(11*t)*2,1.12,cos(o.a)<0);
+   pic(c,itemSprites[g.ps[o.owner].followers[o.i]],o.x+5,o.y+7,.53)
+  }else if(o.k===2){
    if(full)light(c,o.x,o.y,34,powerColors.shock,.8);
    oval(c,o.x,o.y+10,16,6,'#130d2699');pic(c,itemSprites[100],o.x,o.y,1.8)
   }else if(o.k===3){
@@ -372,7 +393,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   }else if(o.k===4){
    if(full)light(c,o.x,o.y,23,powerColors.heal,.6);
    pic(c,itemSprites[71],o.x,o.y,1.16)
-  }else if(o.k===1){pic(c,faceSprites[4],o.x,o.y+sin(15*t)*2,.88,cos(o.a)<0)}
+  }else if(o.k===1){pic(c,Wardrobe.portrait(4,g.ps[o.owner]?.looks?.[4]),o.x,o.y+sin(15*t)*2,.88,cos(o.a)<0)}
   else {pic(c,turretBase,o.x,o.y+6,1.5);c.save();c.translate(o.x,o.y);c.rotate(o.a);if(cos(o.a)<0)c.scale(1,-1);pic(c,weaponSprites[6],7,0,.98);c.restore()}
  }
  for(let q of g.ps){
@@ -393,7 +414,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   for(let i=0;i<q.it.orbit;i++){let o=satellite(q,i,t);ring(c,o.x,o.y,8,cy,3);line(c,o.x-8,o.y,o.x+8,o.y,ivory,3);light(c,o.x,o.y,22,cy)}
   if(q.hp>0){oval(c,q.x,q.y+12,24,9,q.id===p.id?'#76ffff':'#ffd659');oval(c,q.x,q.y+12,21,7,'#364968')}
   body(c,q,t);
-  if(g.ps.length>1&&q.hp>0){box(c,q.x-17,q.y-49,34,5,ink);box(c,q.x-16,q.y-48,32*q.hp/maxhp(q),3,q===p?cy:gold)}
+  if(g.ps.length>1&&q.hp>0){const top=q.y-attachment(q).floor-12-hopHeight(q);box(c,q.x-17,top,34,5,ink);box(c,q.x-16,top+1,32*q.hp/maxhp(q),3,q.id===p.id?cy:gold)}
  }
  for(let s of g.shots)if(visible(s)){
   if(s.enemy){light(c,s.x,s.y,25,'#ff112a');oval(c,s.x,s.y,8,8,'#ff4363');oval(c,s.x,s.y,4,4,ivory);continue}
