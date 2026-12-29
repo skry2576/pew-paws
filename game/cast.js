@@ -162,8 +162,8 @@ const flyingEars=[castHead(1,false,-1),faceSprites[1],castHead(1,false,1)];
 
 // The floor is row 56 and the aiming pivot is (32,44). Offset the upper
 // body during a gait, keeping the support foot in contact with the ground.
-function castFrame(h,pose,holding){
- if(h===2)return sumoFrame(pose,holding);
+function castFrame(h,pose,holding,form){
+ if(h===2)return sumoFrame(pose,holding,form);
  if(h!==0)return trackFrame(h,pose,holding);
  const state=Wardrobe.gait(h,pose),step=sin(state.phase),lift=-state.lift;
  const swing=Math.round(step*3),y=43-lift,idle=pose===Wardrobe.rest+1?1:0;
@@ -276,12 +276,12 @@ function trackFrame(h,pose,holding){
  }),0,0);
  return frame
 }
-function sumoFrame(pose,holding){
+function sumoFrame(pose,holding,form=0){
  const state=Wardrobe.gait(2,pose),shift=Math.round(sin(state.phase)*2);
  const y=3+state.lift,k='#281932',m='#41314b',s='#594461',w='#fff4f5',shade='#ebdaef',p='#ff92ac';
  const base=pixels(72,76,(R,E,L,P,S)=>{
   for(const j of [-1,1]){
-   const leg=state.leg(j),x=36+j*14+leg.dx,v=66+leg.dy;
+   const leg=state.leg(j),step=Wardrobe.foothold(form,j,state.running),x=36+j*14+leg.dx+step.x,v=66+leg.dy+step.y;
    E(x,v-10,6,7,k);E(x,v-10,5,6,shade);R(x-4,v-11,8,4,w);
    E(x,v-5,6,6,k);E(x,v-5,5,5,m);E(x+j,v,5,3,k);E(x+j,v-1,4,2,m);
    for(const a of [-3,0,3]){
@@ -338,18 +338,19 @@ function sumoFrame(pose,holding){
  return base
 }
 const castCache=new Map();
-function castPose(h,pose,holding){
- const key=(h*(Wardrobe.runFrames+3)+pose)*2+Number(holding);
- if(!castCache.has(key))castCache.set(key,castFrame(h,pose,holding));
+function castPose(h,pose,holding,form=0){
+ const key=((h*(Wardrobe.runFrames+3)+pose)*2+Number(holding))*Wardrobe.formCount+form;
+ if(!castCache.has(key))castCache.set(key,castFrame(h,pose,holding,form));
  return castCache.get(key)
 }
 const runPose=p=>Math.floor(mod(p.walk,TAU)*Wardrobe.runFrames/TAU);
-function drawActor(c,p,t,holding=false){
+function drawActor(c,p,t,holding=false,lean=0){
+ const form=holding&&p.h===2&&p.ws?.length?p.ws[0].g+1+lean*10:0;
  const moving=p.motion>.1,phase=moving?runPose(p):mod(Math.floor(t*5),8);
  if(p.h===3){
   pic(c,dredger[Number(moving)][phase],-3,-4,1.25);return
  }
  const pose=moving?phase:Wardrobe.rest+(mod(t+p.id,4.3)>4.16?2:Number(sin(t*3)>0));
- if(Wardrobe.names[p.h]?.[p.skin])return pic(c,Wardrobe.frame(p.h,p.skin,pose,holding),0,-25,1.25);
- pic(c,castPose(p.h,pose,holding),0,p.h===2?-23:-15,1.25)
+ if(Wardrobe.names[p.h]?.[p.skin])return pic(c,Wardrobe.frame(p.h,p.skin,pose,holding,form),0,-25,1.25);
+ pic(c,castPose(p.h,pose,holding,form),0,p.h===2?-23:-15,1.25)
 }

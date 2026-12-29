@@ -216,10 +216,27 @@ function runningPaws(d,m,b,center,style){
   }else if(h===1||h===0)o(tip===cream?white:lit,px-6,py-10,9,4)
  }
 }
-function model(h,v,pose=rest,armed=false){
+// Foot offsets in body pixels, indexed by the equipped weapon. The leading
+// foot follows the attack side. The sole still lands on the gait's contact row.
+const footwork=[
+ [0,0,0],[5,5,0],[1,4,1],[4,7,2],[6,2,0],[7,3,1],
+ [1,6,2],[4,1,3],[3,6,0],[3,3,2],[6,6,1]
+];
+// Offset the leg endpoints by the weight transfer in the upper body.
+// Each stance keeps its own planted feet, even when the sprite is mirrored.
+const balance=[[0,0],[-2,1],[3,1],[1,1],[1,-1],[1,2]];
+const formCount=(footwork.length-1)*balance.length+1;
+function foothold(form,j,running){
+ const stance=form?(form-1)%10+1:0,lean=form?Math.floor((form-1)/10):0;
+ const [x,y]=balance[lean];
+ const [back,front,depth]=footwork[stance];
+ const span=running?.42:1;
+ return {x:j*Math.round((j>0?front:back)*span)-x,y:(j>0?-Math.round(depth*span):0)-y}
+}
+function model(h,v,pose=rest,armed=false,form=0){
  const out=raster(80,80),u=8,X=origins[h][v],Y=bases[h],d=pen(out,X,Y,u,40,72);
  const state=gait(h,pose),{running:walking,phase:t,leg}=state;
- const m={h,v,X,Y,pose,armed,walking,t,leg,up:u*state.lift,blink:pose===rest+2,
+ const m={h,v,X,Y,pose,armed,form,walking,t,leg,up:u*state.lift,blink:pose===rest+2,
   waft:state.lag*u,turn:state.turn*u};
  const b=details(d,m);
  if(h===0)catLook(d,m,b);
@@ -511,8 +528,9 @@ function sumoLook(d,m,b){
  }
  for(let j of [1,-1]){
   if(kick&&j===1)continue;
-  const stride=m.leg(j),a=x+j*(v===0?131:111)+stride.dx*8,y=642+stride.dy*8;
-  const knee=x+j*99+stride.dx*3+stride.heel*24;
+  const stride=m.leg(j),step=foothold(m.form,j,walking);
+  const a=x+j*(v===0?131:111)+(stride.dx+step.x)*8,y=642+(stride.dy+step.y)*8;
+  const knee=x+j*99+stride.dx*3+stride.heel*24+step.x*6;
   band(shade,90,[x+j*88,552+up,knee,584+up,a,y-18],K,12);
   e(fur,knee,y-50,51,45);o(hi,knee-j*8,y-65,29,18);
   move(0,0,()=>padFoot(a+j*3,y-4,j),stride.angle,a,y-4)
@@ -785,10 +803,10 @@ function dogLook(d,m,b){
 // Convert packed RGBA to native bytes only on the first use of each pose.
 // All portraits, arm brushes and combat frames reuse their canvases.
 const frames=new Map(),faces=new Map(),brushes=new Map();
-function frame(h,v,pose=rest,armed=false){
- const id=((h*5+v)*(runFrames+3)+pose)*2+Number(armed);
+function frame(h,v,pose=rest,armed=false,form=0){
+ const id=(((h*5+v)*(runFrames+3)+pose)*2+Number(armed))*formCount+form;
  if(!frames.has(id)){
-  const a=model(h,v,pose,armed),cv=sheet(a.w,a.h),c=cv.getContext('2d'),q=c.createImageData(a.w,a.h);
+  const a=model(h,v,pose,armed,form),cv=sheet(a.w,a.h),c=cv.getContext('2d'),q=c.createImageData(a.w,a.h);
   for(let j=0;j<a.data.length;j++){
    const col=a.data[j],i=j*4;
    if(col){q.data[i]=col>>>24;q.data[i+1]=(col>>>16)&255;q.data[i+2]=(col>>>8)&255;q.data[i+3]=255}
@@ -827,5 +845,5 @@ function hands(p){
  }
  return brushes.get(key)
 }
-return {frame,portrait,hands,names:LOOKS,gait,runFrames,rest}
+return {frame,portrait,hands,names:LOOKS,gait,foothold,runFrames,rest,balance,formCount}
 })();

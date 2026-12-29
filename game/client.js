@@ -117,6 +117,15 @@ function doClick(act,n){
   case 'solo':case 'host':case 'join':return setup(act);
   case 'pose':galleryPose=n;return gallery(true);
   case 'coop':return coop();
+  case 'fieldOpen':return fieldOpen(n);
+  case 'fieldDone':return closeField();
+  case 'fieldTab':return fieldPage(n);
+  case 'planHero':fieldHero=n;return fieldPage(0);
+  case 'fieldWorld':fieldWorld=n;return fieldPage(2);
+  case 'trackPlan':return trackPlan(n);
+  case 'setRisk':
+   if(!game&&validDifficulty(n)){cfg.difficulty=n;persist()}
+   return closeField();
   case 'book':return book(0,-1,false,0);
   case 'bookTier':return book(bookTab,bookSelected,false,n);
   case 'guide':return guide();
@@ -133,7 +142,7 @@ function doClick(act,n){
   }
   case 'fx':cfg.full=!cfg.full;persist();return settings();
   case 'sound':cfg.sound=!cfg.sound;persist();audioStart();return settings();
-  case 'hero':case 'mount':case 'mode':case 'world':case 'gun':{
+  case 'hero':case 'mount':case 'mode':case 'world':case 'difficulty':case 'gun':{
    if(act==='mount')cfg.styles[cfg.h]=n;
    else if(act==='hero'){
     cfg.byRack[rackType(cfg.h)]=cfg.g;
@@ -142,7 +151,7 @@ function doClick(act,n){
    else cfg[act]=n;
    persist();return setup(setupType,true)
   }
-  case 'retry':return local();
+  case 'retry':cfg.difficulty=game.difficulty;return local();
   case 'start':
    if(setupType!=='solo')return connect();
    if(saved())return show('replace','<div class="modal"><h2>Начать новый забег?</h2><p>Это заменит сохранение предыдущего забега.</p>'+btn('replace','Начать заново')+btn('continue','Продолжить сохранённый','gold')+btn('home','Назад')+'</div>','overlay');

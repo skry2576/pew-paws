@@ -42,7 +42,10 @@ function validState(g){
  const gun=w=>w&&index(w.g,guns.length)&&index(w.r,7);
  const distinct=(a,n)=>array(a,n)&&new Set(a).size===a.length;
  const mutation=i=>index(i,mutations.length);
- if(!g||!index(g.wave,1e10)||g.wave===0||!index(g.mode,3)||g.rules!==ruleBits(g.rules)||!index(g.oaths,4)||!index(g.oathWave,g.wave+1)||
+ if(!g||!validDifficulty(g.difficulty)||!index(g.formation,formations.length)||
+   !array(g.shells,6)||!g.shells.every(s=>position(s)&&Number.isFinite(s.ox)&&Number.isFinite(s.oy)&&
+     (s.line===undefined||Number.isFinite(s.line)&&Number.isFinite(s.gap)&&s.gap>=120&&s.gap<=240)&&Number.isFinite(s.r)&&Number.isFinite(s.span)&&s.r>0&&s.r<=96&&s.span>=.8&&s.span<=2&&Number.isFinite(s.t)&&s.t<=s.span&&typeof s.hot==='boolean'&&s.t>=-emberLife(s))||
+   !index(g.wave,1e10)||g.wave===0||!index(g.mode,3)||g.rules!==ruleBits(g.rules)||!index(g.oaths,4)||!index(g.oathWave,g.wave+1)||
    !array(g.evolution,4)||g.evolution.length!==4||!g.evolution.every(x=>index(x,13))||
    !array(g.hazardsAt,36)||!g.hazardsAt.every(b=>position(b)&&Number.isFinite(b.r)&&Number.isFinite(b.t))||
    g.lab&&(!position(g.lab)||typeof g.lab.open!=='boolean')||
@@ -75,6 +78,7 @@ function validState(g){
  return array(g.pools,8)&&array(g.traps,96)&&g.traps.every(a=>position(a)&&index(a.k,3)&&
    (a.k!==2||Number.isFinite(a.tick)&&Number.isFinite(a.r)))&&
   array(g.en,swarmLimit+4)&&g.en.every(e=>position(e)&&index(e.kind,5)&&
+   (e.dash===undefined||e.dash&&Number.isFinite(e.dash.a)&&Number.isFinite(e.dash.t)&&Number.isFinite(e.dash.length)&&e.dash.length>=0&&e.dash.length<=230)&&
    (e.biome===undefined||index(e.biome,4))&&(e.copy===undefined||index(e.copy,5)&&index(e.skin,6)&&index(e.gun,guns.length)))&&
   array(g.pets,96)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,6)&&(o.k!==5||index(o.i,g.ps[o.owner].followers.length))&&(o.g===undefined||index(o.g,guns.length))&&
    (o.k!==0||o.g===undefined||index(o.r,7)&&Number.isFinite(o.kick)))&&

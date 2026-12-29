@@ -501,6 +501,13 @@ function shadowHero(c,e,t){
  oval(c,x,y+11,20,6,'#942858');light(c,x,y-4,35,'#fe176d',.4);
  const q={h:e.copy,skin:e.skin,id:0,walk:e.phase,motion:1};
  c.save();c.translate(x,y);c.scale(e.face*.84,.84);c.filter='brightness(0.55) sepia(1) hue-rotate(260deg) saturate(5)';
- drawActor(c,q,t,true);c.filter='none';pic(c,armArt(e.copy,e.gun),e.copy===3?-34:20,e.copy===3?-38:0,.95);c.restore();
+ if(e.copy===2){
+  const w=weapon(e.gun);
+  Object.assign(q,{ws:[w],face:1,x:0,y:0,mutations:[]});
+  drawActor(c,q,t,true);drawMelee(c,q,w,t)
+ }else{
+  drawActor(c,q,t,true);c.filter='none';pic(c,armArt(e.copy,e.gun),e.copy===3?-34:20,e.copy===3?-38:0,.95)
+ }
+ c.restore();
  print(c,'ТЕНЬ',x,y-58,10,'#ffa6dc');box(c,x-16,y-51,32,4,ink);box(c,x-15,y-50,Math.ceil(30*e.hp/e.max),2,'#ff4894')
 }

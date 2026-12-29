@@ -17,7 +17,7 @@ function allowedRate(ip,join){
 function player(cfg){
  if(!cfg||!extraOptions(cfg))throw Error();
  for(const [k,max] of Object.entries({h:4,g:9,mount:2,mode:2,world:3}))if(!Number.isInteger(cfg[k])||cfg[k]<0||cfg[k]>max)throw Error();
- return {cfg:{h:cfg.h,g:cfg.g,mount:cfg.mount,mode:cfg.mode,world:cfg.world,looks:cfg.looks,rules:cfg.rules,legacy:cfg.legacy},token:crypto.randomBytes(20).toString('hex'),at:Date.now(),seq:0,joy:{x:0,y:0}}
+ return {cfg:{h:cfg.h,g:cfg.g,mount:cfg.mount,mode:cfg.mode,difficulty:cfg.difficulty,world:cfg.world,looks:cfg.looks,rules:cfg.rules,legacy:cfg.legacy},token:crypto.randomBytes(20).toString('hex'),at:Date.now(),seq:0,joy:{x:0,y:0}}
 }
 function snapshot(g,last){
  const {blasts,echoes,...rest}=g;

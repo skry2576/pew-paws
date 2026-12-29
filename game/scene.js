@@ -97,7 +97,7 @@ const sleeveBrushes=heroes.map((_,h)=>{
  const r=h===2?4:3;
  return [ink,base,mid].map((color,i)=>pixels(12,12,(R,E)=>E(6,6,i===0?r+1:i===1?r:1,i===0?r+1:i===1?r:1,color),null))
 });
-function sleeves(c,p,ax,ay,dx,dy,targets){
+function sleeves(c,p,ax,ay,dx,dy){
  const h=p.h,sign=p.ws[0].side||(dx<0?-1:1);
  const kit=Wardrobe.hands(p),trim=kit?.trim||[gold,furColors.lime,furColors.fur,null,gold][h];
  const arm=h===2?16:h===4?12:9,center=p.y-hopHeight(p);
@@ -105,12 +105,11 @@ function sleeves(c,p,ax,ay,dx,dy,targets){
  const drop=clamp((-dy-.32)/.52,0,1),ease=drop*drop*(3-2*drop);
  const toGrid=(x,origin)=>Math.round((x-origin)/1.25);
  for(let j of [1,-1]){
-  const aim=targets?.[j===1?0:1];
-  const side=aim?.side??j*sign,upper=p.x+side*arm+turn,top=center+(h===2&&p.skin!==0?-21:kit?-10:-7)+lift;
+  const side=j*sign,upper=p.x+side*arm+turn,top=center+(h===2&&p.skin!==0?-21:kit?-10:-7)+lift;
   const guard=j>0?ease:0;
   const handle=j>0?8:-6;
   const wx=ax+handle*dx,wy=ay+handle*dy+4-ease*3;
-  const tx=aim?.x??wx+(upper+sign*3-wx)*guard,ty=aim?.y??wy+(top+9-wy)*guard;
+  const tx=wx+(upper+sign*3-wx)*guard,ty=wy+(top+9-wy)*guard;
   // Keep the elbow below the shoulder as the wrist follows recoil. A
   // shorter reach means a deeper bend rather than a shrinking sleeve.
   const range=Math.hypot(tx-upper,ty-top),len=h===2?17:12;
@@ -141,7 +140,7 @@ function sleeves(c,p,ax,ay,dx,dy,targets){
    const x=tx*.62+ex*.38,y=ty*.62+ey*.38;
    box(c,x-1,y-3,2,4,trim);box(c,x,y+1,2,2,trim)
   }
-  if(!aim&&j===1){
+  if(j===1){
    pic(c,kit?.grip||grips[h],tx,ty,h===2?1:.86);
    if(mutated(p,7))pic(c,anatomy[7],tx+3*sign,ty+3,.39,sign<0)
   }
@@ -170,9 +169,15 @@ function rearWeapon(p,i,t){
  return grip(p,i,t).y<p.y-hopHeight(p)-17
 }
 function body(c,p,t,fx=true){
- const h=p.h,dir=p.face,m=p.motion,v=heroes[h][4],y=p.y-hopHeight(p);
+ const h=p.h,m=p.motion,v=heroes[h][4],y=p.y-hopHeight(p);
+ const held=h===2&&fx&&p.ws.length?p.ws[0]:null;
+ const dir=held?guardSide(p,held,t):p.face,lean=held?weightPose(held,t):0;
  if(p.hp<=0){print(c,'✚',p.x,p.y,32,hot);return}
  if(fx)oval(c,p.x,p.y+13,19,6,'#160c2a94');
+ if(lean){
+  const [x,y]=Wardrobe.balance[lean];
+  c.save();c.translate(dir*Math.round(x*1.25),Math.round(y*1.25))
+ }
  if(h===0&&p.special>0)c.globalAlpha=.48;
  if(fx&&p.mount===2&&h!==2)for(let i=0;i<p.ws.length;i++){
   const w=p.ws[i],o=grip(p,i,t),side=i%2?1:-1;
@@ -189,7 +194,7 @@ function body(c,p,t,fx=true){
  c.save();c.translate(Math.round(p.x),Math.round(y));c.scale(dir,1);
  if(fx&&(p.inv>0||p.it.shield&&p.guard<=0))ring(c,0,-6,31,p.inv>0?v:'#79cafa',1.6);
  genome(c,p,t,false);
- drawActor(c,p,t,fx&&handHeld(p,0)&&p.ws.length>0);
+ drawActor(c,p,t,fx&&handHeld(p,0)&&p.ws.length>0,lean);
  genome(c,p,t,true);
  c.restore();c.globalAlpha=1;
  if(!fx)return;
@@ -198,6 +203,7 @@ function body(c,p,t,fx=true){
   c.save();c.translate(Math.round(p.x),Math.round(y));c.scale(dir,1);
   wear(c,p,t,p.focus);c.restore();timedWear(c,p,t)
  }
+ if(lean)c.restore();
 }
 // Compact glyphs keep stacked effects legible even in low-effects mode.
 const sigils={
@@ -226,6 +232,97 @@ function statusRow(c,e,sc,bar){
  if(e.poison>0){c.drawImage(sigils.poison,x,y,12,12);x+=12}
  if(frost){c.drawImage(sigils.ice,x,y,12,12);x+=12}
  if(e.mark>0)c.drawImage(sigils.mark,x,y,12,12)
+}
+// Hazard cues survive the reduced-effects setting. Geometry uses exactly
+// the collision radius, warning time and locked aim in the simulation.
+const batterySight=make(17,17,(R,E,L)=>{
+ E(8,8,6,6,'#be284d');E(8,8,5,5,'#ff9476');E(8,8,4,4,ink);
+ R(7,1,3,5,'#ffc47a');R(7,11,3,5,'#ffc47a');
+ R(1,7,5,3,'#ffc47a');R(11,7,5,3,'#ffc47a');R(7,7,3,3,'#ff5d65')
+});
+const powderKeg=make(15,20,(R,E,L)=>{
+ R(4,1,7,5,'#a62d66');R(5,2,5,4,ivory);
+ E(7,11,6,7,'#7b224c');E(7,10,5,6,'#fa424e');
+ R(2,9,11,3,ink);R(2,9,11,2,'#ffb944');R(4,6,2,3,'#ffdfb3');
+ R(5,13,5,1,'#ffd166');R(6,15,3,1,ivory)
+});
+const spur=make(17,13,(R,E,L)=>{
+ for(let i of [0,5]){
+  L(3+i,2,7+i,6,'#ff794c',3);L(7+i,6,3+i,10,'#ff794c',3);
+  L(3+i,2,7+i,6,'#fff296',2);L(7+i,6,3+i,10,'#fff296',2)
+ }
+});
+function drawRush(c,e,t){
+ const z=e.dash;
+ c.save();c.translate(e.x,e.y);c.rotate(z.a);
+ if(z.t>0){
+  box(c,0,-17,z.length,34,'#ffaa3444');
+  for(const j of [-1,1]){
+   box(c,0,j*17-1,z.length,3,ink);box(c,0,j*17,z.length,2,'#ffad42')
+  }
+  for(let x=16+mod(t*65,33);x<z.length-7;x+=33)pic(c,spur,x,0,.9);
+  box(c,z.length-2,-17,3,36,'#fff694')
+ }else{
+  for(let k=-1;k<=1;k++)box(c,-53+k*7,k*8,48,3, k?gold:ivory)
+ }
+ c.restore()
+}
+function drawShell(c,z,t,top,full){
+ const {x,y,r,line:a}=z,live=z.t>0,progress=clamp(1-z.t/z.span,0,1);
+ if(!top){
+  oval(c,x,y,r,r,live?'#ff204c3f':'#b72437a6');
+  if(live&&a!==undefined){
+   c.save();c.translate(x,y);c.rotate(a);
+   const end=barrageHalf,half=barrageWidth;
+   c.translate(barrageGap(z),0);
+   box(c,-half,-end,half*2,end*2,'#9d3cfb59');
+   for(let j of [-1,1]){
+    box(c,j*half-2,-end,5,2*end,'#301540');
+    box(c,j*half-1,-end,3,2*end,'#ed9aff');
+    box(c,-half,j*end-2,2*half,3,'#ed9aff');
+    for(let k=-end+16;k<end;k+=32){
+     const h=half*(1-progress*.75)*j;
+     line(c,h,k-6,h-j*6,k,'#ffdfff',2);
+     line(c,h,k+6,h-j*6,k,'#ffdfff',2)
+    }
+   }
+   c.restore()
+  }
+  if(!live){
+   if(full)light(c,x,y,r*1.55,'#ff6f28',.51);
+   for(let j=0;j<13;j++){
+    const h=mod(j*.37+t*1.7,1),d=r*(.55+.28*sin(j*14.9)),u=x+cos(j*2.4)*d,v=y+sin(j*2.4)*d;
+    box(c,u-4,v-5,9,8,'#ea4225');box(c,u-3,v-9+4*h,6,11-4*h,'#ff9d31');
+    box(c,u-1,v-5,3,6,'#ffed82');if(full)box(c,u-1,v-9-h*13,3,3,gold)
+   }
+  }
+  return
+ }
+ c.save();
+ if(live){
+  const col=z.t<.32?'#fffbcd':'#ff6362';
+  ring(c,x,y,r,'#40132f',5);ring(c,x,y,r,col,2.7);
+  ring(c,x,y,r-4,'#ffd6a3',2.5,progress);
+  for(let j=0;j<4;j++){
+   c.save();c.translate(x,y);c.rotate(j*TAU/4);
+   box(c,r-3,-3,11,6,ink);box(c,r-2,-2,9,4,col);c.restore()
+  }
+  const u=z.ox+(x-z.ox)*progress,v=z.oy+(y-z.oy)*progress-110*sin(progress*Math.PI);
+  if(full)light(c,u,v,19,'#ff8436',.74);
+  pic(c,powderKeg,u,v,1.13);
+  // A readable warning at the rim even if the centre is behind the hero.
+  const Y=y+r+7;box(c,x-6,Y-10,12,20,ink);box(c,x-3,Y-8,6,10,col);box(c,x-3,Y+4,6,4,col);
+  if(a!==undefined){
+   c.translate(x,y);c.rotate(a);
+   for(const s of [-1,1])box(c,barrageGap(z)+s*barrageWidth-1,-barrageHalf,2,barrageHalf*2,'#f5bcff')
+  }
+ }else{
+  const life=emberLife(z);
+  c.globalAlpha=clamp((z.t+life)*4,0,1);
+  ring(c,x,y,r,z.hot?'#ff3c56':'#ff6a39',3);
+  ring(c,x,y,r-3,'#ffe575',2,1+z.t/life)
+ }
+ c.restore()
 }
 function enemy(c,e,world,t,full=true){
  if(e.soul){pic(c,echoSpirit,e.x,e.y+Math.round(sin(e.phase)*3),1,e.face<0);return}
@@ -256,8 +353,10 @@ function enemy(c,e,world,t,full=true){
    box(c,x,y,5,5,'#347a55');box(c,x,y,4,4,'#b8fc5e');box(c,x,y,2,2,ivory)
   }
  }
- if(e.elite||e.warden)pic(c,crest,e.x,e.y-sc*10-3,e.warden?1.45:.8);
- const bar=e.boss||e.warden||e.kind===2&&e.hp<e.max;
+ if(e.gunner)pic(c,batterySight,e.x+e.face*13,e.y-sc*6,1.12);
+ if(e.rush)pic(c,spur,e.x,e.y-sc*10-4,1,e.face<0);
+ if(e.elite||e.warden||e.chief||e.fury)pic(c,crest,e.x,e.y-sc*10-3,e.warden||e.chief||e.fury?1.42:.8);
+ const bar=e.boss||e.warden||e.chief||e.kind===2&&e.hp<e.max;
  statusRow(c,e,sc,bar);
  if(bar){
   box(c,e.x-22,e.y-sc*13-3,44,5,ink);box(c,e.x-21,e.y-sc*13-2,Math.ceil(42*e.hp/e.max),3,hot)
@@ -380,6 +479,8 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   oval(c,b.x,b.y,b.r,b.r,'#fa325228');ring(c,b.x,b.y,b.r,'#ff696b',2);
   ring(c,b.x,b.y,b.r*(1-b.t/1.3),'#ffbc75',2);pic(c,redCharge,b.x,b.y-2,1+Math.round((1.3-b.t)*3)*.08)
  }
+ for(const e of g.en)if(e.dash)drawRush(c,e,t);
+ for(const b of g.shells||[])drawShell(c,b,t,false,full);
  for(let l of g.loot)if(visible(l)){
   if(l.item!==undefined||l.boost!==undefined){extraLoot(c,g,l,full,p.h);continue}
   light(c,l.x,l.y,16,l.g?gold:cy,.5);pic(c,l.g?coinSprite:crystalSprite,l.x,l.y+sin(l.age*6)*2,l.g?1:.85)
@@ -484,5 +585,11 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   showFx(c,f,t,full,labels)
  }
  if(labels.length)combatText(c,labels,ox,oy);
+ for(const b of g.shells||[])drawShell(c,b,t,true,full);
+ for(const q of g.ps)if(q.hp>0&&scorched(g,q)){
+  const x=Math.round(q.x),y=Math.round(q.y)+35;
+  oval(c,x,y,13,12,ink);box(c,x-3,y-8,6,16,'#78ffbe');box(c,x-8,y-3,16,6,'#78ffbe');
+  line(c,x-8,y+8,x+8,y-8,ink,7);line(c,x-8,y+8,x+8,y-8,'#ff475f',4)
+ }
  c.restore();
 }

@@ -325,50 +325,153 @@ function gearIcon(h,i){
  return itemSprites[i]
 }
 const smoothStep=n=>{const a=clamp(n,0,1);return a*a*(3-2*a)};
+// Local coordinates in a right-facing pose. The front and rear paws, weapon
+// and hit direction all mirror together. Each weapon has its own guard.
+//     wrist x,y from shoulder · angle · scale · rear x,y,angle · grip span
+const guards=[
+ [22, 5,-.85, .96, -22, 5,-1.24, 0], // raised gloves
+ [26, 1,-.94,1.15, -10, 5, 0,    0], // fan above the shoulder
+ [16,10,-.16,1.54,   0, 0, 0,   26], // level spear
+ [24, 1,-1.12,1.27,  0, 0, 0,   15], // hammer over one shoulder
+ [22,13,-.34,1.03, -22, 6,-2.40, 0], // claws spread
+ [13, 5,-.75,1.42,   0, 0, 0,   15], // centre guard, both paws on the hilt
+ [11, 6,-.03,1.25, -12, 4, 0,    0], // tucked behind the shield
+ [15, 4,-.47,1.28,   0, 0, 0,   21], // axe across the chest
+ [22, 5,-1.23,1.03,-15,13,-.39,  0], // high block, low counter
+ [13,10,-.37,1.32,   0, 0, 0,   28]  // staff across both forearms
+];
+const guardSide=(p,w,t)=>w.span&&t>=w.at&&(p.motion<.1||t<w.at+w.span+.12)?(w.hand||p.face):p.face;
+function weightPose(w,t){
+ const u=w.span?(t-w.at)/w.span:1;
+ if(u<.08||u>=.79)return 0;
+ if(u<.28)return 1;
+ if(u>=.54)return 3;
+ return sin(w.a)<-.65?4:sin(w.a)>.65?5:2
+}
+const turnTo=(a,b,u)=>a+Math.atan2(sin(b-a),cos(b-a))*u;
 function clubPose(p,w,t){
  const u=w.span?(t-w.at)/w.span:1;
- const key=martial[w.g].key,dual=['fists','claw','tonfa'].includes(key);
- const thrust=['spear','fists','guard','claw'].includes(key);
- const active=u>=0&&u<1;
- // A guard, anticipation, contact and an eased overshoot, all on the
- // cooldown of the actual attack. The collision occurs at u = .36.
- const prepare=active?smoothStep(u/.23):0,punch=active?smoothStep((u-.22)/.14):0;
- const pass=active?smoothStep((u-.36)/.21):0,settle=active?smoothStep((u-.57)/.43):0;
- const set=prepare*(1-settle),force=punch*(1-pass*.48)*(1-settle);
- const dir=w.a,side=active?w.hand||p.face:p.face,clockwise=side*(w.n%2?1:-1);
- const rest=side>0?-.31:Math.PI+.31,arc=thrust?.11:key==='maul'?.98:1.18;
- const sweep=arc*(key==='maul'?side:clockwise)*(-prepare+punch+.84*pass)*(1-settle);
- const a=rest+Math.atan2(sin(dir-rest),cos(dir-rest))*set+sweep;
- const gait=p.motion*sin(p.walk+.31),bob=gaitOffset(p);
- const toward=cos(a),down=sin(a);
- const x=p.x+side*(18+2*gait-4*set)+toward*((thrust?16:12)*force+3*set);
- const y=p.y+(p.skin===0?-4:-8)+bob+1.6*gait*side+1.4*sin(t*3.7)-3*set+
-  down*10*force+(key==='maul'?-6*set+9*force:0);
- return {x,y,a,side,force,dual,gait,bob,scale:key==='spear'?1.61:key==='staff'?1.38:key==='fists'?1.04:1.22}
+ const key=martial[w.g].key,side=guardSide(p,w,t);
+ const [gx,gy,ga,scale,hx,hy,ha,span]=guards[w.g];
+ const dual=key==='fists'||key==='claw'||key==='tonfa';
+ const straight=key==='spear'||key==='guard'||key==='fists';
+ const heavy=key==='fists'&&w.n%3===0;
+ const rear=dual&&w.n%2===0&&!heavy;
+ const phase=p.motion*sin(p.walk+.2),rise=weightShift(p);
+ const shoulder=(p.skin===0?-14:p.skin===5?-20:-22)+gaitOffset(p);
+ const breath=sin(t*3.7)*.92+p.motion*cos(2*p.walk)*.45;
+ // The end of anticipation, impact (same .36 as Game.swing), follow-through
+ // and recovery are measured in fractions of this particular attack.
+ const live=u>=0&&u<1,wind=live?smoothStep(u/.21):0;
+ const hit=live?smoothStep((u-.21)/.15):0,follow=live?smoothStep((u-.36)/.18):0;
+ const ease=live?1-smoothStep((u-.54)/.46):0;
+ const ready=wind*ease,coil=(wind-hit)*ease,push=(hit-.44*follow)*ease;
+ const dir=clamp(Math.atan2(sin(w.a),side*cos(w.a)),-Math.PI/2,Math.PI/2);
+ const travel=straight?.05:key==='maul'?1.12:key==='staff'?1.35:key==='claw'?.63:.84;
+ const cut=key==='maul'||key==='axe'?1:w.n%2?1:-1;
+ const arc=cut*travel*(.86*follow*ease-coil);
+ const aim=clamp(dir*ready+arc,-1.71,1.71);
+ const drift=phase*1.5*(1-ready);
+ const cap=p.skin===0?16:20;
+ let x=gx+rise+drift,y=gy+breath-.55*drift,a=ga+.035*drift;
+ let bx=hx+rise-.68*drift,by=hy+breath+.68*drift,b=ha-.045*drift;
+ const reach=straight?15:key==='maul'?8:10;
+ if(span){
+  // Solve both wrists along one rigid shaft. A vertical swing passes over
+  // the outside shoulder. Never draw a free hand below a two-handed weapon.
+  a=clamp(turnTo(a,dir,ready)+arc,-1.5,1.55);
+  const dx=cos(a),dy=sin(a);
+  const midX=gx-.5*span*cos(ga),midY=gy-.5*span*sin(ga);
+  const center=midX*(1-ready)+2*ready-4*coil+(reach*dx+2)*push+rise+drift;
+  const outside=key==='maul'||key==='axe'?22:17;
+  const cx=Math.max(center,outside*smoothStep((-dy-.39)/.6));
+  const cy=clamp(midY+breath-2*coil+push*(dy*7+(key==='maul'?4:0))-.5*drift,
+   Math.abs(dy)*span*.5-6,cap+1-Math.abs(dy)*span*.5);
+  x=cx+dx*span*.5;y=cy+dy*span*.5;
+  bx=x-dx*span;by=y-dy*span;b=a
+ }else if(rear){
+  // Pass the rear fist across the chest as the lead arm folds back.
+  // The hand that lands the blow is painted in front of the guarding one.
+  x-=22*push;y+=4*push;a-=.63*ready;
+  bx-=2*coil;bx+=(34+11*cos(aim))*push;
+  by+=3*coil+(1+10*sin(aim))*push;
+  b=turnTo(b,dir,ready)+arc
+ }else{
+  const extend=reach+(heavy?4:0);
+  x+=-5*coil+cos(aim)*extend*push;
+  y+=-3*coil+sin(aim)*10*push;
+  a=turnTo(a,dir,ready)+arc;
+  bx-=2*push;by-=4*push;b-=.26*push
+ }
+ if(!span){
+  y=clamp(y,-6,cap);by=clamp(by,-6,cap);
+  // Above the horizon, lift beside the ear rather than over the eyes.
+  if(key==='guard')a*=.24;
+  if(sin(a)<-.42)x=Math.max(x,(key==='fan'?27:21)*smoothStep((-sin(a)-.42)/.43));
+  if(dual&&!rear&&sin(b)<-.65)bx=Math.min(bx,-18*smoothStep((-sin(b)-.65)/.3))
+ }
+ return {side,shoulder,rise,span,dual,cross:rear&&push>.05,scale,front:{x,y:shoulder+y,a},back:{x:bx,y:shoulder+by,a:b}}
+}
+// The palm curls around the handle. Highlights and the thumb stay on the
+// fingers, independent of the angle of the blade.
+const wrappedPaw=make(16,16,(R,E,L)=>{
+ E(8,8,6,5,'#2e203b');E(8,7,5,4,'#45324e');
+ for(let i=0;i<3;i++){
+  const x=4+3*i,y=5+(i===0?1:0);
+  R(x,y,3,5,'#211329');R(x,y,2,4,'#55405d');R(x,y,2,1,'#7a5d76')
+ }
+ E(12,9,2,2,'#2a1936');R(10,8,4,2,'#624966');R(11,8,2,1,'#91758a')
+});
+function sumoArm(c,p,rig,wrist,j){
+ const shoulder=j*(p.skin===0?18:15)+rig.rise,top=rig.shoulder;
+ const dx=wrist.x-shoulder,dy=wrist.y-top;
+ // A folded arm is foreshortened. Its elbow sits outside the torso but
+ // above the sash, so the silhouette never looks like a second hanging paw.
+ const bend=Math.sqrt(Math.max(0,1-(dx*dx+dy*dy)/1156));
+ const ex=shoulder+.4*dx+j*(1+3*bend),ey=top+.49*dy+1+(rig.dual?3:5)*bend;
+ const kit=Wardrobe.hands(p)?.brush||sleeveBrushes[2];
+ for(let layer=0;layer<3;layer++){
+  const brush=kit[layer],size=brush.width*1.19;
+  const draw=(x,y,u,v)=>{
+   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(x-u),Math.abs(y-v))*.72));
+   for(let i=0;i<=steps;i++){
+    const X=Math.round(x+(u-x)*i/steps),Y=Math.round(y+(v-y)*i/steps);
+    c.drawImage(brush,X-Math.round(size/2),Y-Math.round(size/2)-(layer===2?2:0),Math.round(size),Math.round(size))
+   }
+  };
+  draw(shoulder,top,ex,ey);draw(ex,ey,wrist.x,wrist.y)
+ }
 }
 function drawMelee(c,p,w,t){
- const {x,y,a,side,force,dual,gait,bob,scale}=clubPose(p,w,t);
- const dx=cos(a),dy=sin(a),key=martial[w.g].key;
- const bx=p.x-side*(17+2*force)-gait*1.7,by=p.y+(p.skin===0?-2:-7)+bob+2*gait*side-force*5;
- // Both arms use the same shoulder and elbow rig as the walking sprites.
- const targets=[{x:bx,y:by,side:-side},{x,y,side}];
- sleeves(c,p,x,y,dx,dy,targets);
- const grip=Wardrobe.hands(p)?.grip||grips[2];
- const stamp=(X,Y,A,m,s)=>{
-  c.save();c.translate(Math.round(X),Math.round(Y));c.rotate(A);
-  c.scale(s,m*s);
-  c.drawImage(dojoArt[w.g],-9,-14);
-  if(w.r){box(c,11,-3,4,2,tiers[rankTier(w.r)])}
-  c.restore();
-  if(key!=='fists'&&key!=='claw')pic(c,grip,X,Y+1,.97,m<0);
-  if(mutated(p,7))pic(c,anatomy[7],X+4*m,Y+4,.46,m<0)
+ const rig=clubPose(p,w,t),{front,back,side,scale,dual,span}=rig,key=martial[w.g].key;
+ const worn=key==='fists'||key==='claw';
+ c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(side,1);
+ const near=rig.cross?back:front,far=rig.cross?front:back;
+ const lead=rig.cross?-1:1;
+ sumoArm(c,p,rig,far,-lead);
+ const stamp=(paw,rear)=>{
+  c.save();c.translate(Math.round(paw.x),Math.round(paw.y));c.rotate(paw.a);
+  if(span){
+   const length=span+8,col=key==='staff'?'#429b62':key==='sword'?'#7b3d95':key==='spear'?'#2a8289':'#b46437';
+   box(c,-length,-4,length+4,9,ink);box(c,-length+1,-2,length+3,5,col);
+   box(c,-length+1,-2,length,1,'#ffcb8a');
+   for(let i=6;i<length-2;i+=4)box(c,-i,-1,2,4,'#542c51');
+   box(c,-length,-3,3,7,brass[2]);box(c,-length,-3,3,2,ivory)
+  }
+  const sz=rear?scale*.94:scale;
+  c.scale(sz,rear&&key!=='tonfa'?-sz:sz);
+  c.drawImage(dojoArt[w.g],key==='tonfa'?-21:-9,key==='tonfa'?-7:-14);
+  if(w.r)box(c,9,-3,4,2,tiers[rankTier(w.r)]);
+  c.restore()
  };
- if(dual)stamp(bx,by,side===1?Math.PI+.85:-.85,-side,scale*.8);
- else{
-  pic(c,grip,bx,by,1,side>0);
-  if(mutated(p,7))pic(c,anatomy[7],bx-4*side,by+4,.43,side>0)
+ if(dual)stamp(far,!rig.cross);
+ sumoArm(c,p,rig,near,lead);
+ stamp(near,rig.cross);
+ for(const [paw,j] of [[far,-lead],[near,lead]]){
+  if(!worn)pic(c,wrappedPaw,paw.x,paw.y,1,j<0);
+  if(mutated(p,7))pic(c,anatomy[7],paw.x+4*j,paw.y+4,.43,j<0)
  }
- stamp(x,y,a,side,scale)
+ c.restore()
 }
 // A fixed base and a mobile sled use the same bearings and attack frames.
 function drawModule(c,o,w,t,i=0,fixed=false){
@@ -452,11 +555,9 @@ function swingFx(c,f,u,full){
    }
   }
  }
- if(f.off){
-  const sweep=half?(.8*swell-.37)*Math.min(half,2):0;
-  c.save();c.rotate(sweep);c.translate(Math.max(34,reach*.64),0);
-  pic(c,dojoArt[g]||dojoArt[0],0,0,1.04);c.restore()
- }
+ // Secondary slots leave a spectral edge instead of spawning an unattached
+ // glove or weapon next to the real hands.
+ if(f.off&&half)arcBand(c,0,0,reach*.67,-half*(1-u*.66),half*.64,ivory,2);
  if(full)for(let j=0;j<(d.arc===360?14:8);j++){
   const theta=(j/7-.5)*Math.min(half*2,3.25),l=reach+(1+sin(j*31))*u*19;
   const sx=l*cos(theta),sy=l*sin(theta)+u*u*11;

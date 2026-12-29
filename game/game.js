@@ -58,8 +58,8 @@ function barrel(o,a,g){
  return {x:o.x+cos(a)*length,y:o.y+sin(a)*length}
 }
 // Omit simulation-only timers and ownership tables from each LAN snapshot.
-function visibleEnemy({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target,mark,elite,biome,soul,copy,skin,gun,warden}){
- return {id,x,y,rad,hp,max,kind,boss,phase,face,elite:elite||undefined,biome,soul:soul?1:undefined,copy,skin,gun,warden,hit:hit>0?1:0,ice:ice>0?1:0,fire:fire>0?1:0,poison:poison>0?1:0,stasis:stasis>0?1:0,mark:mark>0?1:0,target:target||undefined}
+function visibleEnemy({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target,mark,elite,biome,soul,copy,skin,gun,warden,gunner,chief,rush,dash,fury}){
+ return {id,x,y,rad,hp,max,kind,boss,phase,face,elite:elite||undefined,biome,soul:soul?1:undefined,copy,skin,gun,warden,gunner,chief,rush,dash,fury,hit:hit>0?1:0,ice:ice>0?1:0,fire:fire>0?1:0,poison:poison>0?1:0,stasis:stasis>0?1:0,mark:mark>0?1:0,target:target||undefined}
 }
 // A projectile only needs enemies whose expanded bounds cover its end
 // position. Insert in spawn order so piercing, ricochets and RNG stay stable.
@@ -107,10 +107,21 @@ function inCut(x,y,dir,length,arc,e){
  // Include a circular enemy's edge, without catching targets behind the grip.
  return dot>=cos(half)*Math.hypot(dx,dy)||(dot*cos(half)+cross*sin(half)>0&&cross*cos(half)-dot*sin(half)<=r)
 }
+const emberLife=z=>z.hot?3.64:1.86;
+function scorched(g,p){
+ return g.phase==='play'&&g.shells?.some(z=>z.hot&&z.t<=0&&z.t> -emberLife(z)&&dist(p,z)<z.r)
+}
+const barrageHalf=288,barrageWidth=36;
+const barrageGap=z=>z.gap??155;
+function onBarrage(p,z){
+ if(z.line===undefined)return false;
+ const x=p.x-z.x,y=p.y-z.y,c=cos(z.line),s=sin(z.line);
+ return Math.abs(x*c+y*s-barrageGap(z))<barrageWidth&&Math.abs(y*c-x*s)<barrageHalf
+}
 function visibleShot({x,y,a,g,enemy,device}){return {x,y,a,g,enemy,device}}
 class Game{
  constructor(cfg,players){
-  this.mode=cfg.mode;this.start=cfg.world;this.max=[20,40,Infinity][this.mode];this.wave=0;this.ps=players.map(hero);this.uid=0;this.t=0;this.fxid=0;this.fx=[];this.initRules(cfg,players);this.startWave();
+  this.difficulty=difficultyOf(cfg.difficulty);this.mode=cfg.mode;this.start=cfg.world;this.max=[20,40,Infinity][this.mode];this.wave=0;this.ps=players.map(hero);this.uid=0;this.t=0;this.fxid=0;this.fx=[];this.initRules(cfg,players);this.startWave();
  }
  // Run-wide switches are chosen by the host. Actors keep their own outfits,
  // followers and loot. The counters below are persisted between waves.
@@ -175,18 +186,18 @@ class Game{
   const boss=e.boss||e.copy!==undefined||e.warden,bonus=hasRule(this,'sacrifice'),
    luck=Math.min(.6,Math.max(0,attr(p,'luck'))*.003),first=this.wave===1&&p.waveDrops===0&&!boss;
   const guaranteed=!p.waveItems&&p.waveDrops>=(this.wave===1?7:21);
-  const special=boss||guaranteed||p.trinketCD<=0&&p.waveItems<(bonus?7:3)&&Math.random()<(bonus?.092:.023)*(e.elite?1.4:1)*(1+luck);
+  const special=boss||guaranteed||p.trinketCD<=0&&p.waveItems<(bonus?7:2)&&Math.random()<(bonus?.092:.023)*(e.elite?1.4:1)*(1+luck);
   if(special&&!first){
    const r=Math.max(e.copy!==undefined?2:e.boss||e.warden?1:0,rollTier(this.wave+(boss?3:0),attr(p,'luck')));
    const id=drawItem(this.pool(p),r);
    if(id!==undefined){
-    l.item=id;p.waveItems++;p.trinketCD=bonus?2:5;
+    l.item=id;p.waveItems++;p.trinketCD=bonus?2:9;
     return
    }
   }
   if(first||p.perkCD<=0&&(p.waveDrops===3||Math.random()<.12*(1+luck))){
    l.boost=first?0:p.hp<maxhp(p)*.45&&Math.random()<.5?pick([0,6]):pick([0,1,1,2,2,3,4,5,6,7]);
-   p.perkCD=2.3
+   p.perkCD=3.45
   }
  }
  collectExtra(p,l){
@@ -303,7 +314,11 @@ class Game{
   this.wave++;this.world=this.mode===0?this.start:mod(this.start+Math.floor((this.wave-1)/10),4);
   this.phase='play';this.time=0;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.traps=[];this.echoes=[];this.blasts=[];this.fx=[];
   this.dur=Math.min(34,21+this.wave);this.spawnCD=.4;this.bossIn=this.wave%5===0;this.elite=this.wave%((this.mode===0)?20:10)===0;
-  this.d=this.wave+(this.mode===0?this.start*2:0);this.prepareWave();
+  this.d=this.wave;
+  this.formation=formationFor(this.wave);
+  this.nextShell=[6,2.75,2.38,2][this.difficulty];this.volley=0;this.shells=[];
+  this.nextLeader=this.wave>=4-difficulties[this.difficulty].advance?this.dur*.31:this.dur+1;
+  this.prepareWave();
   for(const p of this.ps){
    p.x=320+p.id*55;p.y=320;p.ready=false;p.cd=p.special=p.jump=0;p.inv=1;p.guard=0;p.planted=0;p.compass=8;
    p.afters=0;p.bladeAt=0;p.quarry=-1;p.huntUntil=0;
@@ -331,19 +346,118 @@ class Game{
   }
  }
  effect(k,x,y,c='',r=0,b=0){const f={id:++this.fxid,k,x,y,c,r,b,t:this.t};this.fx.push(f);if(this.fx.length>165)this.fx.shift();return f}
- spawn(a,d,kind,unique=false){
+ // Strength is sampled at spawn, never written back to an existing enemy.
+ // Only the party's mean level counts. Buying better gear always pays off.
+ pressure(){
+  const party=this.ps.reduce((sum,p)=>sum+p.lv-1,0)/this.ps.length;
+  const levels=.041*Math.min(20,party)+.012*Math.min(50,Math.max(0,party-20));
+  const stage=Math.max(0,this.d-2);
+  const heat=clamp((this.time/this.dur-.45)/.55,0,1);
+  const endless=Math.max(0,this.wave-40);
+  const surge=Math.min(3.15,Math.max(0,this.wave-3)*.154)*[.52,1,1.16,1.30][this.difficulty];
+  return {
+   health:(1+levels)*(1+.23*stage+.006*stage*stage)*(1+heat*.22)*(1+surge)*(1+endless*.02),
+   force:1+.23*levels+.019*stage+heat*.14,
+   pace:1+.055*levels+.058*surge
+  }
+ }
+ bombard(e,p,cutoff=false){
+  // The shell locks a ground position at launch. Defeating its gunner stops
+  // future shells, but the visible round already in the air still lands.
+  if(this.shells.length>=6||!p||p.hp<=0)return;
+  const profile=difficulties[this.difficulty],span=profile.warning;
+  const radius=42+this.difficulty*3+(this.formation===2?5:0);
+  // A clearly marked second line cuts across a straight escape route.
+  // Leave a safe lane between the impact zone and that line.
+  const line=cutoff?Math.atan2(p.dy,p.dx):undefined;
+  // The second cycle adds burning ground. Healing is suppressed only
+  // inside the telegraphed disk. Crossing its edge restores it immediately.
+  const hot=this.difficulty>0&&this.wave>5;
+  const gap=cutoff?Math.min(211,144+(this.wave-3)*4.6):undefined;
+  const heat=hot?1+Math.min(2,(this.wave-5)*.092):1;
+  this.shells.push({x:p.x,y:p.y,ox:e.x,oy:e.y,r:radius,t:span,span,line,gap,hot,
+   n:(24+this.d*1.25)*heat*e.force*(hasRule(this,'frailty')?2:1),tick:0});
+  e.shoot=profile.interval+.85
+ }
+ artillery(dt){
+  if(!this.shells.length)return;
+  for(const z of this.shells){
+   z.t-=dt;
+   if(z.t>0||z.t<=-emberLife(z))continue;
+   if(z.tick===0)this.effect('boom',z.x,z.y,'#ff4f54',z.r);
+   // Two embers after detonation. A single evasive step exits the whole area.
+   if(z.tick<(z.hot?5:3)&&-z.t>=z.tick*.88){
+    for(const p of this.ps)if(p.hp>0){
+     const hit=dist(p,z)<z.r;
+     if(hit)this.damage(p,z.n*(z.tick?.46:1));
+     else if(!z.tick&&onBarrage(p,z))this.damage(p,z.n*1.2)
+    }
+    if(z.tick===0&&z.line!==undefined){
+     const a=z.line,dx=cos(a),dy=sin(a),x=z.x+dx*barrageGap(z),y=z.y+dy*barrageGap(z);
+     this.effect('zap',x-dy*barrageHalf,y+dx*barrageHalf,'#ca83ff',x+dy*barrageHalf,y-dx*barrageHalf)
+    }
+    z.tick++
+   }
+  }
+  this.shells=this.shells.filter(z=>z.t> -emberLife(z))
+ }
+ reinforcements(){
+  const diff=difficulties[this.difficulty],d=this.d,f=this.formation;
+  const party=this.ps.filter(p=>p.hp>0);
+  if(!party.length)return;
+  const band=d+diff.advance,late=this.time>this.dur*.72;
+  const count=2*this.crowd*Math.min(8,Math.floor(d/6)+this.ps.length);
+  const squad=this.time>=this.nextShell&&this.time+diff.warning<this.dur;
+  const leader=this.time>=this.nextLeader;
+  let made=0;
+  for(let i=0;i<count&&this.en.length<swarmLimit;i++){
+   const q=party[(this.volley+i)%party.length];
+   const guide=q.motion>.4&&Math.random()<(f===1?.64:.49);
+   const a=guide?Math.atan2(q.dy,q.dx)+rand(-1.13,1.13):rand(0,TAU);
+   const chance=Math.random(),heavy=band>=3?(f===3?.24:.105):0;
+   const ranged=band>=3?(f===2?.23:.082):0;
+   const fast=this.time>4||band>1?(f===1?.41:.2):0;
+   const gunner=squad&&i<party.length;
+   const kind=gunner?3:chance<heavy?2:chance<heavy+ranged?3:chance<heavy+ranged+fast?1:0;
+   const distance=gunner?187:Math.min(385,212/Math.max(.55,Math.abs(cos(a))));
+   const e=this.spawn(a,distance,kind,false,q);
+   if(!e)break;
+   if(gunner){
+    e.gunner=true;e.speed*=.66;e.hp=e.max=e.max*1.33;
+    const cross=band>=3&&this.difficulty>0&&this.volley%(band>=8||f===2?2:3)===1;
+    this.bombard(e,q,cross);made++
+   }else if(leader&&this.nextLeader<=this.time){
+    e.chief=true;e.hp=e.max=e.max*(3.8+.35*this.difficulty);
+    e.force*=1.22;e.speed*=1.09;e.rad+=3;
+    this.nextLeader+=Math.max(4.8,10-this.difficulty*1.5-.15*d)
+   }else if(e.kind===1&&band>=2&&Math.random()<(f===1?.44:.18)){
+    e.rush=true
+   }
+  }
+  if(made){
+   this.volley++;
+   this.nextShell=this.time+Math.max(2.65,diff.interval-(f===2?.44:0)-Math.min(.56,d*.03))
+  }
+  const surge=late?1.19:f===0&&this.time>4&&this.time<8?1.18:1;
+  this.spawnCD=.91*clamp(.59-.034*d,.24,.55)*rand(.74,1.19)/(diff.rate*surge)
+ }
+ spawn(a,d,kind,unique=false,target=null){
   if(kind!==4&&!unique&&this.kin>=0)kind=this.kin;
-  let p=pick(this.ps.filter(p=>p.hp>0));if(!p)return;
+  let p=target??pick(this.ps.filter(p=>p.hp>0));if(!p)return;
   let boss=kind===4,scalar=1+(this.d-1)*.132+Math.pow(Math.max(0,this.d-9),1.72)*.034;
   let hp=[21,14,57,34,this.elite?610:330][kind]*scalar*(this.ps.length===2?1.45:1)*hpScale;
+  const scale=this.pressure(),profile=difficulties[this.difficulty];
+  hp*=scale.health*profile.hp;
+  if(boss)hp*=1+Math.min(4.8,(this.wave-1)*.62);
   const elite=hasRule(this,'honor'),biome=hasRule(this,'dissonance')?Math.floor(rand(0,4)):undefined;
   const foreign=biome!==undefined&&biome!==this.world;
   hp*=(elite?1.45:1)*(1+this.evolution[0]*.14)*(foreign&&biome===0?1.2:1)/(boss||unique?1:this.crowd);
-  const speed=[41,75,32,48,56][kind]*rand(.9,1.12)*Math.min(2,1+.025*this.d)*(1+this.evolution[1]*.07)*(foreign&&biome===1?1.25:1);
-  const force=(elite?1.2:1)*(1+this.evolution[2]*.11)*(foreign&&biome===2?1.25:1);
-  const reload=1+this.evolution[3]*.14+(foreign&&biome===3?.45:0);
+  const biomeSpeed=(biome??this.world)===1&&kind===1?1.1:1;
+  const speed=biomeSpeed*[41,75,32,48,56][kind]*rand(.9,1.12)*Math.min(2,1+.025*this.d)*(1+this.evolution[1]*.07)*(foreign&&biome===1?1.25:1)*scale.pace*profile.speed;
+  const force=(elite?1.2:1)*(1+this.evolution[2]*.11)*(foreign&&biome===2?1.25:1)*scale.force*profile.hit;
+  const reload=((biome??this.world)===3&&kind===3?1.15:1)*(1+this.evolution[3]*.14+(foreign&&biome===3?.45:0))*profile.speed;
   let e={id:++this.uid,kind,boss,elite,biome,force,reload,hp,max:hp,x:p.x+d*cos(a),y:p.y+d*sin(a),rad:[12,10,17,13,this.elite?32:26][kind],speed,phase:rand(0,6),face:1,hit:0,fire:0,ice:0,tick:0,cd:boss?2:rand(2.2,4),knx:0,kny:0,blade:0,
-   stasis:0,mark:0,thermal:0,poison:0,doses:0,toxicTick:0,toxin:0,source:0,burn:0,arson:0,target:null,shoot:1};
+   stasis:0,mark:0,thermal:0,poison:0,doses:0,toxicTick:0,toxin:0,source:0,burn:0,arson:0,target:null,shoot:kind===3&&!boss?Math.max(.54,1-.044*this.wave):1};
   this.en.push(e);return e;
  }
  nearest(o,list=this.en,skip=null,range=99999){
@@ -390,7 +504,12 @@ class Game{
  }
  hurt(p,e,n,crit=false,kind='normal'){
   if(!e||e.hp<=0||!p)return;
-  const it=p.it,elite=e.boss||e.elite||e.kind===2;
+  const it=p.it,elite=e.boss||e.elite||e.chief||e.kind===2;
+  if(crit&&linked(p,'duel'))n*=1.15;
+  if(elite&&e.mark>0&&linked(p,'hunt'))n*=1.25;
+  if(p.motion>.6&&linked(p,'stride'))n*=1.12;
+  if((e.ice>0||e.stasis>0)&&linked(p,'ice'))n*=1.15;
+  if(linked(p,'ring')&&dist(p,e)<=95)n*=1.15;
   if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=maxhp(p)*.06;
   if(elite)n*=1+it.fin*.35;
   if(it.quartz&&(e.ice>0||e.stasis>0))n*=1+.4*it.quartz;
@@ -409,7 +528,7 @@ class Game{
   e.hp-=n;e.hit=.081;
   this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?powerColors.crit:powerColors[kind],Math.max(1,Math.round(n)),crit?1:0);
   if(e.hp>0)return;
-  p.kills++;const boss=e.boss, worth=boss?9:e.kind===2?3:1;
+  p.kills++;const boss=e.boss, worth=boss?9:e.chief?5:e.kind===2?3:1;
   if(it.mist&&e.poison>0)for(const z of this.en)if(z.hp>0&&dist(e,z)<=90)this.poison(p,z,e.toxin||4);
   if(it.wick&&e.fire>0){
    const z=this.nearest(e,this.en,null,95);
@@ -436,9 +555,9 @@ class Game{
   // Keep the opening and all bosses generous. Later hordes award loot in
   // groups so hundreds of kills don't trigger a stream of level-up screens.
   // Per-player counters keep one partner from using up the other's drops.
-  if(boss||e.warden||e.copy!==undefined||--p.nextDrop<=0){
+  if(boss||e.warden||e.chief||e.copy!==undefined||--p.nextDrop<=0){
    p.drops++;
-   const l={x:e.x,y:e.y,v:worth,g:boss?15:Math.random()<(e.elite?.62:.46)?worth:0,age:0,pull:!!it.pollen||!!it.hook&&p.drops%3===0};
+   const l={x:e.x,y:e.y,v:worth,g:boss?15:e.chief?6:Math.random()<(e.elite?.62:.46)?worth:0,age:0,pull:!!it.pollen||!!it.hook&&p.drops%3===0};
    this.treasure(p,l,e);this.loot.push(l);
    if(!boss){
     p.waveDrops++;
@@ -450,7 +569,7 @@ class Game{
   else if(crit||p.kills%4===0)this.effect('boom',e.x,e.y,crit?'#ffce40':'#ff7e35',crit?43:31)
  }
  restore(p,n){
-  if(p.hp<=0||p.hp>=maxhp(p))return;
+  if(p.hp<=0||p.hp>=maxhp(p)||scorched(this,p))return;
   const healed=Math.min(n,maxhp(p)-p.hp);
   p.hp+=healed;
   this.effect('float',p.x-17,p.y-42,powerColors.heal,healed,1)
@@ -477,7 +596,9 @@ class Game{
    if(p.it.mantle)p.dark=1;
    return
   }
-  if(p.it.shield&&p.guard<=0){p.guard=14-2*(p.it.shield-1);p.inv=.66;this.effect('ring',p.x,p.y,powerColors.evade,44);this.effect('float',p.x,p.y-45,powerColors.evade,0,4);return}
+  if(p.it.shield&&p.guard<=0){
+   if(linked(p,'guard'))this.restore(p,Math.round(.08*maxhp(p)));
+   p.guard=14-2*(p.it.shield-1);p.inv=.66;this.effect('ring',p.x,p.y,powerColors.evade,44);this.effect('float',p.x,p.y-45,powerColors.evade,0,4);return}
   if(p.it.gills){
    let count=0;
    for(let e of this.en)if(e.hp>0&&dist(p,e)<=156){
@@ -821,6 +942,7 @@ class Game{
   }
  }
  lightning(p,e,n,chains){
+  if(linked(p,'arc'))chains++;
   let z=e,seen=[e.id];while(chains-->0){
    let to=this.nearest(z,this.en,seen,156);if(!to)return;
    seen.push(to.id);this.effect('zap',z.x,z.y,powerColors.shock,to.x,to.y);
@@ -1019,10 +1141,37 @@ class Game{
   }
   if(e.hp<=0)return;
   if(e.stasis>0){e.stasis=Math.max(0,e.stasis-dt);return}
+  if(e.boss&&!e.fury&&e.hp<=e.max*.5){
+   e.fury=true;e.reload*=1.38;e.speed*=1.18;
+   this.effect('ring',e.x,e.y,'#ff5277',104)
+  }
   e.cd-=dt*e.reload;
   let d=dist(p,e);if(!e.boss&&d>670){let a=rand(0,TAU);e.x=p.x+cos(a)*460;e.y=p.y+sin(a)*460;d=460}
+  if(e.rush&&!grapple){
+   if(!e.dash&&d<158&&d>74){
+    // Telegraph a fixed straight line. It never rotates after the warning.
+    e.dash={a:angle(e,p),t:.86-.065*this.difficulty,length:d+38};
+    e.face=cos(e.dash.a)<0?-1:1
+   }
+   if(e.dash){
+    const z=e.dash;
+    z.t-=dt;
+    if(z.t>=0)return;
+    const step=Math.min(z.length,dt*(e.ice>0?224:390));
+    e.x+=cos(z.a)*step;e.y+=sin(z.a)*step;e.phase+=step*.11;z.length-=step;
+    for(const h of this.ps)if(h.hp>0&&dist(e,h)<e.rad+9)this.damage(h,(14+this.d*.85)*e.force);
+    if(z.length<=0){delete e.dash;delete e.rush}
+    return
+   }
+  }else if(e.dash){delete e.dash;delete e.rush}
   // Recompute pursuit each step. No stop distance, no path nodes or inter-enemy blocking.
   let chase=(e.boss||e.warden||e.copy!==undefined)&&d>265?Math.max(e.speed,Math.min(650,d*.97)):e.speed;
+  // Close to melee reach even if the player orbits a slow boss forever.
+  // A boss brakes outside contact range. Near the player it has normal speed.
+  if((e.boss||e.warden||e.copy!==undefined)&&d>58){
+   const approach=this.time>=this.dur?340:e.fury?240:196;
+   chase=Math.max(chase,Math.min(approach,(d-58)*5+e.speed))
+  }
   if(grapple)chase+=clamp((d-38)*3.8,0,345);
   let a=angle(e,p),stride=Math.min(d,chase*(e.ice>0?.6:1)*dt);
   e.x+=cos(a)*stride+e.knx*dt;e.y+=sin(a)*stride+e.kny*dt;
@@ -1041,7 +1190,9 @@ class Game{
    if(e.boss&&biome===2&&this.en.length<=swarmLimit-6)for(let i=0;i<6;i++)this.spawn(a+i*TAU/6,166,1)
    e.target=null;
   }
-  if(e.copy===2){
+  if(e.gunner){
+   if((e.shoot-=dt*e.reload)<=0&&d<330&&this.time+difficulties[this.difficulty].warning<this.dur)this.bombard(e,p)
+  }else if(e.copy===2){
    const w=martial[e.gun];
    if(d<w.reach&&(e.shoot-=dt*e.reload)<=0){
     e.shoot=1.25;
@@ -1050,8 +1201,9 @@ class Game{
    }
   }else if((e.kind===3||e.boss)&&d<330&&(e.shoot=(e.shoot??1)-dt*e.reload)<=0){
    let spiral=e.boss&&biome===1;
-   e.shoot=spiral?.5:e.boss?2.6:e.copy!==undefined?1.25:3.2;let count=spiral?4:e.boss?(this.elite?14:9):1;
-   for(let j=0;j<count&&this.shots.length<450;j++){let b=(spiral?this.t*.63:a)+j*TAU/count;this.shots.push({x:e.x,y:e.y,dx:cos(b)*116,dy:sin(b)*116,t:3.6,enemy:true,from:e.id,n:(10+this.d*.66)*e.force})}
+   e.shoot=spiral?.5:e.boss?2.6:e.copy!==undefined?1.25:e.chief?2.2:3.2;
+   const count=spiral?4:e.boss?(this.elite?14:9):e.chief?3:1;
+   for(let j=0;j<count&&this.shots.length<450;j++){let b=e.chief?a+(j-1)*.29:(spiral?this.t*.63:a)+j*TAU/count;this.shots.push({x:e.x,y:e.y,dx:cos(b)*116,dy:sin(b)*116,t:3.6,enemy:true,from:e.id,n:(10+this.d*.66)*e.force})}
   }
  }
  updatePets(dt){
@@ -1073,7 +1225,10 @@ class Game{
    }
    if(o.k===4){
     o.x=p.x-32*p.face;o.y=p.y-38+sin(this.t*3)*7;
-    if(o.cd<=0){o.cd+=5;this.restore(p,6*it.nurse);this.effect('ring',o.x,o.y,powerColors.heal,26)}
+    if(o.cd<=0){
+     o.cd+=5;
+     if(linked(p,'aid'))p.cd=Math.max(0,p.cd-1);
+     this.restore(p,6*it.nurse);this.effect('ring',o.x,o.y,powerColors.heal,26)}
     continue
    }
    if(o.k===3){
@@ -1110,6 +1265,7 @@ class Game{
   p.coins+=(l.g||0)*(1+p.it.gold*.25);p.xp+=(l.v||0)*(1+p.it.xp*.25+p.it.compass*.1);
   if(inCombat){
    p.finds=(p.finds||0)+1;
+   if(linked(p,'learn')&&p.finds%10===0)p.xp+=3;
    if(p.it.juice&&p.finds%8===0)this.restore(p,p.it.juice*2);
    if(p.it.bead&&p.finds%6===0){
     const z=this.nearest(p,this.en,null,p.h===2?96:99999);
@@ -1127,15 +1283,10 @@ class Game{
  }
  step(dt,inputs){
   if(this.phase!=='play')return;
-  this.time+=dt;this.t+=dt;this.ruleStep(dt);
+  this.time+=dt;this.t+=dt;this.ruleStep(dt);this.artillery(dt);
   this.fx=this.fx.filter(f=>this.t-f.t<.76);
   if(this.time<this.dur&&(this.spawnCD-=dt)<=0&&this.en.length<swarmLimit){
-   const p=this.d,count=2*this.crowd*Math.min(8,Math.floor(p/6)+this.ps.length);
-   for(let i=0;i<count&&this.en.length<swarmLimit;i++){
-    let lead=this.ps[0],a=this.ps.length===1&&lead.motion>.4&&Math.random()<.55?Math.atan2(lead.dy,lead.dx)+rand(-.92,.92):rand(0,TAU),kind=Math.random()<.15&&p>=3?2:Math.random()<.13&&p>=4?3:Math.random()<.23&&this.time>4?1:0;
-    this.spawn(a,Math.min(385,212/Math.max(.55,Math.abs(cos(a)))),kind)
-   }
-   this.spawnCD=.91*clamp(.59-.034*p,.24,.55)*rand(.74,1.19)
+   this.reinforcements()
   }
   if(this.bossIn&&this.time>this.dur*.45){this.bossIn=false;for(let i=0;i<Math.min(4,1+Math.floor(this.wave/50));i++)this.spawn(-Math.PI/2+i*1.9,245,4)}
   this.ps.forEach((p,j)=>this.updateHero(p,inputs[j],dt));
@@ -1146,7 +1297,7 @@ class Game{
   if(this.defeated()){this.phase='lost';return}
   for(let l of this.loot){
    l.age+=dt;const p=this.nearest(l,this.ps);if(!p)continue;
-   if(dist(l,p)<94+p.it.mag*55||l.age>7||l.pull||activeBoost(p,4)){
+   if(dist(l,p)<80+p.it.mag*55||l.pull||activeBoost(p,4)){
     l.pull=true;const a=angle(l,p),step=Math.min(dist(l,p),dt*375);
     l.x+=cos(a)*step;l.y+=sin(a)*step;
     if(dist(l,p)<17){this.take(p,l);l.gone=true}
@@ -1156,7 +1307,12 @@ class Game{
   // On-pickup explosions can also end a run with Chaos or One Life.
   if(this.defeated()){this.phase='lost';return}
   if(this.time>=this.dur&&!this.en.some(e=>e.hp>0&&(e.boss||e.warden||e.copy!==undefined))){
-   for(const l of this.loot)this.take(this.nearest(l,this.ps),l,false);
+   // Permanent drops are safe. Unclaimed temporary buffs expire. Salvage
+   // half the loose currency and XP, or all if already drawn to a player.
+   for(const l of this.loot){
+    const p=this.nearest(l,this.ps),share=l.pull||!this.difficulty?1:.5;
+    this.take(p,{...l,boost:undefined,v:(l.v||0)*share,g:(l.g||0)*share},false)
+   }
    this.loot=[];
    for(let p of this.ps)this.rewardWave(p)
    this.phase=this.wave>=this.max?'won':'shop'
@@ -1200,7 +1356,11 @@ class Game{
    p.shop.push({g,r,cost:priceFor(p,gunCost(g,r))})
   }
   if(!hasRule(this,'sacrifice'))for(let j=0;j<4&&pool.length;j++){
-   const key=drawItem(pool,rollTier(this.wave,fortune));
+   // One shop offer may complete a pair. Keep the rolled rarity, never
+   // introduce duplicates, and leave the remaining slots independent.
+   const grade=rollTier(this.wave,fortune);
+   const match=j===0?pool.filter(i=>items[i][5]===grade&&completesBond(p,i)):[];
+   const key=match.length&&Math.random()<.65?pool.splice(pool.indexOf(pick(match)),1)[0]:drawItem(pool,grade);
    if(key!==undefined)p.shop.push({key,cost:priceFor(p,items[key][3])})
   }
   if(p.hp<maxhp(p))p.shop.push({key:26,cost:priceFor(p,items[26][3])})
@@ -1224,7 +1384,7 @@ class Game{
    for(const gun of p.ws)if(gun.r<6&&(!candidate||gun.r<candidate.r))candidate=gun;
    if(candidate)candidate.r++
   }
-  p.coins+=33+this.wave*3+this.oaths*20+attr(p,'harvest');p.roll=0;p.ready=false;this.offers(p)
+  p.coins+=33+this.wave*3+this.oaths*20+attr(p,'harvest')+difficulties[this.difficulty].bonus;p.roll=0;p.ready=false;this.offers(p)
  }
  action(id,act,n){
   const p=this.ps[id];if(!p)return;

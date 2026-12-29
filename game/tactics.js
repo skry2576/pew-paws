@@ -1,0 +1,138 @@
+// The tactical guide reads the same gear, enemies and difficulty profiles
+// as the arena. Tracking a plan is local to this player, also in co-op.
+let fieldBack=null,fieldHero=0,fieldWorld=0,fieldTab=0;
+cfg.plans=heroes.map((_,h)=>[0,1].includes(cfg.plans?.[h])?cfg.plans[h]:-1);
+cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.max(0,cfg.records[i]):0);
+function currentPlan(h){return loadoutPlans[h]?.[cfg.plans[h]]}
+const enemyRoles=[
+ ['Толпа','Обходит с флангов. Оставь себе просвет. Пробивай ряды насквозь или бей по площади.'],
+ ['Бегун','У бойца со стрелками над головой есть рывок. Жёлтая дорожка фиксируется. Шагни поперёк неё.'],
+ ['Громила','Бьёт по красному кругу. Замедляй его и меняй позицию после замаха.'],
+ ['Стрелок','Заходит на дистанцию выстрела. Двигайся поперёк огня или подойди с щитом.']
+];
+const bossWays=[
+ 'Выходит на ближнюю дистанцию. Уходи между пулями и возвращайся после удара по земле.',
+ 'Пускает снаряды по спирали. Иди вдоль промежутка между лучами.',
+ 'После удара зовёт шестерых бегунов. Оставь атаку по площади до их появления.',
+ 'Бьёт крестом через центр метки. Уходи по диагонали сразу за обе линии.'
+];
+function fieldOpen(tab=0){
+ fieldBack={page:screenName,y:el.scrollTop,stats:$('.buildStats')?.open};
+ fieldHero=game?.ps[me].h??cfg.h;
+ fieldWorld=game?.world??(cfg.mode===1?0:cfg.world);
+ fieldPage(tab)
+}
+function closeField(){
+ if(game)syncUI(true);
+ else if(fieldBack?.page==='book')book(bookTab,bookSelected);
+ else setup(setupType);
+ if(fieldBack?.stats&&$('.buildStats'))$('.buildStats').open=true;
+ el.scrollTop=fieldBack?.y||0;fieldBack=null
+}
+function trackPlan(i){
+ const h=fieldHero,plan=loadoutPlans[h][i];
+ if(!plan||game&&h!==game.ps[me].h)return;
+ if(game&&cfg.plans[h]===i){
+  cfg.plans[h]=-1;persist();return fieldPage(0)
+ }
+ cfg.plans[h]=i;
+ if(!game){
+  cfg.byRack[rackType(cfg.h)]=cfg.g;
+  cfg.h=h;cfg.byRack[rackType(h)]=cfg.g=plan.g;
+  if(h===2)cfg.styles[h]=i
+ }
+ persist();
+ if(!game&&fieldBack?.page==='book'){fieldBack=null;setup('solo')}
+ else closeField();
+ toast('Сборка «'+plan.name+'» · подсказки включены')
+}
+function itemSignal(p,i){
+ const plan=currentPlan(p.h);
+ if(completesBond(p,i))return '<small class="pairBonus">Соберёт «'+bondFor[i].name+'»</small>';
+ if(plan&&(plan.extra===i||bonds[plan.pair].ids.includes(i))&&!p.it[items[i][0]])
+  return '<small class="pairBonus">Для сборки «'+plan.name+'»</small>';
+ return ''
+}
+function pairArt(h,i,p){
+ const row=gearList(h)[i],owned=p&&p.it[row[0]];
+ return '<span class="part '+tierCss(row[5])+(owned?' owned':'')+'">'+img(gearIcon(h,i))+'<span>'+(owned?'✓ ':'')+row[1]+'</span></span>'
+}
+function pairPanel(h,b,p){
+ const count=p?bondCount(p,b):0;
+ return '<div class="panel linked" style="--accent:'+powerColors[b.color]+'"><div class="row"><h3>'+b.name+'</h3>'+
+  (p?'<b class="'+(count===2?'done':'')+'">'+(count===2?'Активна':count+' / 2')+'</b>':'')+'</div>'+
+  '<div class="parts">'+pairArt(h,b.ids[0],p)+'<b>+</b>'+pairArt(h,b.ids[1],p)+'</div><p>'+tint(b.desc)+'</p></div>'
+}
+function planPage(p){
+ const picks=p?'':'<div class="picks">'+heroes.map(([name],i)=>'<button class="'+(fieldHero===i?'on':'')+'" data-go="planHero" data-n="'+i+'" aria-label="'+name+'" aria-pressed="'+(fieldHero===i)+'">'+img(Wardrobe.portrait(i,cfg.looks[i]))+'</button>').join('')+'</div>';
+ const h=fieldHero,hero=heroes[h];
+ const guide=loadoutPlans[h].map((a,i)=>{
+  const pair=bonds[a.pair],gun=arsenal(h)[a.g],track=cfg.plans[h]===i;
+  const parts=pair.ids.map(k=>pairArt(h,k,p)).join('<b>+</b>');
+  return '<article class="panel route" style="--accent:'+hero[4]+'">'+
+   '<div class="routeTitle">'+img(armArt(h,a.g))+'<div><h2>'+a.name+'</h2><strong>'+gun.name+' · талант «'+skillTrees[h][a.skill][0]+'»</strong></div></div>'+
+   '<div class="parts">'+parts+'</div>'+
+   '<p><b>'+tone(pair.color,pair.name)+'</b> · '+tint(pair.desc)+'</p>'+
+   '<p>'+tint(a.tip)+'</p><div class="lastPart"><span>Дальше</span>'+pairArt(h,a.extra,p)+'</div>'+
+   btn('trackPlan',p?(track?'✓ Снять отметку':'Отмечать в магазине'):(track&&cfg.h===h&&cfg.g===a.g?'✓ Выбрано':'Выбрать оружие и сборку'),track?'on':'',i)+'</article>'
+ }).join('');
+ return picks+'<div class="row fieldTitle"><h2 style="color:'+hero[4]+'">'+hero[0]+'</h2><span>'+hero[1]+'</span></div>'+
+  '<p>'+(p?'Отметь сборку, чтобы видеть подсказки при покупке и прокачке.':'Выбери сборку. В бою прокачай указанный талант, а в магазине ищи отмеченные вещи.')+'</p>'+guide
+}
+function enemyPage(){
+ const tabs='<div class="grid grounds">'+worlds.map((w,i)=>btn('fieldWorld',w[0],i===fieldWorld?'on':'',i)).join('')+'</div>';
+ const row=(icon,name,desc,color)=>'<div class="legendLine">'+img(icon)+'<div><b style="color:'+color+'">'+name+'</b><p>'+desc+'</p></div></div>';
+ const w=fieldWorld,all=enemyRoles.map(([name,desc],i)=>row(foes[w][i],name,desc,i===1?gold:ivory)).join('');
+ return tabs+'<div class="panel bookEnemies">'+
+  row(batterySight,'Миномётчик','Выйди из круга до взрыва. Угли обжигают ещё дважды. Убей наводчика до второго залпа.','#ff8782')+
+  row(gearIcon(0,26),'Раскалённая земля','С волны 6 угли обжигают четыре раза и мешают лечиться. Выйди за красную границу. Зачёркнутый плюс исчезнет. На «Прогулке» лечение всегда работает.','#ffab73')+
+  row(powderKeg,'Огонь на опережение','Фиолетовая полоса отрезает путь. Сверни или задержись между полосой и кругом, пока не упал снаряд.','#d7abff')+
+  row(crest,'Вожак','Крупная корона и полоска здоровья. Он быстрее и сильнее. За победу даёт 5 опыта и 6 монет.','#ffc557')+
+  all+row(foes[w][4],worlds[w][2],bossWays[w]+' При половине здоровья ускоряется. Босс приходит на каждой пятой волне.',worlds[w][3])+'</div>'+
+  '<h2>Волны</h2><div class="panel rotation">'+formations.map(([title,desc],i)=>{
+   const n=Array.from({length:10},(_,k)=>k+1).filter(k=>formationFor(k)===i).join(' / ');
+   return '<div><b>'+title+' · '+n+'</b><p>'+desc+'</p></div>'
+  }).join('')+'<p>Цикл повторяется каждые 10 волн. Состав меняют артефакты и сложность.</p></div>'
+}
+function riskPage(p){
+ const value=game?.difficulty??cfg.difficulty,pc=n=>Math.round(n*100)+'%';
+ const details=[
+  'Дольше видно прицел. В конце волны достанется вся валюта и опыт.',
+  'Стартовый баланс. Есть время среагировать на прицел и сменить позицию.',
+  'Громилы и стрелки приходят со второй волны. Вожаки появляются чаще.',
+  'С первой волны есть рывки, громилы и стрелки. Самое короткое предупреждение.'
+ ];
+ return '<p>Показатели врагов по сравнению с «Охотой». Выбор действует до конца забега. Вдвоём сложность задаёт хозяин комнаты.</p>'+
+  difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за волну':'')+'</strong></div>'+
+   '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
+   '<p>'+details[i]+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' '+waves(cfg.records[i])+'</small>':'')+
+   (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень.</p><p>В конце волны ты получишь все предметы, но лишь половину несобранных монет и опыта, кроме «Прогулки». Временные усиления надо подобрать в бою.</p></div>'
+}
+function fieldPage(tab){
+ fieldTab=tab;
+ const tabs='<div class="bar fieldTabs">'+['Сборки','Связки','Враги','Сложность'].map((v,i)=>btn('fieldTab',v,i===tab?'on':'',i)).join('')+'</div>';
+ const p=game?.ps[me];
+ const body=tab===0?planPage(p):tab===1?'<p>Собери оба предмета у одного героя. Бонус действует, пока у тебя есть пара. Копии усиливают сами вещи.</p>'+
+   [...bonds].sort((a,b)=>p?bondCount(p,b)-bondCount(p,a):0).map(b=>pairPanel(fieldHero,b,p)).join(''):
+   tab===2?enemyPage():riskPage(p);
+ show('tactics',top('Тактика','fieldDone')+tabs+body+'<div class="bottom">'+btn('fieldDone','Назад','gold cta')+'</div>','field')
+}
+function pickDanger(){
+ const choice=difficulties.map((v,i)=>'<button class="'+(cfg.difficulty===i?'chosenRisk':'')+'" data-go="difficulty" data-n="'+i+'" aria-pressed="'+(cfg.difficulty===i)+'" style="--risk:'+v.color+'">'+v.name+'</button>').join('');
+ return '<div class="row riskLabel">'+btn('fieldOpen','Сложность ›','learnClass',3)+btn('fieldOpen',img(itemSprites[8])+' Сборки и враги ›','learnClass',0)+'</div><div class="bar riskPick">'+choice+'</div>'
+}
+function shopForecast(p){
+ const next=game.wave+1,style=formationFor(next),info=formations[style];
+ const d=difficulties[game.difficulty],plan=currentPlan(p.h);
+ const world=game.mode===0?game.world:mod(game.start+Math.floor(game.wave/10),worlds.length);
+ const tip=next===6&&game.difficulty?'Горящая земля блокирует лечение. Выйди из круга':info[1];
+ const icon=style===2?batterySight:foes[world][[0,1,3,2,4][style]];
+ return btn('fieldOpen',img(icon)+'<div><b style="color:'+d.color+'">'+d.name+' · '+next+' · '+(style===4?worlds[world][2]:info[0])+'</b><p>'+tip+'</p></div><span>›</span>','forecast',2)+
+  (plan?'<p class="tracking">Сборка «'+plan.name+'» · '+bondCount(p,bonds[plan.pair])+' / 2</p>':'')
+}
+function bondSummary(p){
+ const names=bonds.filter(b=>linked(p,b.key)).map(b=>tone(b.color,b.name));
+ return btn('fieldOpen',names.length?'Связки · '+names.length+' ›':'Сборки и связки ›','kitOpen',names.length?1:0)+
+  (names.length?'<p class="pairNames">'+names.join(' · ')+'</p>':'')
+}

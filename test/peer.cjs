@@ -61,10 +61,11 @@ assert.throws(()=>b.receiveWifi(JSON.stringify({state:wrong})));
 console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemies and 380 shots in '+bytes+' bytes.');
 // A second room uses the new actions across the actual in-memory Wi-Fi bridge.
 {
- const profile=make=>create(make[0],make[1],{rules:make[0]?7:8,looks:make[0]?[2,0,1,0,3]:[1,0,3,0,4]});
+ const profile=make=>create(make[0],make[1],{rules:make[0]?7:8,difficulty:make[0]?3:0,looks:make[0]?[2,0,1,0,3]:[1,0,3,0,4]});
  let h,j;
  h=profile([true,x=>j.receiveWifi(x.slice(7))]);j=profile([false,x=>h.receiveWifi(x.slice(7))]);j.join();
  const g=h.game(),[first,second]=g.ps;h.sendWifi();
+ assert.equal(g.difficulty,3);assert.equal(j.game().difficulty,3);
  assert.equal(g.rules,7);assert.equal(j.game().rules,7);assert.equal(g.en.length,56);
  assert.equal(first.skin,2);assert.equal(second.skin,4);assert.equal(j.game().ps[1].skin,4);
  first.spare=2;second.spare=1;h.sendWifi();j.wifiAction('points',0);h.sendWifi();
@@ -123,7 +124,7 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
 }
 {
  let host,guest;
- host=create(true,x=>guest.receiveWifi(x.slice(7)),{h:2,g:2});
+ host=create(true,x=>guest.receiveWifi(x.slice(7)),{h:2,g:2,difficulty:0});
  guest=create(false,x=>host.receiveWifi(x.slice(7)),{h:3,g:6});
  guest.join();
  const g=host.game(),[tank,engineer]=g.ps;
@@ -131,6 +132,7 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  const e=g.spawn(0,50,0);e.x=tank.x+50;e.y=tank.y;e.hp=e.max=5000;
  for(let k=0;k<12;k++)host.step();
  host.sendWifi();const state=guest.game();
+ assert.equal(state.difficulty,0);
  assert.equal(state.ps[0].ws[0].g,2);assert.equal(state.ps[1].ws[0].g,6);
  assert(state.fx.some(f=>f.k==='cut'&&f.g===2));
  assert(state.traps.some(a=>a.k===2&&a.owner===1));
@@ -151,4 +153,30 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
   assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})))
  }
  console.log('Mixed Wi-Fi team. Sword arcs, mines, twin nails, discs and rockets OK.')
+}
+// The guest should see the same danger markers as the host, including
+// after the impact and at the boundary of snapshot time rounding.
+{
+ let host,guest;
+ host=create(true,x=>guest.receiveWifi(x.slice(7)),{difficulty:2,h:2,g:5});
+ guest=create(false,x=>host.receiveWifi(x.slice(7)),{difficulty:0});
+ guest.join();const g=host.game();
+ g.wave=5;g.startWave();
+ const p=g.ps[0],e=g.en[0];g.bombard(e,p,true);
+ e.chief=true;e.rush=true;e.dash={a:.3,t:.4,length:130};
+ host.sendWifi();const snapshot=guest.game();
+ assert.equal(snapshot.difficulty,2);assert.equal(snapshot.formation,g.formation);
+ assert.equal(snapshot.shells[0].x,p.x);assert.equal(snapshot.shells[0].hot,true);
+ assert.equal(snapshot.shells[0].span,1.17);assert.equal(snapshot.en[0].chief,true);
+ assert.deepEqual(snapshot.en[0].dash,e.dash);
+ for(const adjust of [
+  x=>x.difficulty=4,x=>x.formation=5,x=>x.shells[0].span=.1,x=>x.shells[0].r=100,
+  x=>x.shells[0].gap=250,x=>x.shells[0].hot=1,x=>x.en[0].dash.length=900
+ ]){
+  const invalid=structuredClone(snapshot);adjust(invalid);
+  assert.throws(()=>guest.receiveWifi(JSON.stringify({state:invalid})))
+ }
+ g.shells[0].t=-3.6399;e.dash.length=.0001;host.sendWifi();
+ assert.equal(guest.game().shells[0].t,-3.64);
+ console.log('Co-op difficulty, charge and artillery snapshots OK.')
 }

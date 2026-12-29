@@ -10,8 +10,8 @@ import java.util.concurrent.*;
 // A single, user-initiated match on a trusted local Wi-Fi network. Never a web/file server.
 final class WifiPair {
     private static final int PORT=41873;
-    // Class-specific loadouts give old slot numbers different meanings.
-    private static final String PROTOCOL="PP/2 ";
+    // Both devices must understand timed danger zones and their exact shape.
+    private static final String PROTOCOL="PP/3 ";
     private final Play owner;
     private final BlockingQueue<String> queue=new ArrayBlockingQueue<>(15);
     private volatile boolean closed;

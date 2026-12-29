@@ -26,7 +26,11 @@ function hudExtras(p,boss){
  }else if(p.found&&t-p.lootAt<2.1){
   const {k,i,r}=p.found;
   if(k===0){text=boosts[i][0]+(boosts[i][1]?' · '+boosts[i][1]+' с':' · +25');color=boosts[i][2];icon=itemSprites[boosts[i][3]]}
-  if(k===1){text=gearList(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=gearIcon(p.h,i)}
+  if(k===1){
+   const pair=bondFor[i];
+   text=pair&&linked(p,pair.key)&&p.it[items[i][0]]===1?'Связка · '+pair.name:gearList(p.h)[i][1]+' · '+rarities[r];
+   color=tiers[r];icon=gearIcon(p.h,i)
+  }
   if(k===2){text='Печать · '+rarities[r];color=tiers[r];icon=artifactIcons[0]}
   if(k===3){text=mutations[i][1];color=mutations[i][3];icon=anatomy[i]}
   if(k===4){text=coursesFor(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
@@ -210,6 +214,7 @@ function rememberItem(){
  if(validGift(current)&&cfg.legacy!==current){cfg.legacy=current;persist()}
 }
 function specialBack(){
+ if(screenName==='tactics'){closeField();return true}
  if(screenName==='setup'&&setupType==='heroes'){
   if(styleBack==='home')home();else setup(styleBack);return true
  }

@@ -15,6 +15,25 @@ const worlds=[
  ['Ночной сектор','Киберпанк','Ядро сети','#55ecff','#283453','#262843','#4c5081','#88a0b9','#b13f9f']
 ];
 const modes=['Кампания','Путешествие','Бесконечный'];
+// Difficulty belongs to the run. Zero is a valid choice, including on a
+// phone which used to save only the hero, map and mode.
+const difficulties=[
+ // name, tint, HP, hit, speed, spawn rate, mortar interval, warning, reward, extra roles
+ ['Прогулка','#82efbc',.76,.66,.88,.81,6.6,1.55,0,-1],
+ ['Охота','#6bdaff',1,1,1,1,4.05,1.32,0,0],
+ ['Штурм','#febb57',1.22,1.21,1.09,1.14,3.6,1.17,6,1],
+ ['Кошмар','#ff758a',1.47,1.46,1.18,1.28,3.15,1.04,12,2]
+].map(([name,color,hp,hit,speed,rate,interval,warning,bonus,advance])=>({name,color,hp,hit,speed,rate,interval,warning,bonus,advance}));
+const validDifficulty=n=>Number.isInteger(n)&&n>=0&&n<difficulties.length;
+const difficultyOf=n=>validDifficulty(n)?n:1;
+const formations=[
+ ['Кольцо','Ищи просвет между плотными группами'],
+ ['Прорыв','Уходи поперёк жёлтых полос рывка'],
+ ['Батарея','Меняй направление и сближайся со стрелками'],
+ ['Бастион','Оглушай громил и оставляй путь для отхода'],
+ ['Босс','Держи путь отхода открытым. На половине здоровья босс ускоряется']
+];
+const formationFor=wave=>[0,1,2,3,4,1,0,3,2,4][(wave-1)%10];
 const mounts=['В лапах','Орбита','Манипуляторы'];
 // The three talent tracks belong to a run. Metamorphosis translates the
 // same ranks to the new hero rather than removing spent points.
@@ -391,6 +410,50 @@ function rackItems(overrides){
 }
 const itemSets=[items,rackItems(closeGear),rackItems(workshopGear)];
 const gearList=h=>itemSets[rackType(h)];
+// Each ingredient belongs to exactly one named pair. Extra copies improve
+// the item's base effect, never multiply its pair bonus.
+const bonds=[
+ ['duel','Точный расчёт','crit','force','Ещё +15% к урону критического попадания.','crit'],
+ ['hunt','Большая охота','fin','lure','+25% урона по отмеченным громилам, элите и боссам.','mark'],
+ ['stride','С ходу','speed','skates','Ещё +12% ко всему урону на бегу.','xp'],
+ ['ice','Ледокол','frost','quartz','Замедленные и замороженные цели получают ещё +15% урона.','ice'],
+ ['ring','На ринге','armor','ram','+15% урона по врагам в радиусе 95 от героя.','melee'],
+ ['guard','Второе дыхание','life','shield','Блок купола лечит на 8% максимального здоровья.','heal'],
+ ['drive','Двойной привод','spring','mech','Дополнительно +20% к инженерии.','mech'],
+ ['arc','Высокое напряжение','shock','drone','Цепная молния перескакивает ещё на одну цель.','shock'],
+ ['aid','Дежурная смена','skill','nurse','Импульс медика сокращает ожидание способности на 1 с.','heal'],
+ ['learn','Собиратель','mag','xp','Каждая десятая находка в бою даёт ещё 3 опыта.','xp']
+].map(([key,name,a,b,desc,color])=>({key,name,a,b,desc,color,ids:[a,b].map(k=>items.findIndex(t=>t[0]===k))}));
+const bondFor=Object.fromEntries(bonds.flatMap(b=>b.ids.map(i=>[i,b])));
+const bondCount=(p,b)=>Number(!!p.it[b.a])+Number(!!p.it[b.b]);
+const completesBond=(p,i)=>bondFor[i]&&!p.it[items[i][0]]&&bondCount(p,bondFor[i])===1;
+// Two different opening plans per hero. The weapon indices use the hero's
+// own arsenal. Elemental, support and economic options remain open to all.
+const loadoutPlans=[
+ [
+  ['Из тени',6,0,0,'nail','Частые попадания в «Тени» разносят критический урон по соседям. Оставь способность для плотной группы.'],
+  ['Охота на босса',2,1,1,'pierce','Лови громил и босса на одной линии. Первый крит ставит метку, последующие удары сильнее.']
+ ],[
+  ['На скорости',9,2,1,'runner','Веди толпу за собой и прорезай ряды диском. Сохраняй рывок для выхода из окружения.'],
+  ['Холодный след',7,3,2,'snow','Замедляй передний ряд и перепрыгивай через него. После приземления разворачивайся к группе.']
+ ],[
+  ['Сумо',0,4,1,'orbit','Выбери «Натиск». Стяни толпу «Землетрясением» и вложи третий удар в ближайшего громилу.'],
+  ['Живая стена',6,5,2,'tide','Выбери «Стойкость». Сбивай пули щитом, а от обстрела отходи. Купол страхует от пропущенного удара.']
+ ],[
+  ['Огневая линия',2,6,0,'sentry','Размещай копии рельсотрона по краям толпы. Веди преследователей между ними по прямой.'],
+  ['Грозовая сеть',4,7,1,'scale','Собирай противников в группу возле катушек. Против одиночной цели добавь лазерный резак.']
+ ],[
+  ['Спасательный отряд',3,8,2,'shield','Отбрасывай толпу взрывами и чаще зови щенков. Береги подкрепление для общего лечения.'],
+  ['Сбор припасов',4,9,0,'juice','Петляй между скоплениями добычи. Щенки держат цель, пока ты собираешь опыт и лечение.']
+ ]
+].map((rows,h)=>rows.map(([name,g,pair,skill,extra,tip])=>({
+ name,h,g,pair,skill,extra:items.findIndex(t=>t[0]===extra),tip
+})));
+const bondKeys=Object.fromEntries(bonds.map(b=>[b.key,b]));
+function linked(p,key){
+ const {a,b}=bondKeys[key];
+ return !!(p.it[a]&&p.it[b])
+}
 const surpriseName=(h,j)=>h===2&&j===3?'Топот':surprises[j];
 const mutationInfo=(h,j)=>h===2&&j===5?['prism','Кристаллы','+42% к силе стихий. Каждые 4 с вокруг тебя расходится волна холода.',mutations[j][3]]:mutations[j];
 function drills(h){
@@ -417,6 +480,7 @@ function drills(h){
 const courses=[training,drills(2),drills(3)],coursesFor=h=>courses[rackType(h)];
 const actionCount=items.length+training.length;
 const extraOptions=q=>
+ (q.difficulty===undefined||validDifficulty(q.difficulty))&&
  (q.looks===undefined||Array.isArray(q.looks)&&q.looks.length===heroes.length&&q.looks.every(v=>Number.isInteger(v)&&v>=0&&v<=5))&&
  (q.rules===undefined||q.rules===ruleBits(q.rules))&&
  (q.legacy===undefined||q.legacy===-1||validGift(q.legacy));
@@ -431,6 +495,7 @@ function rebuildGear(p){
  for(const [key,,,,,,mods] of items)if(mods&&a[key]){
   for(const k in mods)m[k]=(m[k]||0)+a[key]*mods[k]
  }
+ if(linked(p,'drive'))m.mech=(m.mech||0)+20;
  const signal=a.transmit+a.amplify+a.battery;
  if(a.transmit)m.range=(m.range||0)+signal*22;
  if(a.amplify)m.dmg=(m.dmg||0)+signal*20;
