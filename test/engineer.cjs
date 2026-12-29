@@ -2,15 +2,15 @@
 // No browser or timing dependency. Work directly with the production rules.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const source=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
-const fields='Game,items,weapon,rateScale,attackPower,mutagenChance,mutations,mutationCost,loadoutPlans,styleGear,schools,skillTrees,bonds,moveSpeed,followMount,grip,fitsClass,machines,critPct,critScale,hitBonus,deviceReach,mountPower,serviceLife,capstone,harpoonFactor,rebuildGear,collectSeconds,salvageShare,reelSeconds';
+const fields='Game,items,weapon,attackPeriod,attackPower,impactPower,volley,mutagenChance,mutations,mutationCost,loadoutPlans,styleGear,schools,skillTrees,bonds,moveSpeed,followMount,grip,fitsClass,machines,critPct,critScale,hitBonus,hitPoints,schoolHit,deviceReach,mountPower,serviceLife,capstone,harpoonFactor,rebuildGear,collectSeconds,salvageShare,reelSeconds';
 let roll=.63;
 const math=Object.assign(Object.create(Math),{random:()=>roll});
-const {Game,items,weapon,rateScale,attackPower,mutagenChance,mutations,mutationCost,loadoutPlans,styleGear,schools,skillTrees,bonds,moveSpeed,followMount,grip,fitsClass,machines,critPct,critScale,hitBonus,deviceReach,mountPower,serviceLife,capstone,harpoonFactor,rebuildGear,collectSeconds,salvageShare,reelSeconds}=
+const {Game,items,weapon,attackPeriod,attackPower,impactPower,volley,mutagenChance,mutations,mutationCost,loadoutPlans,styleGear,schools,skillTrees,bonds,moveSpeed,followMount,grip,fitsClass,machines,critPct,critScale,hitBonus,hitPoints,schoolHit,deviceReach,mountPower,serviceLife,capstone,harpoonFactor,rebuildGear,collectSeconds,salvageShare,reelSeconds}=
  new Function('Math',source('data')+'\n'+source('game')+'\nreturn {'+fields+'}')(math);
 const near=(a,b)=>assert(Math.abs(a-b)<.00001,a+' vs '+b);
 const dt=1/60,frame=(g,n,input={})=>{for(let j=0;j<n;j++)g.step(dt,[input,{}])};
 function arena(g=0,n=1){
- const c={h:3,mode:2,g,mount:0,world:0,difficulty:1};
+ const c={h:3,mode:0,g,mount:0,world:0,difficulty:1};
  const game=new Game(c,Array(n).fill(c));
  game.en=[];game.spawnCD=1e7;game.lab=null;
  return [game,...game.ps]
@@ -63,14 +63,14 @@ assert.equal(collectSeconds,3);near(salvageShare,.3);
 }
 {
  const [g,p,q]=arena(2,2);
- q.talents=[4,4,4];g.skill(q);p.talents=[3,4,4];p.spare=1;p.ws=[weapon(2,3),weapon(4,1),weapon(5,2)];p.slots=3;
- g.skill(p);assert(p.cd>0);g.action(0,'points');g.action(0,'talent',0);assert.equal(p.cd,0);
- g.skill(p);let own=g.pets.filter(o=>o.owner===0);
+ q.talents=[4,4,4];g.refreshBattery(q);g.skill(q);p.talents=[3,4,4];p.spare=1;p.ws=[weapon(2,3),weapon(4,1),weapon(5,2)];p.slots=3;
+ g.skill(p);const remaining=p.cd;assert(remaining>0);g.action(0,'points');g.action(0,'talent',0);
+ assert.equal(p.cd,remaining);g.refreshBattery(p);let own=g.pets.filter(o=>o.owner===0);
  assert.equal(own.length,7);assert.deepEqual(own.filter(o=>o.heavy).map(o=>[o.g,o.r]),[[2,3],[4,1]]);
  near(deviceReach(p,p.ws[0],true),235*.85+32);near(deviceReach(p,p.ws[0],true,false,true),235*1.02+32);
- assert.equal(serviceLife(p),30);assert.equal(g.pets.length,14);
+ assert.equal(serviceLife(p),3);assert.equal(g.pets.length,14);
  const x=own[0].x;p.x+=156;g.updatePets(.1);assert(own[0].walking&&own[0].x>x);
- p.it.cast30=1;p.it.sentry=2;p.cd=0;g.skill(p);
+ p.it.cast30=1;p.it.sentry=2;p.cd=0;g.refreshBattery(p);g.skill(p);
  own=g.pets.filter(o=>o.owner===0);assert.equal(g.pets.length,17);assert.equal(own.length,10);
  assert.equal(own.filter(o=>o.heavy).length,2);assert.equal(own.filter(o=>o.aux).length,2)
 }
@@ -102,7 +102,7 @@ assert.equal(collectSeconds,3);near(salvageShare,.3);
  const rare=items.findIndex(a=>a[5]===2);
  for(let i=0;i<4;i++)g.take(p,{item:0},false,.3);
  g.take(p,{item:rare},false,.3);
- assert.deepEqual(p.scrap,[2,0,3,0]);assert.equal(p.it.power,4);
+ assert.deepEqual(p.scrap,[2,0,3,0,0]);assert.equal(p.it.power,4);
  g.take(p,{item:0},false);assert.equal(p.it.power,5);assert.equal(p.scrap[0],2)
 }
 // Direct stationary damage, not a playthrough. A single unarmoured target
@@ -113,20 +113,28 @@ const sum=values=>values.reduce((a,b)=>a+b,0),n=v=>Math.round(v*10)/10;
 function direct(p,w,fixed=false,heavy=false){
  const d=machines[w.g],key=d.key;
  const chance=fixed&&!p.it.gyro?0:critPct(p)*.01;
- let frames=0,t=d.delay/rateScale(p);
- do{t-=dt;frames++}while(t>0);
+ const period=attackPeriod(p,d.delay);
  const focus=key==='laser'?2:1;
  const kind=({torch:'fire',tesla:'shock',cryo:'ice',laser:'plasma'})[key]||'mech';
- const target={hp:100,max:100,x:p.x+100,y:p.y,ice:0,mark:0};
- const count=d.count*(key==='saw'?2:1);
- const strength=attackPower(p,w)*mountPower(fixed,false,heavy)*focus*60/frames;
- const hit=crit=>{
-  const primary=hitBonus(p,target,crit,kind)*count;
-  const blast=key==='hive'?.76*d.count*hitBonus(p,target,false,'blast'):0;
-  const follow=capstone(p,1)?harpoonFactor*d.count*hitBonus(p,target,false,'piercing')/5:0;
-  return (primary+blast+follow)*(crit?critScale(p):1)
+ const target={hp:90,max:100,x:p.x+100,y:p.y,ice:key==='cryo'?1:0,mark:0};
+ const strength=attackPower(p,w)*mountPower(fixed,false,heavy,p)*focus;
+ const hit=(crit,n)=>{
+  const firing={r:w.r,n},bore=p.it.pierce+(crit?p.it.nail*3:0);
+  const base=strength*(crit?critScale(p):1);
+  const damage=(n,c,type)=>(n+schoolHit(p,type)+(p.it.heartcore&&['fire','shock'].includes(type)?3:0))*
+   hitBonus(p,target,c,type)+hitPoints(p,target,c,type);
+  let value=0;
+  if(['twin','hive','saw'].includes(key)){
+   const {count,share}=volley(p.it,firing,d.count);
+   const shot=(base+(key==='saw'?bore:0))*share;
+   value=count*(key==='saw'?2:1)*damage(shot,crit,'mech');
+   if(key==='hive')value+=count*damage(shot*.76,false,'blast')
+  }else value=damage(base*impactPower(p.it,firing)+bore,crit,kind);
+  if(capstone(p,1)&&n===5)value+=damage(base*harpoonFactor*d.count,false,'piercing');
+  return value
  };
- return strength*((1-chance)*hit(false)+chance*hit(true))
+ const average=n=>(1-chance)*hit(false,n)+chance*hit(true,n);
+ return (average(1)*4+average(5))/(period*5)
 }
 function fleet(a,mode,march=false){
  const [g,p]=arena();
@@ -140,19 +148,19 @@ function fleet(a,mode,march=false){
   }
   rebuildGear(p)
  }
- g.skill(p);
+ g.refreshBattery(p);
  if(march){
   // Eight seconds on a straight path, one pursuer 54 units behind.
   // Integrate range coverage, without simulating shots or spawning enemies.
-  const pods=g.pets.filter(o=>o.k===0),vel=moveSpeed(p);
+  let pods=g.pets.filter(o=>o.k===0);const vel=moveSpeed(p);
   const steps=8/dt;let total=0;p.motion=1;p.advancing=true;
   const inRange=(o,w,fixed)=>Math.hypot(o.x-p.x+54,o.y-p.y)<deviceReach(p,w,fixed,false,w.heavy);
   const rates=pods.map(o=>direct(p,o,true,o.heavy)),mobile=p.ws.map(w=>direct(p,w));
   for(let j=0;j<steps;j++){
    p.x+=vel*dt;
+   if(j&&(j%180)===0){g.refreshBattery(p);pods=g.pets.filter(o=>o.k===0)}
    p.ws.forEach((w,i)=>{if(inRange(grip(p,i,j*dt),w,false))total+=mobile[i]});
    pods.forEach((o,i)=>{
-    if(o.life<=j*dt)return;
     if(capstone(p,2))followMount(p,o,dt);
     if(inRange(o,o,true))total+=rates[i]
    })
@@ -190,7 +198,7 @@ function chanceAtLeast(n,k){
 const odds=[40,60,80,100,120,160,200].map(k=>[k,n(mutagenChance*k),...[1,2,3].map(j=>chanceAtLeast(k,price(j))+'%')]);
 const costs=[1,2,3,4,6,10,15,20,30].map(k=>[k,price(k),Math.round(price(k)/mutagenChance)]);
 const rows=t=>t.map(r=>'| '+r.join(' | ')+' |').join('\n');
-const guide=`# Левиафан · 2.2.0
+const guide=`# Левиафан · 2.3.0
 
 Команда \`node test/engineer.cjs\` проверяет границы наград и берёт характеристики из боевого кода. Пересобрать этот файл можно аргументом \`--write\`.
 
@@ -218,15 +226,15 @@ ${rows(costs)}
 
 ## Одна установка
 
-Урон в секунду по неподвижной цели в пределах досягаемости, базовый ранг оружия, без предметов и других талантов. Темп рассчитывается по шагам в 1/60 с, учтён базовый крит мобильной установки. Опоре для крита нужен гиростабилизатор. Учтены два прохода пилы, попадание и взрыв ракеты, полный нагрев резака. Дальность опор до прибавки за «Автономность».
+Урон в секунду по неподвижной цели в пределах досягаемости, базовый ранг оружия, без предметов и других талантов. При шаге 1/60 с остаток задержки переносится в следующий выстрел. Для длинной серии использован средний период, учтён базовый крит мобильной установки. Опоре для крита нужен гиростабилизатор. Учтены два прохода пилы, попадание и взрыв ракеты, полный нагрев резака. Дальность опор до прибавки за «Автономность».
 
 | Устройство | Мобильное | Опора | Тяжёлая | Дальность опоры | Дальность тяжёлой |
 | --- | ---: | ---: | ---: | ---: | ---: |
 ${rows(base)}
 
-Обычная опора копирует 72% базового урона и 85% дальности. Тяжёлая копирует 108% урона и 102% дальности. IV ранг «Батареи» ставит 5 обычных и 2 тяжёлые. С одним оружием до критов это 1 + 5 × 0,72 + 2 × 1,08 = 6,76 мощности одного устройства. Перенос заменяет только собственные опоры. «Двойной кондуктор» добавляет одну обычную, «Запасная опора» — до двух временных на 7 с. Общий предел с экипировкой равен десяти.
+Автоматические опоры перемещаются каждые 3 с. Отсчёт до следующего выстрела, нагрев и номер атаки сохраняются. Базовые коэффициенты опор составляют 0,5 и 0,75, дальность 85% и 102%. В одиночной игре урон каждой делится на 1 + 0,075 × (число постоянных опор − 1). Временные опоры берут текущую мощность, не увеличивая нагрузку. IV ранг «Батареи» ставит 5 обычных и 2 тяжёлые. С одним оружием до критов это 1 + (5 × 0,5 + 2 × 0,75) / 1,45 ≈ 3,76 мощности одного устройства. «Двойной кондуктор» добавляет одну обычную, «Запасная опора» — до двух временных на 7 с. Общий предел с экипировкой равен десяти.
 
-«Крупный калибр» даёт +14% к урону за ранг. На IV ранге каждый пятый цикл добавляет гарпун с половиной базового залпа по двум целям на линии. Отдельного броска на крит и повторного запуска предметов нет. «Автономность» даёт 3 с и 8 ед. дальности за ранг, на IV включает ходьбу. При базовом восстановлении за 11 с и работе в течение 18 с игрок сам решает, переносить ли строй.
+«Крупный калибр» даёт +7% к урону за ранг. На IV ранге каждый пятый цикл добавляет гарпун с половиной базового залпа по двум целям на линии. «Автономность» даёт 8 ед. дальности за ранг, на IV включает ходьбу. Кнопка способности отдельно запускает перегрузку, залп гарпунов или купол. Смена способности сохраняет оставшееся время восстановления.
 
 ## Пятнадцать сборок
 
@@ -236,9 +244,9 @@ ${rows(base)}
 | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 ${rows(routes)}
 
-«IV на ходу» моделирует 8 секунд движения по прямой с одной целью на 54 единицы позади. Каждую 1/60 с учитываются фактические радиусы, движение опор вслед за героем и время их жизни. Включён бонус связки на бегу. Для сопоставимости предполагается, что цель сама движется с той же скоростью.
+«IV на ходу» моделирует 8 секунд движения по прямой с одной целью на 54 единицы позади. Каждую 1/60 с учитываются фактические радиусы, движение опор вслед за героем и перенос строя на 3-й и 6-й секунде. Включён бонус связки на бегу. Для сопоставимости предполагается, что цель сама движется с той же скоростью.
 
-В остальных столбцах указан прямой урон в секунду по одной неподвижной цели в пересечении всех зон обстрела, включая временные опоры, пока они активны. Расчёт игнорирует нагрев до выхода на режим, задержки взрывов, рассеивание ракет и потерю цели. В таблице учтены постоянные модификаторы предметов и мутаций. Урон со временем, цепные попадания по соседям, заморозка, предметные срабатывания и активации стилей сюда не входят. Строки помогают сравнивать огневую мощь с одинаковыми условиями. Для оценки контроля толпы и живучести нужны другие показатели.
+В остальных столбцах указан прямой урон в секунду по одной неподвижной цели в пересечении всех зон обстрела, без эффектов нажатия на способность. Расчёт игнорирует нагрев до выхода на режим, задержки взрывов, рассеивание ракет и потерю цели. В таблице учтены постоянные модификаторы предметов и мутаций. Урон со временем, цепные попадания по соседям, заморозка, предметные срабатывания и активации стилей сюда не входят. Строки помогают сравнивать огневую мощь с одинаковыми условиями. Для оценки контроля толпы и живучести нужны другие показатели.
 `;
 if(process.argv.includes('--write'))fs.writeFileSync(path.join(__dirname,'../ENGINEER.md'),guide);
 console.log('Engineer rules, 15 plans, 10 chassis, wave collection, co-op and probability thresholds OK.');

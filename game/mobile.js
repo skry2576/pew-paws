@@ -47,13 +47,13 @@ function validState(g){
  const index=(n,limit)=>Number.isInteger(n)&&n>=0&&n<limit;
  const array=(a,limit)=>Array.isArray(a)&&a.length<=limit;
  const position=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y);
- const gun=w=>w&&index(w.g,armCount)&&index(w.r,7);
+ const gun=w=>w&&index(w.g,armCount)&&index(w.r,maxRank+1);
  const distinct=(a,n)=>array(a,n)&&new Set(a).size===a.length;
  const mutation=i=>index(i,mutations.length);
  if(!g||!validDifficulty(g.difficulty)||!index(g.formation,formations.length)||
    !array(g.shells,6)||!g.shells.every(s=>position(s)&&Number.isFinite(s.ox)&&Number.isFinite(s.oy)&&
      (s.line===undefined||Number.isFinite(s.line)&&Number.isFinite(s.gap)&&s.gap>=120&&s.gap<=240)&&Number.isFinite(s.r)&&Number.isFinite(s.span)&&s.r>0&&s.r<=96&&s.span>=.8&&s.span<=2&&Number.isFinite(s.t)&&s.t<=s.span&&typeof s.hot==='boolean'&&typeof s.beam==='boolean'&&
-     (!s.beam||!s.hot&&!g.difficulty&&g.wave>=eliteWave)&&s.t>=-emberLife(s))||
+     (!s.beam||!s.hot&&!g.difficulty&&(g.d||g.wave)>=eliteWave)&&s.t>=-emberLife(s))||
    !index(g.wave,1e10)||g.wave===0||!index(g.mode,3)||g.rules!==ruleBits(g.rules)||!index(g.oaths,4)||!index(g.oathWave,g.wave+1)||
    !array(g.evolution,4)||g.evolution.length!==4||!g.evolution.every(x=>index(x,13))||
    !array(g.hazardsAt,36)||!g.hazardsAt.every(b=>position(b)&&Number.isFinite(b.r)&&Number.isFinite(b.t))||
@@ -64,8 +64,8 @@ function validState(g){
    typeof c.flying!=='boolean'||c.flying&&typeof c.hadLoot!=='boolean'))return false;
  const found=f=>{
   if(f==null)return true;
-  if(!index(f.k,9)||!index(f.r,4))return false;
-  return index(f.i,[boosts.length,items.length,4,mutations.length,training.length,4,31,3,items.length][f.k])
+  if(!index(f.k,9)||!index(f.r,tiers.length))return false;
+  return index(f.i,[boosts.length,items.length,tiers.length,mutations.length,training.length,4,37,3,items.length][f.k])
  };
  if(!g||!index(g.world,worlds.length)||!Array.isArray(g.ps)||g.ps.length!==2||
    !['play','shop','pause','upgrade','won','lost'].includes(g.phase))return false;
@@ -76,13 +76,13 @@ function validState(g){
    !distinct(p.usedSaves,rescueKeys.length)||!p.usedSaves.every(lastChance))return false;
   if(!extraOptions(p)||!index(p.skin,6)||!index(p.id,2)||g.ps[p.id]!==p||
     !array(p.boosts,boosts.length)||p.boosts.length!==boosts.length||!p.boosts.every(n=>Number.isFinite(n)&&n>=0&&n<=16)||
-    !array(p.seals,4)||p.seals.length!==4||!p.seals.every(n=>Number.isSafeInteger(n)&&n>=0)||
+    !array(p.seals,tiers.length)||p.seals.length!==tiers.length||!p.seals.every(n=>Number.isSafeInteger(n)&&n>=0)||
     !array(p.talents,3)||p.talents.length!==3||!p.talents.every(n=>index(n,talentMax+1))||
     !distinct(p.mutations,mutations.length)||!p.mutations.every(mutation)||
     !distinct(p.labMenu,labSlots(g))||!p.labMenu.every(i=>mutation(i)&&!p.mutations.includes(i))||!array(p.followers,3)||!p.followers.every(validGift)||
-    !isVector(p.scrap,4,9)||!smallInt(p.mutagen,1e12)||!smallInt(p.mutagenWave,1e12)||
+    !isVector(p.scrap,tiers.length,9)||!smallInt(p.mutagen,1e12)||!smallInt(p.mutagenWave,1e12)||
     p.returned!=null&&(!Number.isFinite(p.returned.coins)||p.returned.coins<0||!Number.isFinite(p.returned.xp)||p.returned.xp<0||
-     p.returned.built!==undefined&&(!array(p.returned.built,540)||!p.returned.built.every(r=>index(r,4))))||
+     p.returned.built!==undefined&&(!array(p.returned.built,540)||!p.returned.built.every(r=>index(r,tiers.length))))||
     hasRule(g,'enigma')&&!index(p.surprise,4)||
     p.wearNow!==undefined&&!index(p.wearNow,actionCount+heroes.length*3)||
     !distinct(p.worn,actionCount)||!p.worn.every(i=>index(i,actionCount))||!found(p.found)||
@@ -90,7 +90,7 @@ function validState(g){
   if(!position(p)||!index(p.h,heroes.length)||!index(p.mount,mounts.length)||!index(p.slots,9)||p.slots<2||
    !array(p.ws,p.slots)||!p.ws.length||!p.ws.every(w=>gun(w)&&canUseWeapon(p,w.g))||!p.it||!p.up||!p.mods||
    !items.every(([key,,,,cap])=>index(p.it[key],cap+1)))return false;
-  if(!array(p.choices,5)||!p.choices.every(i=>index(i,actionCount)&&(i<items.length||index(p.grades?.[i],4)))||
+  if(!array(p.choices,5)||!p.choices.every(i=>index(i,actionCount)&&(i<items.length||index(p.grades?.[i],tiers.length)))||
     !array(p.shop,12)||!p.shop.every(a=>a===null||a&&Number.isFinite(a.cost)&&(a.g===undefined?index(a.key,items.length):gun(a)&&canUseWeapon(p,a.g))))return false
  }
  return array(g.pools,8)&&array(g.traps,96)&&g.traps.every(a=>position(a)&&index(a.k,3)&&
@@ -105,7 +105,7 @@ function validState(g){
    (e.dash===undefined||e.dash&&Number.isFinite(e.dash.a)&&Number.isFinite(e.dash.t)&&Number.isFinite(e.dash.length)&&e.dash.length>=0&&e.dash.length<=230)&&
    (e.biome===undefined||index(e.biome,4))&&(e.copy===undefined||index(e.copy,5)&&index(e.skin,6)&&index(e.gun,armCount)))&&
   array(g.pets,96)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,6)&&(o.k!==5||index(o.i,g.ps[o.owner].followers.length))&&(o.g===undefined||index(o.g,armCount))&&
-   (o.k!==0||o.g===undefined||index(o.r,7)&&Number.isFinite(o.kick)&&typeof o.heavy==='boolean'&&Number.isFinite(o.stride)))&&
+   (o.k!==0||o.g===undefined||index(o.r,maxRank+1)&&Number.isFinite(o.kick)&&typeof o.heavy==='boolean'&&Number.isFinite(o.stride)))&&
   array(g.loot,1800)&&g.loot.every(l=>position(l)&&Number.isFinite(l.age)&&(l.item===undefined||validGift(l.item))&&
    (l.boost===undefined||index(l.boost,boosts.length))&&
    (!c?.flying||index(l.home,2)&&Number.isFinite(l.ox)&&Number.isFinite(l.oy)&&Number.isFinite(l.bend)&&Number.isFinite(l.wait)&&l.wait>=0&&l.wait<.15))&&
@@ -113,7 +113,7 @@ function validState(g){
    (s.arm===undefined||index(s.arm,armCount)&&familyOf(s.arm)===s.g)&&
    (s.device===undefined||index(s.device,armCount)&&[0,1,3].includes(familyOf(s.device))))&&
   array(g.fx,165)&&g.fx.every(f=>position(f)&&Number.isFinite(f.t)&&Number.isFinite(f.r)&&Number.isFinite(f.b)&&
-   (f.k!=='treasure'||index(f.b,items.length)&&index(f.r,4))&&
+   (f.k!=='treasure'||index(f.b,items.length)&&index(f.r,tiers.length))&&
    (f.k!=='cut'||index(f.g,martial.length)&&(f.side===undefined||f.side===1||f.side===-1))&&
    (f.k!=='mutagen'||index(f.r,2))&&(f.k!=='ray'||Number.isFinite(f.size)))
 }

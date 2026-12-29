@@ -22,7 +22,13 @@ const dotTexture=sheet(96);{
  const c=dotTexture.getContext('2d'),g=c.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,'#fff');g.addColorStop(.3,'#ffffff80');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,96,96)
 }
 const lights=new Map();
+// Only an arena (or the settings sample) binds visual preferences.
+const countBits=(c,n)=>Math.round(n*(c.ppView?.particles??100)/100);
+const fxOpacity=c=>1-(c.ppView?.transparency??0)/100;
+const flashLevel=c=>(c.ppView?.flash??100)/100;
+const trailOn=c=>c.ppView?.trails!==false;
 function light(c,x,y,r,color,alpha=.5){
+ if(c.ppView){if(!c.ppView.glow)return;alpha*=c.ppView.glow/100*fxOpacity(c);if(!alpha)return}
  if(!lights.has(color)){let b=sheet(96),d=b.getContext('2d');d.drawImage(dotTexture,0,0);d.globalCompositeOperation='source-in';d.fillStyle=color;d.fillRect(0,0,96,96);lights.set(color,b)}
  let old=c.globalAlpha;c.globalAlpha*=alpha;c.globalCompositeOperation='lighter';c.drawImage(lights.get(color),x-r,y-r,2*r,2*r);c.globalAlpha=old;c.globalCompositeOperation='source-over'
 }

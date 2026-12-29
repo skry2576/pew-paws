@@ -171,6 +171,7 @@ const PixelFire=(()=>{
   pic(c,ember[mod(Math.floor(t*14),8)],x,y-9*scale,scale,flip)
  }
  function status(c,e,t,full){
+  c.save();c.globalAlpha*=fxOpacity(c);
   const x=e.x,y=e.y,r=e.rad,phase=t+(e.id||0)*.381;
   const s=clamp(r/12,.8,1.85),k=mod(Math.floor(phase*12),10);
   if(e.fire>0){
@@ -184,15 +185,19 @@ const PixelFire=(()=>{
   }
   if(e.poison>0)pic(c,poison[k],x,y-r*.4,s);
   if(e.void>0&&full){
-   c.save();c.globalAlpha=.68;pic(c,whirl[k],x,y+r*.49,s*.72);c.restore()
+   c.save();c.globalAlpha*=.68;pic(c,whirl[k],x,y+r*.49,s*.72);c.restore()
   }
-  if(e.blight>0)pic(c,spores[k],x,y-r*.26,s)
+  if(e.blight>0)pic(c,spores[k],x,y-r*.26,s);
+  c.restore()
  }
  function impact(c,x,y,age,s=1){
-  if(age>=0&&age<.21)pic(c,flash[Math.floor(age/.21*6)],x,y,s)
+  if(age>=0&&age<.21&&flashLevel(c)){
+   c.save();c.globalAlpha*=flashLevel(c)*fxOpacity(c);pic(c,flash[Math.floor(age/.21*6)],x,y,s);c.restore()
+  }
  }
  function muzzle(c,x,y,a,u,s=1){
-  c.save();c.translate(round(x),round(y));c.rotate(a);pic(c,cannon[Math.min(4,Math.floor(u*5))],10*s,0,s);c.restore()
+  if(!flashLevel(c))return;
+  c.save();c.globalAlpha*=flashLevel(c)*fxOpacity(c);c.translate(round(x),round(y));c.rotate(a);pic(c,cannon[Math.min(4,Math.floor(u*5))],10*s,0,s);c.restore()
  }
  // A tiny, palette-cached rail strip and an electrical arc share the same
  // endpoint transform. The long rail is textured, the electrical path forks.
@@ -230,7 +235,8 @@ const PixelFire=(()=>{
   if(u<0||u>=1)return true;
   const power=f.heavy?1.32:1,fade=clamp((1-u)*2,0,1);
   c.save();
-  c.globalAlpha*=fade;
+  c.globalAlpha*=fade*fxOpacity(c);
+  if(k==='flame'||k==='well'||k==='frost'||k==='boom')c.globalAlpha*=(c.ppView?.area??100)/100;
   if(k==='pulse'){
    muzzle(c,x,y,r,u,power);
    if(f.travel){
@@ -245,10 +251,10 @@ const PixelFire=(()=>{
    if(full)light(c,d*.42,0,d*.52,'#e95519',.35);
    c.globalAlpha*=full?.74:.56;
    c.drawImage(jet[Math.floor(u*8)],11,-round(d*.57),round(d),round(d*1.14));
-   if(full&&u<.54)pic(c,cannon[Math.floor(u*6)],16,0,power)
+   if(full&&u<.54&&flashLevel(c)){c.globalAlpha*=flashLevel(c);pic(c,cannon[Math.floor(u*6)],16,0,power)}
   }else if(k==='kindle'){
    const target=g?.en?.find(e=>e.id===f.to),dx=(target?.x??r)-x,dy=(target?target.y-5:b)-y;
-   for(let i=4;i>=0;i--){
+   for(let i=trailOn(c)?countBits(c,4):0;i>=0;i--){
     const a=Math.max(0,u-i*.048),s=1-i*.17;
     const X=x+dx*a,Y=y+dy*a-4*a*(1-a)*24;
     if(!i&&full)light(c,X,Y,22,col,.84);
@@ -262,8 +268,8 @@ const PixelFire=(()=>{
    c.drawImage(strip(col,bolt,Math.floor(u*4)),0,-round(h/2),Math.max(1,round(end)),round(h));
    if(hook)pic(c,barb,end,0,1.18);
    if(full){
-    if(!bolt)light(c,0,0,19,col,.62);
-    light(c,end,0,24,col,.67);impact(c,end,0,u*.18,.86)
+    if(!bolt&&flashLevel(c))light(c,0,0,19,col,.62*flashLevel(c));
+    if(flashLevel(c))light(c,end,0,24,col,.67*flashLevel(c));impact(c,end,0,u*.18,.86)
    }
   }else if(k==='frost'||k==='well'){
    const cold=k==='frost',size=clamp(r,5,260),scale=cold?size/28:size/26*(1-u*.69);
@@ -272,7 +278,7 @@ const PixelFire=(()=>{
    pic(c,cold?frost[Math.floor(u*8)]:whirl[Math.floor(u*10)],x,y,scale)
   }else if(k==='boom'){
    const size=clamp(r,20,152);
-   if(full&&u<.56)light(c,x,y,size*1.22,col,.78*(1-u));
+   if(full&&u<.56&&flashLevel(c))light(c,x,y,size*1.22,col,.78*(1-u)*flashLevel(c));
    c.globalAlpha*=full?.87:.62;
    pic(c,blast[Math.floor(u*11)],x,y,size/32,!!(f.id%2));
    if(full&&u<.28)impact(c,x,y,u*.6,1.7)
@@ -280,8 +286,8 @@ const PixelFire=(()=>{
   else if(k==='plant'||k==='ascend'){
    const size=k==='plant'?r:34,tint=b&&k==='plant'?gold:col;
    if(full)light(c,x,y,size*1.3,tint,.62);
-   for(let i=0;i<8;i++){
-    const a=i*TAU/8+u*.34,d=size*(.5+u*.56);
+   for(let i=0,n=countBits(c,8);i<n;i++){
+    const a=i*TAU/n+u*.34,d=size*(.5+u*.56);
     pic(c,flash[Math.floor(u*6)],x+cos(a)*d,y+sin(a)*d*.5-17*u,.57)
    }
    if(k==='ascend'&&Number.isInteger(r)&&r>=0&&r<3)pic(c,talentPins[3][r],x,y-31-u*31,1.14)
@@ -292,8 +298,8 @@ const PixelFire=(()=>{
    pic(c,mutagenIcon,X,Y,.84-.22*q);
    if(u<.52)print(c,'+1',X+12,Y-6,11,col)
   }else if(k==='reel'){
-   if(full)for(const p of g?.ps||[])if(p.hp>0)for(let i=0;i<10;i++){
-    const a=i*.628+u*1.09,d=92*(1-u)+14;
+   if(full)for(const p of g?.ps||[])if(p.hp>0)for(let i=0,n=countBits(c,10);i<n;i++){
+    const a=i*TAU/n+u*1.09,d=92*(1-u)+14;
     pic(c,flash[Math.floor(u*6)],p.x+d*cos(a),p.y+d*sin(a),.56)
    }
   }

@@ -593,7 +593,7 @@ function drawModule(c,o,w,t,i=0,fixed=false,crawler=false){
   pic(c,heavy?siegeBase:turretBase,x,y+9,heavy?1.78:1.66);
   if(heavy)for(const side of [-1,1])light(c,x+side*20,y+13,13,'#ff9e44',.4+.21*sin(t*12));
   box(c,x-(width>>1),baseY,width,4,ink);
-  box(c,x-(width>>1)+1,baseY+1,Math.ceil((width-2)*clamp(o.life/(o.duration||7),0,1)),2,o.life<3?hot:heavy?gold:d.color)
+  box(c,x-(width>>1)+1,baseY+1,Math.ceil((width-2)*clamp(o.life/(o.duration||7),0,1)),2,!o.aux?(o.life<.38?gold:cy):o.life<3?hot:heavy?gold:d.color)
  }else{
   const jet=2+Math.round(1.2*sin(21*t+i));
   for(const off of [-9,9]){
@@ -608,7 +608,7 @@ function drawModule(c,o,w,t,i=0,fixed=false,crawler=false){
  pic(c,modulesArt[w.g],0,0,fixed?o.heavy?1.72:1.20:1.08);
  if(w.r){box(c,-10,-9,8,4,ink);box(c,-9,-8,6,2,tiers[rankTier(w.r)])}
  c.restore();
- if(kick>.1)light(c,x+dx*13,y+dy*13,20,d.color,.62*kick)
+ if(kick>.1&&flashLevel(c))light(c,x+dx*13,y+dy*13,20,d.color,.62*kick*flashLevel(c))
 }
 
 function previewAttack(p,w,t,o,target){
@@ -636,7 +636,7 @@ function swingFx(c,f,u,full){
  const reach=size*(.87+.13*swell),width=f.heavy?1.42:1;
  const half=d.arc*Math.PI/360;
  c.save();c.translate(x,y);c.rotate(a);if(side<0)c.scale(1,-1);
- c.globalAlpha=(1-u)*(f.off?.69:1);
+ c.globalAlpha=(1-u)*(f.off?.69:1)*fxOpacity(c);
  if(!half){
   const ahead=reach*.64;
   if(full)light(c,ahead,0,24,col,.52);
@@ -672,7 +672,7 @@ function swingFx(c,f,u,full){
  // Secondary slots leave a spectral edge instead of spawning an unattached
  // glove or weapon next to the real hands.
  if(f.off&&half)arcBand(c,0,0,reach*.67,-half*(1-u*.66),half*.64,ivory,2);
- if(full)for(let j=0;j<(d.arc===360?14:8);j++){
+ if(full)for(let j=0,n=countBits(c,d.arc===360?14:8);j<n;j++){
   const theta=(j/7-.5)*Math.min(half*2,3.25),l=reach+(1+sin(j*31))*u*19;
   const sx=l*cos(theta),sy=l*sin(theta)+u*u*11;
   box(c,sx,sy,j%2?3:4,3,j%2?col:ivory)
@@ -689,7 +689,7 @@ function classFx(c,f,t,full,g){
 function drawDohyo(c,p,t,full){
  // Inward chevrons mark the effective area without obscuring telegraphs.
  const a=heroes[2][4],time=mod(1-p.special,.78)/.78;
- c.save();c.translate(p.x,p.y);c.globalAlpha=Math.min(1,p.special*3);
+ c.save();c.translate(p.x,p.y);c.globalAlpha=Math.min(1,p.special*3)*fxOpacity(c);
  for(let j=0;j<12;j++){
   c.rotate(TAU/12);
   const x=ringRadius-(ringRadius-42)*time;

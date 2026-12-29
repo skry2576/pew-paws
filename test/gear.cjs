@@ -4,8 +4,8 @@ const read=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
 let rng=.62;
 const math=Object.assign(Object.create(Math),{random:()=>rng});
 const {Game,items,training,tiers,rankLabel,rankTier,powerColors,attr,rollTier,drawItem,weapon,
- maxhp,critPct,shieldPct,dodgePct,machine,need}=new Function('Math',read('data')+'\n'+read('game')+
- '\nreturn {Game,items,training,tiers,rankLabel,rankTier,powerColors,attr,rollTier,drawItem,weapon,maxhp,critPct,shieldPct,dodgePct,machine,need}')(math);
+ maxhp,critPct,shieldPct,dodgePct,machine,devicePoints,weaponPoints,cutMs,need}=new Function('Math',read('data')+'\n'+read('game')+
+ '\nreturn {Game,items,training,tiers,rankLabel,rankTier,powerColors,attr,rollTier,drawItem,weapon,maxhp,critPct,shieldPct,dodgePct,machine,devicePoints,weaponPoints,cutMs,need}')(math);
 const config={h:0,g:0,mount:0,mode:2,world:0},dt=1/60;
 const id=k=>{const n=items.findIndex(([key])=>key===k);assert(n>=0,k);return n};
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' versus '+b);
@@ -17,24 +17,24 @@ function setup(...keys){
  return [game,p]
 }
 assert.equal(training.length,16);assert.equal(new Set(training.map(a=>a[0])).size,16);
-assert.equal(tiers.length,4);
-assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[76,115,68,16]);
+assert.equal(tiers.length,5);
+assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[76,115,51,17,16]);
 for(const [key,name,desc,cost,cap,tier,mods] of items){
  assert(name&&desc&&cost>0&&cap>0&&tiers[tier],key);
  if(mods)for(const k in mods)assert(training.some(stat=>stat[0]===k),key+' -> '+k)
 }
-for(let r=0;r<=6;r++){
- assert.equal(rankTier(r),Math.min(3,r));
- assert.equal(rankLabel(r),['I','II','III','IV','IV +1','IV +2','IV +3'][r])
+for(let r=0;r<=7;r++){
+ assert.equal(rankTier(r),Math.min(4,r));
+ assert.equal(rankLabel(r),['I','II','III','IV','V','V +1','V +2','V +3'][r])
 }
 for(const [wave,chance,fortune,want] of [
  [1,0,500,0],[2,.059,0,1],[2,.06,0,0],[2,.10,100,1],[3,0,1000,1],
- [4,.019,0,2],[4,.02,0,1],[7,0,750,2],[8,.0022,0,3],[8,.0024,0,2],
- [500,.079,1000,3],[500,.08,1000,2],[500,.25,1000,1],[500,.6,1000,0]
+ [4,.019,0,2],[4,.02,0,1],[6,0,0,3],[7,0,750,3],[8,.0022,0,4],[8,.0024,0,3],[8,.025,0,2],
+ [500,.079,1000,4],[500,.08,1000,3],[500,.17,1000,2],[500,.25,1000,1],[500,.6,1000,0]
 ]){rng=chance;assert.equal(rollTier(wave,fortune),want)}
 assert.equal(drawItem([id('press')],2),undefined);
 assert.equal(drawItem([id('plush')],3),id('plush'));
-for(const [lv,tier] of [[1,0],[5,1],[10,2],[15,2],[20,2],[25,3],[30,3],[85,3]]){
+for(const [lv,tier] of [[1,0],[5,1],[10,2],[15,3],[20,3],[25,4],[30,4],[85,4]]){
  const [g,p]=setup();g.phase='upgrade';g.after='play';p.lv=lv;p.spare=1;p.coins=13;
  g.choose(p);assert.equal(p.choices.length,5);
  assert.equal(new Set(p.choices).size,5);
@@ -46,20 +46,20 @@ for(const [lv,tier] of [[1,0],[5,1],[10,2],[15,2],[20,2],[25,3],[30,3],[85,3]]){
  g.action(0,'choose',p.choices[0]);assert.equal(g.phase,'play');assert.equal(p.rerolls,0);
 }
 for(const [j,[key,,values]] of training.entries()){
- assert.equal(values.length,4);
- for(let r=0;r<4;r++){
+ assert.equal(values.length,5);
+ for(let r=0;r<5;r++){
   const [g,p]=setup();p.lv=5;p.spare=1;g.phase='upgrade';g.after='play';
   const n=items.length+j;p.choices=[n];p.grades={[n]:r};
   g.action(0,'choose',n);near(attr(p,key),values[r]);assert.equal(g.phase,'play');
   if(key==='hp')assert.equal(p.hp,maxhp(p));
-  g.addItem(p,id('medal'));p.grades[n]=r;g.train(p,n);near(attr(p,key),values[r]*2.5)
+  g.addItem(p,id('medal'));p.grades[n]=r;g.train(p,n);near(attr(p,key),values[r]*2.1)
  }
 }
 {
  const [g,p]=setup('plush','match','straw','tea','amplify','battery','transmit','spring','scale','pearl','clover');
- assert.equal(maxhp(p),113);assert.equal(attr(p,'dmg'),27);assert.equal(attr(p,'harvest'),-2);
- near(attr(p,'regen'),.8);assert.equal(attr(p,'range'),66);assert.equal(attr(p,'haste'),57);
- near(machine(p),1.2);
+ assert.equal(maxhp(p),115);assert.equal(attr(p,'dmg'),0);assert.equal(attr(p,'harvest'),-2);
+ near(attr(p,'regen'),.8);assert.equal(attr(p,'range'),61);assert.equal(attr(p,'haste'),0);
+ near(machine(p),1);near(devicePoints(p),.5);near(weaponPoints(p),3);near(cutMs(p),11);
  p.up.evade=100;p.up.crit=100;p.up.armor=100;p.up.drain=100;
  assert.equal(dodgePct(p),70);assert.equal(critPct(p),100);assert.equal(shieldPct(p),75);
  p.spare=1;g.choose(p);
@@ -71,7 +71,7 @@ for(const [j,[key,,values]] of training.entries()){
  for(const e of g.en)near(e.hp,(e.kind===1?20:29)*1.12065*1.12);
  g.spawnCD=0;g.step(dt,[{}]);assert.equal(g.en.length,30);
  // The shop respects the earliest eligible wave, including its paired offer.
- for(const [wave,top] of [[1,0],[2,1],[3,1],[4,2],[7,2],[8,3]]){
+ for(const [wave,top] of [[1,0],[2,1],[3,1],[4,2],[5,2],[6,3],[7,3],[8,4]]){
   rng=0;g.wave=wave;p.ws=[weapon(0,3)];g.offers(p);
   assert.equal(p.shop.length,7);
   for(const a of p.shop)assert.equal(a.g!==undefined?a.r:items[a.key][5],top)
@@ -79,13 +79,13 @@ for(const [j,[key,,values]] of training.entries()){
 }
 {
  const [g,p]=setup('locker','tongs','tongs','fare','crown','press','seed');
- p.coins=200;g.phase='shop';rng=0;g.offers(p);assert.equal(p.shop[0].cost,22);
+ p.coins=200;g.phase='shop';rng=0;g.offers(p);assert.equal(p.shop[0].cost,21);
  p.shop=[{key:id('pin'),cost:17},{g:0,r:0,cost:20},{key:id('fare'),cost:20},{key:id('cannon'),cost:42}];
  g.action(0,'buy',0);assert.equal(p.it.pin,2);assert.equal(p.it.locker,0);assert.equal(p.coins,183);
  g.action(0,'buy',1);g.action(0,'merge',0);assert.equal(p.coins,179);assert.equal(p.ws[0].r,1);
  g.action(0,'buy',2);assert.equal(p.shop[3].cost,39);
  p.ws.push(weapon(3));g.rewardWave(p);assert.deepEqual(p.ws.map(a=>a.r),[1,1]);
- assert.equal(p.coins,159+33+3+7);assert.equal(maxhp(p),104);assert.equal(attr(p,'dmg'),0);
+ assert.equal(p.coins,159+33+3+7);assert.equal(maxhp(p),100);assert.equal(attr(p,'dmg'),.5);
  // Auto-fusion with a full belt still credits the tongs.
  p.shop=[{g:0,r:1,cost:30}];const prev=p.coins;g.action(0,'buy',0);
  assert.equal(p.coins,prev-30+16);assert.equal(p.ws[0].r,2)
@@ -97,13 +97,14 @@ for(const [j,[key,,values]] of training.entries()){
  assert.equal(e.doses,8);assert.equal(e.poison,5);
  e.ice=2;g.ignite(p,e,5);g.ignite(p,e,5);assert.equal(g.blasts.length,1);
  g.hurt(p,e,20,true);assert.equal(e.mark,4);assert.equal(g.fx.at(-1).c,powerColors.crit);
- const before=e.hp;g.hurt(p,e,20);near(before-e.hp,22.4);
+ const before=e.hp;g.hurt(p,e,20);near(before-e.hp,22);
  for(const k of ['fire','poison','ice','shock','blast','normal','melee','mech','plasma']){
   const prev=e.hp;g.hurt(p,e,10,false,k);const f=g.fx.at(-1);
   assert.equal(f.k,'hit');assert.equal(f.c,powerColors[k]);
-  near(prev-e.hp,(10+(['fire','poison','shock'].includes(k)?4.8:0))*1.12)
+  near(prev-e.hp,12+(['fire','poison','shock'].includes(k)?3:0))
  }
- g.hurt(p,e,10000);assert(other.fire>0&&other.poison>0)
+ g.hurt(p,e,10000);assert(other.emberAt>g.t&&other.poison>0);
+ g.t=other.emberAt;g.step(dt,[{}]);assert(other.fire>0)
 }
 {
  const [g,p]=setup('nurse','tower','mirrorbot','mine','comet','ram');
@@ -119,7 +120,7 @@ for(const [j,[key,,values]] of training.entries()){
 }
 {
  const [g,p]=setup('pillow','mantle','boot','carrot','phoenix','shield','rush');
- const e=g.spawn(0,50,0);p.hp=40;rng=0;g.damage(p,20);
+ const e=g.spawn(0,50,0);p.hp=40;p.charges={evade:19};rng=0;g.damage(p,20);
  assert.equal(p.hp,44);assert.equal(p.dark,1);assert(e.hp<=0);
  assert(g.fx.some(f=>f.k==='float'&&f.c===powerColors.heal));
  assert(g.fx.some(f=>f.k==='float'&&f.c===powerColors.evade&&f.b===2));
@@ -135,7 +136,7 @@ for(const [j,[key,,values]] of training.entries()){
  p.hp=50;p.finds=23;p.xp=need(p)-1;g.spawn(0,70,1);g.take(p,{v:1,g:0});
  assert.equal(maxhp(p),104);assert.equal(p.hp,56);assert.equal(p.lv,2);
  assert.equal(g.loot[0].pull,true);assert(g.fx.some(f=>f.k==='zap'));
- rng=.01;g.hurt(p,g.spawn(0,77,2),300,true);
+ for(let j=0;j<8;j++)g.hurt(p,g.spawn(0,77,2),300,true);
  assert(g.fx.some(f=>f.k==='float'&&f.c===powerColors.money))
 }
 {
@@ -148,12 +149,12 @@ for(const [j,[key,,values]] of training.entries()){
  assert.equal(g.loot.length,60);kill();kill();assert.equal(g.loot.length,60);
  kill(4);assert.equal(g.loot.length,61);assert.equal(g.loot.at(-1).g,15);
  kill();assert.equal(g.loot.length,62);
- g.startWave();g.en=[];rng=0;kill();kill();assert.equal(g.loot.length,2);assert.equal(p.coins,1);
- g.t+=.5;kill();assert.equal(p.coins,2)
+ g.startWave();g.en=[];p.coins=0;p.charges.ribbon=0;
+ for(let k=1;k<=16;k++){kill();assert.equal(p.coins,Math.floor(k/8))}
 }
 {
  const [g,p]=setup();g.phase='upgrade';g.after='shop';p.spare=1;
  p.shop=[{key:id('cannon'),cost:43}];p.choices=[id('fare')];
  g.action(0,'choose',id('fare'));assert.equal(p.shop[0].cost,41)
 }
-console.log('Gear OK. All 16 × 4 stat rolls, shop gates, saved ranks, combos, pets, statuses and damage colours.');
+console.log('Gear OK. All 16 × 5 stat rolls, shop gates, saved ranks, combos, pets, statuses and damage colours.');

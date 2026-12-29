@@ -1,9 +1,10 @@
 let fingers=new Map(),joyId=null,pinch=null,keys=new Set(),move={x:0,y:0},acc=0,prev=performance.now();
 function resize(){
  const b=shell.getBoundingClientRect();HH=Math.round(WW*b.height/b.width);
- if(canvas.width===WW*2&&canvas.height===HH*2)return;
- canvas.width=WW*2;canvas.height=HH*2;ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
- if(game)renderWorld(ctx,game,game.ps[me],WW,HH,cfg.zoom,cfg.full,0);
+ const v=cfg.video,k=v.scale,width=Math.round(WW*k),height=Math.round(HH*k);
+ if(canvas.width===width&&canvas.height===height)return;
+ canvas.width=width;canvas.height=height;ctx.setTransform(k,0,0,k,0,0);ctx.imageSmoothingEnabled=false;
+ if(game)renderWorld(ctx,game,game.ps[me],WW,HH,cfg.zoom,true,0,v);
 }
 window.addEventListener('resize',resize);resize();
 function action(act,n=0){
@@ -72,14 +73,19 @@ function displayState(){
  const lerp=(e,id)=>{let o=net.interp.get(id);return !o?e:{...e,x:o[0]+(e.x-o[0])*u,y:o[1]+(e.y-o[1])*u}};
  return {...game,ps:game.ps.map(p=>lerp(p,'p'+p.id)),en:game.en.map(e=>lerp(e,e.id))}
 }
-function doClick(act,n){
+function doClick(act,n,button){
  if(pathActions.has(act))return pathTap(act,n);
  switch(act){
   case 'check':case 'toggle':case 'install':if(nativeApp)tell(act);return;
   case 'home':return home();
-  case 'continue':return loadRun();
-  case 'replace':forget();return local();
-  case 'abandon':if(!net)forget();return home();
+  case 'continue':return loadRun(n);
+  case 'saveExit':return saveExit();
+  case 'extend':
+   if(!net&&saved(2))return show('replace','<div class="modal"><h2>Перейти в бесконечный режим?</h2><p>У тебя уже есть бесконечный забег. Переход заменит его.</p>'+btn('extendYes','Заменить забег')+btn('returnShop','Назад','gold')+'</div>','overlay');
+   break;
+  case 'extendYes':return action('extend');
+  case 'replace':forget(cfg.mode);return local();
+  case 'abandon':if(!net)forget(game.mode);return home();
   case 'rules':return ruleScreen();
   case 'rule':cfg.rules^=Rule[artifacts[n][0]];persist();return ruleScreen(true);
   case 'clearRules':cfg.rules=0;persist();return ruleScreen(true);
@@ -129,13 +135,16 @@ function doClick(act,n){
   case 'bookItem':return book(bookTab,n,true);
   case 'pair':return book(n>=50?0:4,n,false,0);
   case 'notes':if($('#desktop'))webNotes();return;
-  case 'settings':return settings();
+  case 'settings':return settings(0);
+  case 'optionsTab':return settings(n);
+  case 'tryVideo':return showSample(true);
+  case 'preset':case 'resetVideo':case 'videoToggle':case 'videoPick':case 'noKick':
+   return videoAction(act,n,button);
   case 'backPause':return pauseScreen();
   case 'full':{
    let r=document.fullscreenElement?document.exitFullscreen():($('#desktop')?document.documentElement:shell).requestFullscreen?.();
    if(!r)toast('Для полного экрана добавь игру на экран «Домой»');else r.catch(()=>toast('Полноэкранный режим недоступен'));return
   }
-  case 'fx':cfg.full=!cfg.full;persist();return settings();
   case 'sound':cfg.sound=!cfg.sound;persist();audioStart();gameAudio.levels();return settings();
   case 'hero':case 'mount':case 'mode':case 'world':case 'difficulty':case 'gun':{
    if(act==='mount')cfg.styles[cfg.h]=n;
@@ -144,13 +153,15 @@ function doClick(act,n){
    else cfg[act]=n;
    persist();return setup(setupType,true)
   }
-  case 'retry':cfg.difficulty=game.difficulty;return local();
+  case 'retry':
+   cfg.difficulty=game.difficulty;cfg.mode=game.mode;cfg.world=game.start;selectHero(game.ps[me].book.hero);
+   return local();
   case 'start':
    if(setupType!=='solo')return connect();
-   if(saved())return show('replace','<div class="modal"><h2>Начать новый забег?</h2><p>Это заменит сохранение предыдущего забега.</p>'+btn('replace','Начать заново')+btn('continue','Продолжить сохранённый','gold')+btn('home','Назад')+'</div>','overlay');
+   if(saved(cfg.mode))return show('replace','<div class="modal"><h2>Начать новый забег?</h2><p>'+(cfg.mode===2?'Это заменит только бесконечный забег.':'Это заменит сохранение обычного забега. Бесконечный останется на месте.')+'</p>'+btn('replace','Начать заново')+btn('continue','Продолжить сохранённый','gold',cfg.mode)+btn('home','Назад')+'</div>','overlay');
    return local();
   case 'exit':return show('exit','<div class="modal"><h2>Закончить забег?</h2><p>Забег завершится. Заработанные Искры сохранятся.</p>'+btn('abandon','Завершить забег')+btn('backPause','Остаться','gold')+'</div>','overlay');
-  case 'pauseShop':return show('leaveShop','<div class="modal">'+btn('returnShop','Вернуться в магазин','gold')+btn('home',!net&&saved()?'Сохранить и выйти':'Завершить забег')+'</div>','overlay');
+  case 'pauseShop':return show('leaveShop','<div class="modal">'+btn('returnShop','Вернуться в магазин','gold')+btn(net?'home':'saveExit',net?'Завершить забег':'Сохранить и выйти')+'</div>','overlay');
   case 'returnShop':return syncUI(true);
   case 'selectGun':inventory=inventory===n?-1:n;return syncUI(true);
   case 'merge':case 'main':case 'sell':inventory=-1;break;
@@ -161,17 +172,19 @@ function doClick(act,n){
 shell.addEventListener('click',e=>{
  const button=e.target.closest('button');if(!button||button.disabled)return;
  let a=button.dataset.go;if(a==='skill'&&e.detail)return;
- audioStart();if(a!=='skill')sound('click');doClick(a,Number(button.dataset.n)||0)
+ audioStart();if(a!=='skill')sound('click');doClick(a,Number(button.dataset.n)||0,button)
 });
 shell.addEventListener('input',e=>{
  const id=e.target.id;
+ if(e.target.dataset.video)return moveVideoSlider(e.target);
  if(id==='musicLevel'||id==='fxLevel'||id==='track'){
   cfg[id]=Number(e.target.value);
   if(id!=='track')$('#'+id+'Val').textContent=cfg[id]+'%';
   audioStart();gameAudio.levels();return
  }
- if(e.target.id==='zoom'){cfg.zoom=+e.target.value/100;$('#zoomVal').textContent=e.target.value+'%';persist()}});
+ if(e.target.id==='zoom'){cfg.zoom=+e.target.value/100;$('#zoomVal').textContent=e.target.value+'%';showSample();persist()}});
 shell.addEventListener('change',e=>{
+ if(e.target.dataset.video)return applyVideo();
  if(['musicLevel','fxLevel','track'].includes(e.target.id)){
   persist();if(e.target.id==='fxLevel')sound('click')
  }
@@ -214,28 +227,45 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyU'&&!e.repeat&&game?.ps[me].spare&&(game.phase==='play'||game.phase==='shop'))return action('points');
  if(e.code==='Escape'&&!e.repeat&&game){if(game.phase==='play')action('pause');else if(game.phase==='pause')action('resume');return}
  if(game?.phase!=='play')return;
+ if(e.code==='KeyE'&&!e.repeat&&canEnterGate(game,game.ps[me]))return action('portal');
  keys.add(e.code);if(e.code==='Space'){e.preventDefault();if(!e.repeat)action('skill')}
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 function input(){
  let x=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')),y=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'));
- return x||y?{x,y}:move
+ const joy=x||y?{x,y}:move;return net?joy:{...joy,view:currentView()}
 }
 window.addEventListener('blur',()=>{clearControl();if(game?.phase==='play'&&!net)action('pause')});
-document.addEventListener('visibilitychange',()=>{gameAudio.visibility();if(document.hidden){clearControl();if(game?.phase==='play')action('pause')}});
+document.addEventListener('visibilitychange',()=>{gameAudio.visibility();if(document.hidden){
+ clearControl();if(game?.phase==='play')action('pause');
+ if(!net&&game?.mode===2&&['pause','upgrade'].includes(game.phase)){bankProgress(game.ps[me]);checkpoint()}
+}});
+let nextPaint=0,lastKick=-Infinity,lastArena=null;
 function frame(tm){
  const dt=Math.min(.1,Math.max(0,(tm-prev)/1000));prev=tm;
  if(game&&game.phase==='play'){
+  const runId=game.ps[me].book.id;
+  if(runId!==lastArena){nextPaint=0;lastKick=-Infinity;lastArena=runId;shake=0}
   if(!net||net.host){acc+=dt;while(acc>=1/60){game.step(1/60,[input(),net?.remote||{}]);acc-=1/60}}
+  let burst=0;
   for(let f of game.fx)if(f.id>lastEffect){
    lastEffect=f.id;
-   if(f.k==='spark'||f.k==='hit'||f.k==='float'||f.k==='pop')continue;
-   if(f.k==='boom'||f.k==='ouch'||f.k==='ring')shake=Math.max(shake,f.k==='ring'?1:3.6);
+   if(f.auto||f.k==='spark'||f.k==='hit'||f.k==='float'||f.k==='pop')continue;
+   const strength=shakePower(f,game.ps[me],cfg.video);
+   if(f.k==='ouch'||tm-lastKick>=125)burst=Math.max(burst,strength);
    gameAudio.add(f.k,f,game.ps[me])
   }
-  const g=displayState();
-  renderWorld(ctx,g,g.ps[me],WW,HH,cfg.zoom,cfg.full,cfg.full?shake:0);shake*=Math.exp(-dt*14);
-  hudUpdate();syncUI()
+  if(burst){shake=Math.max(shake,burst);lastKick=tm}
+  const v=cfg.video;
+  // Throttle only presentation. Physics, input, sound and co-op keep
+  // their own cadence, even while a low-power profile is active.
+  if(!v.fps||tm+1>=nextPaint||game.phase!=='play'){
+   const g=displayState(),period=v.fps?1000/v.fps:0;
+   renderWorld(ctx,g,g.ps[me],WW,HH,cfg.zoom,true,v.strength?shake:0,v);
+   nextPaint=(tm-nextPaint>period?tm:nextPaint)+period;hudUpdate()
+  }
+  shake*=Math.exp(-dt*14);if(shake<.05)shake=0;
+  syncUI()
  }
  gameAudio.frame();requestAnimationFrame(frame)
 }

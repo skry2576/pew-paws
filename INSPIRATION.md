@@ -21,3 +21,7 @@
 При проектировании использовались открытые рекомендации по [пиксельной графике](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/pixel-game/SKILL.md), [балансу](https://github.com/Yuki001/game-dev-skills/blob/main/skills/game-balance-analysis/SKILL.md), [интерфейсу](https://github.com/ProkStudio/skills/blob/main/skills/game/2d/game-ui-and-hud/SKILL.md) и [игровому звуку](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/build-game-audio-feedback/SKILL.md). Сторонние инструменты из этих репозиториев в игру не встроены.
 
 Для обновления 2.2 изучены примеры [пиксельных эффектов](https://github.com/patch-gg/pixelfx/blob/main/skills/pixelfx/SKILL.md) и [покадровой анимации](https://github.com/ProkStudio/skills/blob/main/skills/game/2d/sprite-animation/SKILL.md). Искры, огонь, ледяные кристаллы и механизмы Левиафана нарисованы для Pew Paws.
+
+## Арена и управление
+
+[Рекомендации по доступности](https://github.com/roohe/agentic-super-skills/blob/master/skills_library/game-accessibility-specialist/SKILL.md) использовались как ориентир при выборе размера кнопок и раздельных настроек эффектов. Для расчёта размера карты пригодился подход [Level Design](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/main/skills/disciplines/level-design/SKILL.md) с измерением маршрута временем движения. Арена, её объекты и формулы созданы для Pew Paws.

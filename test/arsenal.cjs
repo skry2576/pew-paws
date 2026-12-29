@@ -55,7 +55,7 @@ for(let h=0;h<5;h++){
  p.mount=1;near(shieldPct(p),12);near(rateScale(p),1);
  p.mount=2;near(shieldPct(p),0);assert.equal(meleeRange(p,w),140);
  p.up.range=1e6;assert.equal(meleeRange(p,w),178);
- p.up.ranged=5;p.up.melee=20;p.it.pierce=2;near(armBase(p,w),(15+5+7)*1.16)
+ p.up.ranged=5;p.up.melee=20;p.it.pierce=2;near(armBase(p,w),15+5+7+2)
 }
 assert(!inCut(0,0,0,50,100,{x:-23,y:0,rad:11}));
 assert(inCut(0,0,0,50,100,{x:52,y:0,rad:3}));

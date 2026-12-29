@@ -10,15 +10,15 @@ const core=[read('data'),read('game'),read('looks'),
  section('cast','const runPose=','function drawActor('),
  section('wear','function gaitOffset(','function equipmentBounds('),
  section('arsenal','const smoothStep=','const wrappedPaw=')].join('\n');
-const names='Game,weapon,hero,Wardrobe,guardSide,weightPose,clubPose,difficulties,extraOptions,formationFor,scorched,emberLife,items,arsenal,skillTrees,bonds,linked,loadoutPlans,completesBond,bondCount,maxhp,attr,rebuildGear,powerColors';
+const names='Game,weapon,hero,Wardrobe,guardSide,weightPose,clubPose,difficulties,extraOptions,formationFor,scorched,emberLife,items,arsenal,skillTrees,bonds,linked,loadoutPlans,completesBond,bondCount,maxhp,attr,devicePoints,rebuildGear,powerColors';
 let seed;
 const math=Object.assign(Object.create(Math),{random:()=>seed?((seed=seed*16807%2147483647)/2147483647):.64});
 const {Game,weapon,hero,Wardrobe,guardSide,weightPose,clubPose,difficulties,extraOptions,formationFor,scorched,
- emberLife,items,arsenal,skillTrees,bonds,linked,loadoutPlans,completesBond,bondCount,maxhp,attr,rebuildGear,powerColors}=
+ emberLife,items,arsenal,skillTrees,bonds,linked,loadoutPlans,completesBond,bondCount,maxhp,attr,devicePoints,rebuildGear,powerColors}=
  new Function('Math',core+'\nreturn {'+names+'}')(math);
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b),dt=1/60;
 function init(h=2,difficulty=1,wave=1,duo=false){
- const cfg={h,difficulty,world:0,g:0,mode:2,mount:0};
+ const cfg={h,difficulty,world:0,g:0,mode:0,mount:0};
  const g=new Game(cfg,duo?[cfg,{...cfg,h:1}]:[cfg]);
  if(wave!==1){g.wave=wave-1;g.startWave()}
  g.en=[];g.spawnCD=100;g.ps[0].inv=0;
@@ -74,7 +74,7 @@ for(const plan of loadoutPlans.flat()){
  g.addItem(p,y);assert.equal(bondCount(p,b),2);assert(linked(p,b.key)&&!completesBond(p,y));
  p.it[b.a]=0;rebuildGear(p);assert(!linked(p,b.key))
 }
-for(const [i,pct] of [15,25,12,15,15].entries()){
+for(const [i,extra] of [3,3,1,2,2].entries()){
  const [g,p]=init(0),b=bonds[i],e=g.spawn(0,54,2);
  p.motion=1;g.addItem(p,b.ids[1]);
  function strike(){
@@ -86,14 +86,14 @@ for(const [i,pct] of [15,25,12,15,15].entries()){
  if(i===1){p.it.fin=1;p.it.lure=0}
  const plain=strike();
  p.it[b.a]=p.it[b.b]=1;rebuildGear(p);
- near(strike(),plain+pct);
+ near(strike(),plain+extra);
  if(i===4){e.x=p.x+96;near(strike(),plain)}
 }
 {
  const [g,p]=init(3);
  for(const b of bonds.slice(5))for(const i of b.ids)g.addItem(p,i);
- p.hp=25;g.damage(p,10);assert.equal(p.hp,25+Math.round(maxhp(p)*.08));
- assert.equal(attr(p,'mech'),32);p.it.mech=0;rebuildGear(p);assert.equal(attr(p,'mech'),12);
+ p.hp=25;g.damage(p,10);assert.equal(p.hp,25+8);
+ assert.equal(devicePoints(p),2.5);p.it.mech=0;rebuildGear(p);assert.equal(devicePoints(p),.5);
  const list=[0,1,2,3].map(i=>g.spawn(0,20+i*40,2));
  g.lightning(p,list[0],4,1);
  assert(list[1].hit>0&&list[2].hit>0&&list[3].hit===0);
@@ -101,7 +101,7 @@ for(const [i,pct] of [15,25,12,15,15].entries()){
  p.xp=0;p.finds=9;g.take(p,{v:0});assert.equal(p.xp,3);
  g.take(p,{v:0},false);assert.equal(p.xp,3);assert.equal(p.finds,10)
 }
-console.log('10 builds, 10 conditional bonuses, individual ownership and removal OK.');
+console.log('23 builds, 10 conditional bonuses, individual ownership and removal OK.');
 // Spawn scaling is monotone. Existing enemies are never rescaled mid-fight.
 {
  assert.equal(init(0,null)[0].difficulty,1);assert.equal(init(0,0)[0].difficulty,0);
@@ -167,7 +167,7 @@ for(const [difficulty,wave,elite] of [[0,12,true],[1,6,false],[1,6,true],[1,11,t
 console.log('Difficulty, party level, wave heat, bosses, rewards, dodge lanes and hot ground OK.');
 // A broad threshold catches a return of effortless idle farming without
 // prescribing exact RNG outcomes for future balance adjustments.
-let idle=0,moving=0;
+let idle=0,moving=0;const breakdown=Array.from({length:5},()=>[0,0]);
 for(const move of [0,1])for(let h=0;h<5;h++)for(let arm=0;arm<10;arm++){
  seed=19133+h*9401+arm*571;
  const cfg={h,g:arm,difficulty:1,mount:h===2?arm%3:0,mode:0,world:0},game=new Game(cfg,[cfg]);
@@ -175,7 +175,7 @@ for(const move of [0,1])for(let h=0;h<5;h++)for(let arm=0;arm<10;arm++){
   const a=step*.018+arm*1.45;
   game.step(dt,[move?{x:Math.cos(a),y:Math.sin(a)}:{}])
  }
- if(game.phase==='shop'){if(move)moving++;else idle++}
+ if(game.phase==='shop'){breakdown[h][move]++;if(move)moving++;else idle++}
 }
-assert(idle<=12&&moving>=36&&moving-idle>=28);
+assert(idle<=12&&moving>=36&&moving-idle>=28,JSON.stringify({idle,moving,breakdown}));
 console.log('Normal wave 1, no ability, 50 starts per style: '+idle+' idle, '+moving+' moving survived.');

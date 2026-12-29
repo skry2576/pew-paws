@@ -53,8 +53,8 @@ function hudExtras(p,boss){
   if(k===3){text=mutations[i][1];color=mutations[i][3];icon=anatomy[i]}
   if(k===4){text=coursesFor(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
   if(k===5){text='Загадка · '+surpriseName(p.h,i);color=artifacts[15][3];icon=artifactIcons[15]}
-  if(k===7){text=capstone(p,i)?'IV · '+engineerFinal[i][0]:skillTrees[p.h][i][0]+' · '+numerals[r];color=tiers[r];icon=talentPins[p.h][i]}
-  if(k===8){text=gearList(p.h)[i][1]+' · спасение';color=tiers[3];icon=gearIcon(p.h,i)}
+  if(k===7){text=capstone(p,i)?'IV · '+engineerFinal[i][0]:skillTrees[p.h][i][0]+' · '+numerals[r];color=talentColors[r];icon=talentPins[p.h][i]}
+  if(k===8){text=gearList(p.h)[i][1]+' · спасение';color=tiers[redTier];icon=gearIcon(p.h,i)}
   if(k===6){text='Компенсация · +'+i;color=gold;icon=coinSprite}
  }else if(lab&&!lab.open&&game.wave===1&&time>5&&time<8){
   text='Домик со спиралью · +1 вариант мутации';color='#71ffc6';icon=labs[0]
@@ -128,7 +128,7 @@ function equipmentPanel(id=-1,stay=false){
  function details(i){
   if(i>=actionCount){
    const j=(i-actionCount)%3,[name,,effect]=skillTrees[p.h][j],rank=talent(p,j);
-   return [name+' '+numerals[rank-1],effect(rank)+(capstone(p,j)?' · '+engineerFinal[j].join('. '):''),talentPins[p.h][j],tiers[rank-1],heroes[p.h][1]]
+   return [name+' '+numerals[rank-1],effect(rank)+(capstone(p,j)?' · '+engineerFinal[j].join('. '):''),talentPins[p.h][j],talentColors[rank-1],heroes[p.h][1]]
   }
   if(i<items.length){
    const [key,name,desc,,,r]=gearList(p.h)[i];return [name+' ×'+p.it[key],desc,gearIcon(p.h,i),tiers[r],rarities[r]]
@@ -152,7 +152,7 @@ function equipmentPanel(id=-1,stay=false){
  const row=(title,desc,icon,col)=>'<div class="miniRule">'+img(icon)+'<div><b style="color:'+col+'">'+title+'</b><p>'+tint(desc)+'</p></div></div>';
  html+=group('Временные эффекты',boosts.flatMap(([name,,col,icon,desc],i)=>activeBoost(p,i)?[row(name+' · '+Math.ceil(p.boosts[i])+' с',desc,itemSprites[icon],col)]:[]));
  html+=group('Мутации',p.mutations.map(i=>row(mutations[i][1],mutationInfo(p.h,i)[2],anatomy[i],mutations[i][3])));
- html+=group('Питомцы',p.followers.map(i=>row(gearList(p.h)[i][1],(p.h===2?'Бьёт вблизи с силой ':'Стреляет с силой ')+(20+items[i][5]*12)+' до бонуса инженерии.',allyBud,tiers[items[i][5]])));
+ html+=group('Питомцы',p.followers.map(i=>row(gearList(p.h)[i][1],(p.h===2?'Бьёт вблизи с силой ':'Стреляет с силой ')+followerPower(items[i][5])+' до бонуса инженерии.',allyBud,tiers[items[i][5]])));
  html+=activeRules(p)+'<div class="bottom">'+btn('inspectDone',game.phase==='shop'?'В МАГАЗИН':'К ПАУЗЕ','gold cta')+'</div>';
  show('inspect',html,'gearViewer',stay);dressedPreview(p,-1,id)
 }
@@ -168,6 +168,7 @@ function storeTabs(p,selected){
   btn('store',img(mutagenIcon)+'<span>Мутации<small>'+tag+'</small></span>','bioShop'+(selected?' active':'')+(ready?' funded':''),1)+'</nav>'
 }
 function waveReceipt(p){
+ if(game.mode===2)return '<div class="waveReceipt">'+serum('+'+p.mutagenWave+' с прошлого портала · '+p.mutagen+' всего')+'</div>';
  const q=p.returned;
  const haul=q&&(q.coins||q.xp)?'<span>Сбор 30% <b>+'+numText(q.coins)+' мон.</b> <b>+'+numText(q.xp)+' опыта</b></span>':'';
  const parts=p.scrap.map((n,r)=>n?'<strong style="color:'+tiers[r]+'">'+rarities[r]+' '+numText(n/10)+'</strong>':'').filter(Boolean).join(' ');
@@ -250,6 +251,7 @@ function rememberItem(){
 }
 function specialBack(){
  if(hideDetail())return true;
+ if(screenName==='settings'){if(game)pauseScreen();else home();return true}
  if(screenName==='paths'){closePath();return true}
  if(screenName==='rebirth'){showPath();return true}
  if(screenName==='tactics'){closeField();return true}

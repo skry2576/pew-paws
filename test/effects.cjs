@@ -27,12 +27,12 @@ const grant=(g,p,...keys)=>keys.forEach(k=>{assert(id(k)>=0,k);g.addItem(p,id(k)
 const hurt=(g,p,n)=>{p.inv=0;g.damage(p,n)};
 for(let h=0;h<5;h++){
  const [g,p,friend]=start(h,0,(h+1)%5);
- const red=g.pool(p).filter(i=>items[i][5]===3),out=red.filter(lastChance);
+ const red=g.pool(p).filter(i=>items[i][5]===4),out=red.filter(lastChance);
  assert.equal(out.length,5);assert.equal(red.length,16);
  // Every interval of the weighted draw is sampled exactly once.
  const total=(red.length-out.length)*5+out.length,freq={};
  for(let i=0;i<total;i++){
-  ticket=(i+.5)/total;const chosen=drawItem([...red],3);
+  ticket=(i+.5)/total;const chosen=drawItem([...red],4);
   freq[chosen]=(freq[chosen]||0)+1
  }
  ticket=.5;
@@ -91,7 +91,8 @@ for(let h=0;h<5;h++){
   near(p.afters,0);near(foe.max-foe.hp,210)
  }
  if(h===3){
-  assert.equal(g.pets.length,2);assert(g.pets.every(o=>o.life===24));
+  g.refreshBattery(p);assert.equal(g.pets.filter(o=>o.owner===p.id).length,2);
+  assert(g.pets.every(o=>o.life===3));near(p.overdrive,4);
   near(foe.stasis,2);near(p.hp,48);near(q.hp,48)
  }
  if(h===4){

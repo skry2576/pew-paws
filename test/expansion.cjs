@@ -7,7 +7,7 @@ const {Game,Rule,hasRule,items,heroes,training,artifacts,boosts,mutations,attr,n
  mutationCost,ruleCount,extraOptions,ruleBits,claimable,netActions,swarmLimit}=
  new Function('Math',read('data')+'\n'+read('game')+
  '\nreturn {Game,Rule,hasRule,items,heroes,training,artifacts,boosts,mutations,attr,need,maxhp,cool,pace,dist,weapon,looksFor,mutationCost,ruleCount,extraOptions,ruleBits,claimable,netActions,swarmLimit}')(rng);
-const dt=1/60,q={mode:2,world:0,mount:0,h:0,g:0,looks:[4,0,2,0,1]},id=k=>items.findIndex(x=>x[0]===k);
+const dt=1/60,q={mode:0,world:0,mount:0,h:0,g:0,looks:[4,0,2,0,1]},id=k=>items.findIndex(x=>x[0]===k);
 function start(rules=0,count=1,options={}){
  const cfg={...q,...options,rules};
  const g=new Game(cfg,Array.from({length:count},(_,j)=>({...cfg,h:j?4:cfg.h})));
@@ -61,7 +61,7 @@ assert.equal(new Set(netActions).size,netActions.length);
  assert(p.hp>=54);assert.equal(attr(p,'regen'),4);
  const base=[attr(p,'dmg'),attr(p,'haste'),pace(p)];
  for(let i=1;i<boosts.length;i++)g.take(p,{boost:i});
- assert.equal(attr(p,'dmg'),base[0]+20);assert.equal(attr(p,'haste'),base[1]+65);assert.equal(pace(p),base[2]+35);assert(p.hp>=79);
+ assert.equal(attr(p,'dmg'),base[0]+10);assert.equal(attr(p,'haste'),base[1]+12);assert.equal(pace(p),base[2]+12);assert(p.hp>=79);
  const prev=p.hp;p.inv=0;g.damage(p,80);assert.equal(p.hp,prev);
  empty(g);g.loot=[{x:p.x+388,y:p.y,age:0,g:1,v:0}];g.step(dt,[{}]);assert(g.loot[0].pull);
  const prevBuff=p.boosts[1];checkWave(g);g.action(0,'ready');empty(g);assert(p.boosts[1]>prevBuff-.1);
@@ -90,8 +90,8 @@ assert.equal(new Set(netActions).size,netActions.length);
   g.action(0,'mutate',i);assert(p.labUsed);assert.equal(p.coins,prev);assert.equal(p.mutagen,0)
  }
  assert.equal(p.mutations.length,30);assert.equal(maxhp(p),191);assert.equal(attr(p,'regen'),3);
- assert.equal(attr(p,'armor'),12);assert.equal(attr(p,'haste'),30);assert.equal(attr(p,'mech'),24);
- assert.equal(attr(p,'dmg'),12);assert.equal(attr(p,'crit'),16);assert.equal(attr(p,'luck'),40);assert.equal(cool(p),12/1.3);
+ assert.equal(attr(p,'armor'),13);assert.equal(attr(p,'haste'),15);assert.equal(attr(p,'mech'),12);
+ assert.equal(attr(p,'dmg'),9);assert.equal(attr(p,'crit'),13);assert.equal(attr(p,'luck'),40);assert.equal(cool(p),12/1.1);
  g.action(0,'ready');empty(g);const z=g.spawn(0,20,0);z.hp=z.max=10000;
  p.thorns=p.arc=p.splinters=0;g.grow(p,dt);assert(z.hp<z.max);assert.equal(g.shots.length,9);
  for(let i=0;i<3;i++)g.launch(p,z,0,0,4,false);
@@ -151,9 +151,9 @@ console.log('Banked points, deferred choices, 8 boosts, real kill drops, 30 muta
  assert.equal(z.hp,before-2)
 }
 {
- const [g,p]=start(Rule.frailty);empty(g);g.wave=6;p.inv=0;
+ const [g,p]=start(Rule.frailty);empty(g);g.wave=g.d=6;p.inv=0;
  const z=g.spawn(1,200,2);z.target={x:p.x,y:p.y,r:48,t:.005};
- g.updateEnemy(z,dt);assert.equal(p.hp,60)
+ g.updateEnemy(z,dt);assert.equal(p.hp,maxhp(p)-Math.round((19+g.d)*z.force*2))
 }
 {
  const [g,p,s]=start(Rule.death,2);p.inv=0;p.it.heart=1;p.it.phoenix=1;

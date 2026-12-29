@@ -4,8 +4,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=k=>fs.readFileSync(path.join(__dirname,'..','game',k+'.js'),'utf8');
 let seed=790374,lock;
 const math=Object.assign(Object.create(Math),{random:()=>lock??((seed=seed*16807%2147483647)/2147483647)});
-const {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,rebuildGear,fitsClass}=
- new Function('Math',read('data')+'\n'+read('game')+'\nreturn {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,rebuildGear,fitsClass}')(math);
+const {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,hitPoints,rebuildGear,fitsClass}=
+ new Function('Math',read('data')+'\n'+read('game')+'\nreturn {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,hitPoints,rebuildGear,fitsClass}')(math);
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 const item=k=>items.findIndex(a=>a[0]===k);
 function setup(h=2,duo=false,rules=0){
@@ -74,8 +74,8 @@ console.log('Random stock, fusion, press, sale, rerolls and co-op OK. No weapons
  const [g,p,q]=setup(0,true);
  for(const k of ['pepper','cannon','quartz','pawprint','fin','match','lure'])g.addItem(p,item(k));
  const e=g.spawn(0,168,2);e.hp=e.max=100000;e.mark=1;e.ice=1;
- near(hitBonus(p,e,false,'fire'),1+(.10+.24+.15+.12+.15+.16+.12+.25));
- near(hitBonus(q,e,false,'fire'),1.12);
+ near(hitBonus(p,e,false,'fire'),1);near(hitPoints(p,e,false,'fire'),1+2+3+2+2+3);
+ near(hitBonus(q,e,false,'fire'),1);near(hitPoints(q,e,false,'fire'),2);
  for(const a of [p,q])for(const k of ['abyss','ember'])g.addItem(a,item(k));
  e.kind=0;e.mark=0;e.ice=0;
  for(let i=0;i<16;i++)g.hurt(p,e,0,true);
@@ -88,7 +88,8 @@ console.log('Random stock, fusion, press, sale, rerolls and co-op OK. No weapons
  near(other.hp,997000);
  g.addItem(p,item('bellows'));g.ignite(p,other,0);
  for(let j=0;j<30;j++){g.updateEnemy(other,1/60);g.t+=1/60}
- near(other.hp,997000*.9985)
+ // Bellows, finisher, elemental, mark and the marked-elite pair are flat.
+ near(other.hp,997000*.9985-2-2-1-2-3)
 }
 {
  const [g,p,q]=setup(2,true);
@@ -106,7 +107,7 @@ let checked=0;
 for(let h=0;h<5;h++){
  const p=hero({h,g:0,mount:0},0),target={x:p.x+60,y:p.y,hp:80,max:80,ice:1,mark:1,kind:2};
  p.planted=1;
- const test=()=>{rebuildGear(p);return attackPower(p,p.ws[0])*hitBonus(p,target,true,'shock')*critScale(p,true)};
+ const test=()=>{rebuildGear(p);return attackPower(p,p.ws[0])*hitBonus(p,target,true,'shock')*critScale(p,true)+hitPoints(p,target,true,'shock')};
  const base=test();
  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
   const a=items[i][0],b=items[j][0];

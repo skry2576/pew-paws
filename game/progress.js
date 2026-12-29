@@ -44,14 +44,20 @@ function closePath(start=false){
 function invest(kind,n){
  if(screenName!=='paths'||!unlockNode(account,cfg.h,kind,n))return;
  if(kind==='arm')focusArm=selectedPoint=n;
+ if(kind==='minor')selectedPoint=minorId(n);
  if(kind==='core'||kind==='echo')selectedPoint=n*10+(kind==='core'?Math.min(3,account.core[n]):Math.min(2,account.echo[n]));
  if(kind==='study')selectedPoint=200+2*n+Math.min(1,account.studies[cfg.h][n]);
- if(!writeProfile())toast(progressNotice);
- else if(kind==='style')toast('Выбран стиль «'+styleNames[cfg.h][n]+'»');
- else if(kind==='study')toast('Специализация · '+schools[Math.floor(n/2)][0]);
- else if(kind==='arm')toast('В арсенале · '+arsenal(cfg.h)[n].name);
- else if(kind==='core'&&account.core[n]===4&&prestigeGain(account))toast('Ветка завершена! Доступно перерождение');
- showPath(true)
+ const saved=writeProfile();
+ showPath(true);
+ if(!saved)return treeNotice(progressNotice);
+ if(kind==='style')treeNotice('Стиль · '+styleNames[cfg.h][n]);
+ if(kind==='study')treeNotice('Специализация · '+schools[Math.floor(n/2)][0]);
+ if(kind==='arm')treeNotice('Открыто · '+arsenal(cfg.h)[n].name);
+ if(kind==='minor'){
+  const [stat,value]=minorStats[minorInfo(n).stat],[,name,,unit]=coursesFor(cfg.h)[courseIndex[stat]];
+  treeNotice(name+' +'+numText(value/100)+unit)
+ }
+ if(kind==='core'&&account.core[n]===4&&prestigeGain(account))treeNotice('Доступно перерождение')
 }
 function pathWallet(){
  return '<div class="pathWallet">'+costArt(account.sparks)+
@@ -61,8 +67,9 @@ function pathWallet(){
 // keyboard navigation and accessibility labels. All spending goes via unlockNode.
 let selectedPoint=-1;
 const weaponHorizon=(h,g)=>Math.min(4,account.path[h][familyOf(g)]+2);
-function pathMap(icon,nodes,focus,tint,label,select='treePoint'){
+function pathMap(icon,nodes,focus,tint,label,select='treePoint',count=''){
  const height=Math.max(...nodes.map(v=>v.y))+41;
+ const half=Math.max(180,...nodes.map(v=>Math.abs(v.x-180)+32)),width=half*2,left=180-half;
  const pos=new Map(nodes.map(v=>[v.id,v]));pos.set(-1,{x:180,y:34});
  let edges='',buttons='';
  for(const v of nodes){
@@ -75,11 +82,11 @@ function pathMap(icon,nodes,focus,tint,label,select='treePoint'){
   }
   const selected=v.id===focus,mark=v.owned?(v.active?'★':'✓'):v.ready?'+':'';
   const name=v.title+' · '+(v.owned?'открыто':v.ready?'можно открыть':'нужен предыдущий узел');
-  buttons+='<button type="button" data-go="'+select+'" data-n="'+v.id+'" aria-pressed="'+selected+'" aria-label="'+name+'" class="treePin '+state+' '+v.kind+'" style="--tone:'+v.color+';left:'+(v.x/3.6)+'%;top:'+(v.y*100/height)+'%">'+
+  buttons+='<button type="button" data-go="'+select+'" data-n="'+v.id+'" aria-pressed="'+selected+'" aria-label="'+name+'" class="treePin '+state+' '+v.kind+'" style="--tone:'+v.color+';left:'+((v.x-left)*100/width)+'%;top:'+(v.y*100/height)+'%">'+
    '<span>'+img(v.icon)+'</span>'+(mark?'<b>'+mark+'</b>':'')+'<small>'+v.short+'</small></button>'
  }
- return '<div class="pathMap" role="group" aria-label="'+label+'" style="--tint:'+tint+';aspect-ratio:360/'+height+'">'+
-  '<svg viewBox="0 0 360 '+height+'" aria-hidden="true"><g class="orbit"><circle cx="180" cy="34" r="104"/><circle cx="180" cy="34" r="110"/><circle cx="180" cy="34" r="205"/><path d="M0 34H360M180 0V'+height+'"/></g>'+edges+'</svg>'+
+ return '<div class="pathMap" role="group" aria-label="'+label+'" data-total="'+count+'" style="--tint:'+tint+';--map-width:'+(width/3.6)+'%;--atlas-width:'+(width*.97/3.6)+'%;aspect-ratio:'+width+'/'+height+'">'+
+  '<svg viewBox="'+left+' 0 '+width+' '+height+'" aria-hidden="true"><g class="orbit"><circle cx="180" cy="34" r="104"/><circle cx="180" cy="34" r="110"/><circle cx="180" cy="34" r="205"/><path d="M0 34H360M180 0V'+height+'"/></g>'+edges+'</svg>'+
   '<div class="originPin" style="top:'+(3400/height)+'%">'+img(icon)+'</div>'+buttons+'</div>'
 }
 function pointDetail(v,content,button){
@@ -114,15 +121,25 @@ function basePage(echo=false){
     owned:rank>=j,ready:rank===j-1,price:echo?1:commonCosts[j-1],parents:[row?id-1:-1]})
   }
  }
- const v=nodes.find(v=>v.id===selectedPoint)||nodes.find(v=>v.ready)||nodes[0];
+ const picked=nodes.find(v=>v.id===selectedPoint);
+ const v=nodes.find(v=>v.ready&&v.k===picked?.k)||picked||nodes.find(v=>v.ready)||nodes[0];
  const k=v.k,rank=ranks[k],unit=echo?'%':'';
  const sum=n=>'+'+numText(n*amounts[k])+unit;
- const text='<p>'+tint(sum(v.j)+' '+units[k])+' · ур. '+v.j+'</p><p>Сейчас '+tone('heal',sum(rank))+' · '+(echo?'ранги без лимита':'уровень '+rank+' / 4')+'</p>';
- const action=v.owned?'':v.ready?pathBuy(v,echo?'echoBuy':'sparkBuy',k,echo):btn('treePoint','К узлу', '',v.id-1);
+ // A tap on any rank of this branch always offers the next unowned rank.
+ // Keep the control in a fixed position when the visible echo rows roll over.
+ const cap=echo?Number.MAX_SAFE_INTEGER:4,full=rank>=cap,next=full?rank:rank+1;
+ const price=echo?1:commonCosts[rank],enough=!full&&(echo?account.cores:account.sparks)>=price;
+ const action=btn(echo?'echoBuy':'sparkBuy',full?'Максимум':'Улучшить '+costArt(price,echo),
+  'rankBuy'+(enough?' gold':''),k,!enough);
+ const panel='<section class="armDetail treePanel rankPanel" style="--tint:'+v.color+'">'+
+  '<div class="row"><div aria-live="polite"><small>'+labels[k]+' · Ур. '+rank+(echo?'':' / 4')+'</small>'+
+   '<h2>'+tone('heal',sum(rank))+(full?'':' → '+sum(next))+'</h2></div>'+action+'</div>'+
+   '<p>'+units[k]+'</p><small>'+(full?'Ветка завершена':enough?'Удерживай «Улучшить» для нескольких рангов':
+    (echo?'Не хватает ядер':'Не хватает искр'))+'</small></section>';
  const intro=echo?'<div class="pathIntro"><h2>Перерождения · '+account.cycles+'</h2><p>Ядра дают постоянные проценты. Повторные бонусы складываются. Число перерождений не ограничено.</p>'+link+'</div>':
   (n?btn('treeTab','Доступно перерождение · +'+costArt(n,true),'gold ascend',2):'');
  return intro+pathMap(echo?heartIcon:sparkIcon,nodes,v.id,echo?'#ffa4c9':'#ffe17d',echo?'Дерево перерождений':'Общее дерево')+
-  treeHint+pointDetail(v,text,action)+(echo?'':'<p class="mapTip">Усиления действуют для всех героев со следующего забега.</p>'+rules)
+  treeHint+panel+(echo?'':'<p class="mapTip">Усиления действуют для всех героев со следующего забега.</p>'+rules)
 }
 function finalTalent(h,k,rank){
  if(h!==3||rank!==talentMax)return '';
@@ -138,19 +155,19 @@ function talentMap(p){
    const id=k*10+j;
    nodes.push({id,k,j,title:tree[k][0]+' '+numerals[j-1],type:heroes[h][1],short:numerals[j-1],
     x:180+(k-1)*[0,95,137,112,73][j],y:[0,96,174,253,325][j]+(k===1?10:0),
-    color:tiers[j-1],kind:'basic',icon:talentPins[h][k],owned:j<=rank,ready:j===rank+1,parents:[j>1?id-1:-1]})
+    color:talentColors[j-1],kind:'basic',icon:talentPins[h][k],owned:j<=rank,ready:j===rank+1,parents:[j>1?id-1:-1]})
   }
  }
  const planned=currentPlan(h)?.skill;
  const v=nodes.find(a=>a.id===lesson)||nodes.find(a=>a.ready&&a.k===planned)||nodes.find(a=>a.ready)||nodes[0];
- const [,desc,effect]=tree[v.k],text='<p>'+tint(desc)+'</p><p>'+tint(effect(v.j))+'</p>'+finalTalent(h,v.k,v.j);
+ const [,desc,effect]=tree[v.k],text='<p>'+tint(desc)+'</p><p>'+tint(effect(v.j))+'</p>'+(h===3?'<p class="pilotPreview"><b>Ульта · '+pilotSkills[v.k]+'</b> · '+pilotHelp(p,v.k,v.j)+'</p>':'')+finalTalent(h,v.k,v.j);
  const action=v.owned?'':v.ready?btn('talent','Взять · 1 очко','gold',v.k):btn('lesson','К узлу','',v.id-1);
  return pathMap(Wardrobe.portrait(h,p.skin),nodes,v.id,heroes[h][4],'Таланты на этот забег','lesson')+pointDetail(v,text,action)
 }
 function confirmRebirth(){
  const n=prestigeGain(account);if(!n)return;
  const reset=baseNames.filter((_,j)=>account.core[j]===4).slice(0,n);
- show('rebirth','<div class="modal center"><h2>Перерождение</h2><p>Вернутся к началу ветки «'+reset.join('», «')+'». Их бонусы придётся купить заново.</p><p>У тебя останутся Искры, открытые облики, оружие, стили, постоянные специализации и все усиления за ядра.</p>'+
+ show('rebirth','<div class="modal center"><h2>Перерождение</h2><p>Вернутся к началу ветки «'+reset.join('», «')+'». Их бонусы придётся купить заново.</p><p>У тебя останутся Искры, открытые облики, оружие, стили, все узлы характеристик, постоянные специализации и все усиления за ядра.</p>'+
   btn('reformAccept','Получить '+costArt(n,true),'gold')+btn('reformNo','Оставить усиления')+'</div>','overlay')
 }
 function schoolTabs(value,act,all=false){
@@ -165,6 +182,39 @@ function coachItems(h,i){
  const s=planBranch(i),j=i%3;
  const ids=[wearKeys['tale'+h+'_'+(s*4+[0,2,1][j])],wearKeys['channel'+s+[3,2,1][j]],wearKeys['cast'+h+((s+j)%4)]];
  return ids.map(n=>'<span>'+img(gearIcon(h,n))+items[n][1]+'</span>').join('')
+}
+const minorId=n=>1000+n;
+const routes=['Атака','Поддержка','Выживание'];
+const courseIndex=Object.fromEntries(training.map(([k],i)=>[k,i]));
+function addMinorNodes(nodes,h,s,start){
+ const reach=new Map(nodes.map(v=>[v.id,v.owned?0:v.ready?1:2]));
+ const totals=minorRanks(account,h),begin=minorPerSchool*s;
+ for(let n=begin;n<begin+minorPerSchool;n++){
+  const info=minorInfo(n),{lane,stage,cell,depth,stat,price}=info;
+  const id=minorId(n),owned=minorOwned(account,h,n),parents=minorParents(n).map(minorId);
+  if(!parents.length){
+   if(lane===1)parents.push(201+4*s,203+4*s);
+   else parents.push(start[lane===0?0:1]+40)
+  }
+  const distance=owned?0:1+Math.min(...parents.map(i=>reach.get(i)??Infinity));
+  if(distance>2)continue;
+  reach.set(id,distance);
+  const [key,amount]=minorStats[stat],[,title,,unit,i,desc]=coursesFor(h)[courseIndex[key]];
+  const side=!cell?0:cell>4?1:-1;
+  const x=180+(lane-1)*196+side*[0,49,68,60,39][depth],y=439+stage*335+depth*67;
+  const color=['#ff9d78','#81e6ff','#7af0b3'][lane];
+  nodes.push({id,n,lane,stage,x,y,color,price,icon:itemSprites[i],unit,amount,rank:totals[stat],
+   kind:'minor'+(!cell?' junction':''),title,type:routes[lane]+' · '+(stage+1)+'/5',desc,
+   short:'+'+numText(amount/100)+unit,owned,ready:distance===1,parents})
+ }
+}
+function schoolTotal(nodes){
+ return nodes.filter(n=>n.owned).length+' / '+(15+minorPerSchool)
+}
+function nextPoint(){
+ const list=[...el.querySelectorAll('.treePin')],index=list.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+ const open=[...list.slice(index+1),...list.slice(0,index+1)].find(v=>v.classList.contains('open'));
+ if(open){selectedPoint=Number(open.dataset.n);showPath(true)}
 }
 function gunTree(){
  const h=cfg.h,s=pathSchool,[name,color,sigil,mark]=schools[s],nodes=[];
@@ -199,6 +249,7 @@ function gunTree(){
    kind:'style',title:styleNames[h][i],type:'Стиль',short:'Стиль',active:active===i,
    owned:have,ready:styleReady(account,h,i),price:styleCosts[j],parents:[g]})
  }
+ addMinorNodes(nodes,h,s,start);
  const v=nodes.find(a=>a.id===selectedPoint)||nodes.find(a=>a.id===focusArm)||nodes.find(a=>a.ready)||nodes[0];
  let details='',action='';
  if(v.kind==='gun'){
@@ -213,6 +264,12 @@ function gunTree(){
    '+'+(v.step*schoolDamage[s])+' урона за каждое срабатывание эффекта «'+mark+'». Работает и с предметами.';
   details='<p>'+tint(text)+'</p><p>Постоянно для героя · '+heroes[h][0]+'</p>';
   if(v.ready)action=pathBuy(v,'learnStudy',v.k)
+ }else if(v.n!==undefined){
+  const sum=n=>'+'+numText(n*v.amount/100)+v.unit;
+  const step=v.owned?v.rank:v.rank+1;
+  details='<p>'+tint(v.short)+' · '+v.desc+'</p><p>У героя во всех школах '+tone('heal',sum(v.rank))+
+   (v.owned?'':' → '+tone('heal',sum(step)))+' · со следующего забега</p>';
+  if(v.ready)action=pathBuy(v,'learnMinor',v.n)
  }else{
   const i=v.i;
   details='<p>'+tint(styleTriggers[h][i%3])+' '+schools[s][4]+'</p>'+
@@ -221,11 +278,11 @@ function gunTree(){
   action=v.owned?btn('equipStyle',v.active?'Снять':'Выбрать',v.active?'on':'gold',v.active?-1:i):v.ready?pathBuy(v,'learnStyle',i):''
  }
  if(!v.owned&&!v.ready){
-  const pre=nodes.find(a=>a.id===v.parents[0]);
+  const pre=nodes.find(a=>v.parents.includes(a.id)&&a.ready)||nodes.find(a=>v.parents.includes(a.id));
   if(pre){details+='<p>Сначала открой «'+pre.title+'».</p>';action=btn('treePoint','К узлу','',pre.id)}
  }
  return '<div class="pathArms" style="--tint:'+color+'"><div class="row treeTotals"><b>'+heroes[h][0]+'</b><span>Оружие '+availableGuns(h)+' / 50 · Стили '+(account.plans[h].toString(2).split('1').length-1)+' / 15</span></div>'+
-  schoolTabs(s,'branch')+pathMap(schoolIcon,nodes,v.id,color,name+' · '+heroes[h][0])+treeHint+pointDetail(v,details,action)+'</div>'
+  schoolTabs(s,'branch')+pathMap(schoolIcon,nodes,v.id,color,name+' · '+heroes[h][0],'treePoint',schoolTotal(nodes))+treeHint+pointDetail(v,details,action)+'</div>'
 }
 function skinPage(){
  const h=cfg.h,n=skinPeek,unlocked=ownedLook(account,h,n),selected=n===cfg.looks[h],j=goalForSkin(h,n);
@@ -286,6 +343,8 @@ function pathTap(act,n){
    selectedPoint=n;atlasCompact=false;showPath(true);
    return;
   case 'learnStudy':return invest('study',n);
+  case 'learnMinor':return invest('minor',n);
+  case 'nextPoint':return nextPoint();
   case 'sparkBuy':return invest('core',n);
   case 'echoBuy':return invest('echo',n);
   case 'learnGun':return invest('arm',n);
@@ -301,7 +360,7 @@ function pathTap(act,n){
   case 'reform':return confirmRebirth();
   case 'reformAccept':
    if(screenName==='rebirth'&&rebirth(account)){
-    writeProfile();selectedPoint=-1;pathTab=2;showPath();toast('Перерождение · '+account.cycles+' · Ядер '+account.cores)
+    writeProfile();selectedPoint=-1;pathTab=2;showPath();treeNotice('Перерождение · '+account.cycles+' · Ядер '+account.cores)
    }
    return;
   case 'reformNo':return showPath();
@@ -323,4 +382,4 @@ function pathTap(act,n){
   case 'bookHero':selectHero(n);persist();return book(bookTab,-1,false,bookTier)
  }
 }
-const pathActions=new Set(['paths','treeBack','treeHero','treeTab','branch','treePoint','learnStudy','sparkBuy','echoBuy','learnGun','learnStyle','equipStyle','takeArm','reform','reformAccept','reformNo','viewSkin','dressSkin','trackLook','trackSchool','rackPage','lockArm','bookHero']);
+const pathActions=new Set(['paths','treeBack','treeHero','treeTab','branch','treePoint','learnStudy','learnMinor','nextPoint','sparkBuy','echoBuy','learnGun','learnStyle','equipStyle','takeArm','reform','reformAccept','reformNo','viewSkin','dressSkin','trackLook','trackSchool','rackPage','lockArm','bookHero']);

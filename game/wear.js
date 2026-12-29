@@ -95,12 +95,12 @@ const talentPins=skillTrees.map((tree,h)=>tree.map((_,j)=>pixels(24,24,(R,E,L,P,
   case 14:P(f,3,9,4,5,8,4,12,7,16,4,20,5,21,11,12,21,3,12);R(7,10,11,3,v);R(11,7,3,10,v);break
  }
 })));
-function drawLab(c,g,p,z,width,height,full){
+function drawLab(c,g,p,z,width,height,full,center=p){
  const a=g.lab;if(!a)return;
- const t=g.t,v=a.open?'#ffdf78':'#63ffcf',distX=a.x-p.x,distY=a.y-p.y,ax=width*.42/z,ay=height*.31/z;
+ const t=g.t,v=a.open?'#ffdf78':'#63ffcf',distX=a.x-center.x,distY=a.y-center.y,ax=width*.42/z,ay=height*.31/z;
  const off=Math.max(Math.abs(distX/ax),Math.abs(distY/ay));
- if(off>1.08&&!a.open&&p.hp>0){
-  let x=p.x+distX/off,y=p.y+distY/off,theta=angle(p,a);
+ if(off>1.08&&!a.open&&p.hp>0&&(!g.sites||c.ppView?.map===false)){
+  let x=center.x+distX/off,y=center.y+distY/off,theta=angle(center,a);
   c.save();c.translate(Math.round(x),Math.round(y));c.rotate(theta);
   for(let j of [-1,1]){line(c,8,7*j,16,0,ink,6);line(c,8,7*j,16,0,v,3)}
   c.restore();oval(c,x-2*cos(theta),y-2*sin(theta),11,11,ink);pic(c,labs[0],x-2*cos(theta),y-2*sin(theta),.44)
@@ -142,7 +142,7 @@ function lightPillar(c,x,y,r,t,tint,full){
  oval(c,x,y+6,13,4,tint+'aa');
  if(full){
   light(c,x,y,32+6*r,tint,.63);
-  for(let j=0;j<4+2*r;j++){
+  for(let j=0,n=countBits(c,4+2*r);j<n;j++){
    const u=mod(t*(.65+.03*j)+.618*j,1),sx=x+sin(j*9+u)*10,sy=y-u*h,w=j%3===0?3:2;
    box(c,sx,sy,w,w,j%2?tint:ivory)
   }
@@ -178,7 +178,7 @@ function extraLoot(c,g,l,full,h){
   }
   return
  }
- if(gift)lightPillar(c,x,l.y,r,l.age,a,full);
+ if(gift&&c.ppView?.beams!==false)lightPillar(c,x,l.y,r,l.age,a,full);
  oval(c,x,l.y+6,10,4,'#17133490');
  if(full)light(c,x,y,29,a,.82);
  oval(c,x,y,12,12,ink);ring(c,x,y,11,a,2);

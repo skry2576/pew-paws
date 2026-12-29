@@ -138,7 +138,7 @@ for(const mode of [0,1,2]){
 }
 // This reproduces a speed-stacked tank circling forever outside melee reach.
 {
- const [g,p]=arena(80);p.up.pace=270;p.inv=1000;g.time=g.dur;g.bossIn=false;
+ const [g,p]=arena(80);g.spawnCD=0;p.up.pace=270;p.inv=1000;g.time=g.dur;g.bossIn=false;
  const boss=g.spawn(0,325,4);boss.ward=0;boss.ice=60;
  let closest=1000;
  for(let i=0;i<360;i++){

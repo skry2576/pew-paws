@@ -39,7 +39,7 @@ assert.equal(b.game().ps[1].choices.length,5);
 b.wifiAction('reroll',0);a.sendWifi();
 const choice=b.game().ps[1].choices[0];
 assert(choice>=275&&choice<291);
-assert.equal(guest.coins,95);assert.equal(guest.grades[choice],3);
+assert.equal(guest.coins,95);assert.equal(guest.grades[choice],4);
 b.wifiAction('choose',291);assert.equal(guest.spare,1);
 b.wifiAction('choose',choice);a.sendWifi();
 assert.equal(b.game().phase,'play');assert.equal(Object.keys(b.game().ps[1].up).length,1);
@@ -122,7 +122,7 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
   const bad=structuredClone(guest.game());bad.ps[1][k]=v;
   assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})))
  }
- const bad=structuredClone(guest.game());bad.pets[1].r=7;
+ const bad=structuredClone(guest.game());bad.pets[1].r=8;
  assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})));
  console.log('Two engineers. Separate point budgets and matching turret loadouts OK.');
 }
