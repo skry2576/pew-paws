@@ -268,9 +268,21 @@ const rackTempo=p=>p.h===2?((p.mount===0?15:0)+p.it.shell*10):p.h===3?p.it.shell
 // Double the final, rounded radius for all ten player weapons. Rival shadows
 // retain the listed base reach. Preview and combat share the same calculation.
 const strikeRadius=(reach,stance,bonus=0)=>2*Math.round((reach+clamp(bonus*.12,-6,16))*(stance===2?1.18:1));
-const meleeRange=(p,w)=>strikeRadius(martial[w.g].reach,p.mount,attr(p,'range'));
+// A school forks after its first weapon. Elemental bonuses apply once per
+// damage tick, while tuning belongs to weapons of this school only.
+const schoolDamage=[1,1,2,6,2];
+const damageSchool={fire:0,poison:1,ice:2,void:3,blight:4};
+const schoolHit=(p,kind)=>{
+ const s=damageSchool[kind];return s===undefined?0:(p.study?.[s*2]||0)*schoolDamage[s]
+};
+const tuning=(p,g)=>g<10?0:p.study?.[schoolOf(p.h,g)*2+1]||0;
+const calibration=(p,g)=>{
+ const d=arsenal(p.h)[g];
+ return tuning(p,g)*2*d.delay/d.count
+};
+const meleeRange=(p,w)=>strikeRadius(martial[w.g].reach,p.mount,attr(p,'range'))+6*tuning(p,w.g);
 const armBase=(p,w,bonus=0)=>{
- const v=arsenal(p.h)[w.g],rank=v.damage*gpower(w.r)+attr(p,'ranged');
+ const v=arsenal(p.h)[w.g],rank=v.damage*gpower(w.r)+attr(p,'ranged')+calibration(p,w.g);
  if(p.h===2)return (rank+attr(p,'melee')*.35)*(1+bonus+.08*p.it.pierce);
  return p.h===3?rank*engineering(p,bonus)*sentryPower(p):rank*(1+bonus)
 };
@@ -706,6 +718,11 @@ const treeNodes=[
  ['Первый ритм','Связка','Добивание','Мастер серии'],
  ['Тайник','Сумка','Кошелёк','Кладовая']
 ];
+const echoStep=[3,2,6];
+const echoStat=['к максимальному здоровью','к урону','к радиусу сбора добычи'];
+const echoPct=(p,i)=>p.classicEcho?0:(p.echo?.[i]||0)*echoStep[i];
+const lootRadius=p=>(80+p.it.mag*55+(mutated(p,24)?48:0))*(1+echoPct(p,2)/100)+(p.classicEcho?9*p.echo[2]:0);
+const studyCosts=[4,9];
 const echoNodes=[
  ['Пульс','Горячая кровь','Второе сердце','Стальная воля'],
  ['Отклик','Прилив','Отголосок','Высший приём'],
@@ -750,13 +767,14 @@ function profileOf(raw={},previousLooks=null){
   owned[h]|=1<<defaultLooks[h];
   if(previousLooks&&smallInt(previousLooks[h],5))owned[h]|=1<<previousLooks[h]
  }
- const core=vector(a.core,3,4),echo=vector(a.echo,3,4);
+ const core=vector(a.core,3,4),echo=vector(a.echo,3,Number.MAX_SAFE_INTEGER);
+ const studies=heroes.map((_,h)=>vector(a.studies?.[h],10,2));
  const path=heroes.map((_,h)=>vector(a.path?.[h],10,4));
  const plans=vector(a.plans,5,32767);
  const using=heroes.map((_,h)=>smallInt(a.using?.[h],14)&&plans[h]>>a.using[h]&1?a.using[h]:-1);
  const count=n=>smallInt(n,Number.MAX_SAFE_INTEGER)?n:0;
  const receipts=Array.isArray(a.receipts)?a.receipts.filter(r=>isVector(r,2,Number.MAX_SAFE_INTEGER)).slice(-24):[];
- return {sparks:count(a.sparks),earned:count(a.earned),cycles:count(a.cycles),cores:count(a.cores),core,echo,path,plans,using,owned,
+ return {sparks:count(a.sparks),earned:count(a.earned),cycles:count(a.cycles),cores:count(a.cores),core,echo,path,plans,using,owned,studies,
   records:heroes.map((_,h)=>vector(a.records?.[h],5,1e9)),worlds:vector(a.worlds,5,15),receipts}
 }
 function unlockReady(a,h,g){
@@ -768,13 +786,23 @@ function styleReady(a,h,i){
 }
 const ownedLook=(a,h,n)=>!!(a.owned[h]>>n&1);
 const ownsStyle=(a,h,i)=>smallInt(i,14)&&!!(a.plans[h]>>i&1);
+function studyReady(a,h,n){
+ if(!smallInt(n,9)||a.studies[h][n]>=studyCosts.length)return false;
+ const s=n-(n%2);
+ return a.path[h][byLine(h,s,0)]>0||a.path[h][byLine(h,s+1,0)]>0
+}
 function unlockNode(a,h,kind,n){
  if(!smallInt(h,4)||!Number.isInteger(n))return false;
  if(kind==='core'||kind==='echo'){
-  if(!smallInt(n,2)||a[kind][n]>=4)return false;
+  if(!smallInt(n,2)||a[kind][n]>=(kind==='core'?4:Number.MAX_SAFE_INTEGER))return false;
   const currency=kind==='echo'?'cores':'sparks',price=kind==='echo'?1:commonCosts[a[kind][n]];
   if(a[currency]<price)return false;
   a[currency]-=price;a[kind][n]++;return true
+ }
+ if(kind==='study'&&studyReady(a,h,n)){
+  const price=studyCosts[a.studies[h][n]];
+  if(a.sparks<price)return false;
+  a.sparks-=price;a.studies[h][n]++;return true
  }
  if(kind==='arm'&&unlockReady(a,h,n)){
   const cost=branchCosts[designDepth(n)-1];
@@ -788,8 +816,7 @@ function unlockNode(a,h,kind,n){
  return false
 }
 function prestigeGain(a){
- const left=12-a.cores-a.echo.reduce((n,k)=>n+k,0);
- return Math.max(0,Math.min(left,a.core.filter(v=>v===4).length))
+ return Math.min(Number.MAX_SAFE_INTEGER-a.cores,a.core.filter(v=>v===4).length)
 }
 function rebirth(a){
  const gain=prestigeGain(a);if(!gain)return false;
@@ -798,10 +825,11 @@ function rebirth(a){
  a.cores+=gain;a.cycles++;return true
 }
 function trainingCard(a,h){
- return {core:a.core.slice(),echo:a.echo.slice(),path:a.path[h].slice(),style:a.using[h]}
+ return {core:a.core.slice(),echo:a.echo.slice(),path:a.path[h].slice(),study:a.studies[h].slice(),style:a.using[h]}
 }
 function validCard(v){
- return !!v&&isVector(v.core,3,4)&&isVector(v.echo,3,4)&&isVector(v.path,10,4)&&
+ return !!v&&isVector(v.core,3,4)&&isVector(v.echo,3,Number.MAX_SAFE_INTEGER)&&isVector(v.path,10,4)&&
+  (v.study===undefined||isVector(v.study,10,2))&&
   (v.style===-1||smallInt(v.style,14))
 }
 const sparkPace=[0,4,2,1];
@@ -831,7 +859,7 @@ function awardRun(a,p){
  }
  return {add,badges,total}
 }
-const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+p.it.life*25+attr(p,'hp')+4*(p.core?.[0]||0)+3*(p.echo?.[0]||0)+(p.h===2?15*talent(p,2):0))*(p.glass?.1:1)));
+const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+p.it.life*25+attr(p,'hp')+4*(p.core?.[0]||0)+(p.classicEcho?3*(p.echo?.[0]||0):0)+(p.h===2?15*talent(p,2):0))*(1+echoPct(p,0)/100)*(p.glass?.1:1)));
 const cool=p=>Math.max(6,heroes[p.h][8]-p.it.hourHand-Number(!!mutated(p,29)))/(1+.12*p.it.skill+(mutated(p,8)?.3:0));
 const need=p=>Math.floor(8+4*p.lv+Math.pow(p.lv,1.32));
 const slotsCost=p=>20+(p.slots-2)*15;
@@ -1026,7 +1054,7 @@ const dodgePct=p=>Math.min(70,p.it.luck*8+attr(p,'evade'));
 const critPct=p=>Math.min(100,5+(p.h===0?20:0)+6*p.it.crit+attr(p,'crit'));
 // Outgoing damage, target conditions and elements share one additive pool.
 // The attributes panel uses the same calculation as an unmarked hit.
-const generalDamage=p=>attr(p,'dmg')+p.it.pearl*clamp(Math.floor(attr(p,'luck')/10)*2,0,20);
+const generalDamage=p=>echoPct(p,1)+attr(p,'dmg')+p.it.pearl*clamp(Math.floor(attr(p,'luck')/10)*2,0,20);
 const powder=p=>p.it.power*.08;
 const critScale=(p,shot=false)=>2+p.it.force*.24+(shot&&p.h===0?talent(p,1)*.22:0);
 function canCopy(p,i){

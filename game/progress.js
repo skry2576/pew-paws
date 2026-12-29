@@ -18,7 +18,7 @@ const sparkArt=()=>img(sparkIcon);
 const costArt=(n,core=false)=>'<span class="sparkCost">'+img(core?heartIcon:sparkIcon)+n+'</span>';
 let pathTab=0,pathSchool=0,focusArm=10,skinPeek=0,pathOrigin=null;
 function chooseBranch(s){
- const h=cfg.h;pathSchool=clamp(s,0,4);
+ selectedPoint=-1;const h=cfg.h;pathSchool=clamp(s,0,4);
  const k=2*pathSchool;
  focusArm=byLine(h,k,Math.min(4,account.path[h][byLine(h,k,0)]+1))
 }
@@ -27,9 +27,10 @@ function openPath(tab=0,focus=-1){
   if(!['lost','won'].includes(game.phase)||net)return;
   syncSparks();home()
  }
+ selectedPoint=-1;
  pathOrigin={screen:screenName,type:setupType,y:el.scrollTop};
  pathTab=clamp(tab,0,3);skinPeek=pathTab===3&&focus>=0?focus:cfg.looks[cfg.h];
- if(pathTab===1&&focus>=10){pathSchool=schoolOf(cfg.h,focus);focusArm=focus}
+ if(pathTab===1&&focus>=10){pathSchool=schoolOf(cfg.h,focus);focusArm=designDepth(focus)<=weaponHorizon(cfg.h,focus)?focus:familyOf(focus)+10*(account.path[cfg.h][familyOf(focus)]+1)}
  else chooseBranch(armPage>=0?armPage:account.using[cfg.h]>=0?planBranch(account.using[cfg.h]):0);
  showPath()
 }
@@ -42,9 +43,12 @@ function closePath(start=false){
 }
 function invest(kind,n){
  if(screenName!=='paths'||!unlockNode(account,cfg.h,kind,n))return;
- if(kind==='arm')focusArm=n;
+ if(kind==='arm')focusArm=selectedPoint=n;
+ if(kind==='core'||kind==='echo')selectedPoint=n*10+(kind==='core'?Math.min(3,account.core[n]):Math.min(2,account.echo[n]));
+ if(kind==='study')selectedPoint=200+2*n+Math.min(1,account.studies[cfg.h][n]);
  if(!writeProfile())toast(progressNotice);
  else if(kind==='style')toast('Выбран стиль «'+styleNames[cfg.h][n]+'»');
+ else if(kind==='study')toast('Специализация · '+schools[Math.floor(n/2)][0]);
  else if(kind==='arm')toast('В арсенале · '+arsenal(cfg.h)[n].name);
  else if(kind==='core'&&account.core[n]===4&&prestigeGain(account))toast('Ветка завершена! Доступно перерождение');
  showPath(true)
@@ -53,34 +57,94 @@ function pathWallet(){
  return '<div class="pathWallet">'+costArt(account.sparks)+
   '<span>Искры</span><b></b>'+costArt(account.cores,true)+'<span>Ядра</span></div>'
 }
-function coreLane(echo,k){
- const kind=echo?'echo':'core',rank=account[kind][k],price=echo?1:commonCosts[rank];
- const wallet=echo?account.cores:account.sparks,tree=(echo?echoNodes:treeNodes)[k],title=(echo?echoNames:baseNames)[k];
- const glyph=echo?[itemSprites[5],talentPins[cfg.h][1],itemSprites[7]][k]:[itemSprites[6],itemSprites[0],coinSprite][k];
- const amount=(echo?[3,10,9]:[4,10,5])[k],initial=rank*amount;
- const what=echo?['к здоровью','урона до 6 целям в радиусе 195 при нажатии умения','к радиусу сбора'][k]:
-  ['к здоровью','урона каждой пятой атакой при попадании, до 1 раза за 0,6 с','монет в начале забега'][k];
- const bars=tree.map((step,i)=>'<i class="'+(i<rank?'spent':i===rank?'at':'')+'" title="'+step+'">'+(i<rank?'✓':numerals[i])+'</i>').join('');
- return '<article class="pathLane"><div class="laneName">'+img(glyph)+'<div><small>'+title+' · '+rank+' / 4</small><b>'+tree[Math.min(3,rank)]+'</b></div>'+
-  (rank<4?btn(echo?'echoBuy':'sparkBuy','Взять '+costArt(price,echo),'buyRank'+(wallet>=price?' lit':''),k,wallet<price):'<strong>Готово</strong>')+'</div>'+
-  '<div class="laneSteps">'+bars+'</div><p><b>+'+initial+(rank<4?' → +'+(initial+amount):'')+'</b> '+what+'.</p></article>'
+// The map owns only visible nodes, so deep unlocks are also absent from
+// keyboard navigation and accessibility labels. All spending goes via unlockNode.
+let selectedPoint=-1;
+const weaponHorizon=(h,g)=>Math.min(4,account.path[h][familyOf(g)]+2);
+function pathMap(icon,nodes,focus,tint,label,select='treePoint'){
+ const height=Math.max(...nodes.map(v=>v.y))+41;
+ const pos=new Map(nodes.map(v=>[v.id,v]));pos.set(-1,{x:180,y:34});
+ let edges='',buttons='';
+ for(const v of nodes){
+  const state=v.owned?'lit':v.ready?'open':'mist';
+  for(const parent of v.parents){
+   const from=pos.get(parent);if(!from)continue;
+   const {x,y}=from,bend=(y+v.y)/2;
+   const route='M'+x+' '+y+' C'+x+' '+bend+' '+v.x+' '+bend+' '+v.x+' '+v.y;
+   edges+='<path class="socket" d="'+route+'"/><path class="route '+state+'" stroke="'+v.color+'" d="'+route+'"/>'
+  }
+  const selected=v.id===focus,mark=v.owned?(v.active?'★':'✓'):v.ready?'+':'';
+  const name=v.title+' · '+(v.owned?'открыто':v.ready?'можно открыть':'нужен предыдущий узел');
+  buttons+='<button type="button" data-go="'+select+'" data-n="'+v.id+'" aria-pressed="'+selected+'" aria-label="'+name+'" class="treePin '+state+' '+v.kind+'" style="--tone:'+v.color+';left:'+(v.x/3.6)+'%;top:'+(v.y*100/height)+'%">'+
+   '<span>'+img(v.icon)+'</span>'+(mark?'<b>'+mark+'</b>':'')+'<small>'+v.short+'</small></button>'
+ }
+ return '<div class="pathMap" role="group" aria-label="'+label+'" style="--tint:'+tint+';aspect-ratio:360/'+height+'">'+
+  '<svg viewBox="0 0 360 '+height+'" aria-hidden="true"><g class="orbit"><circle cx="180" cy="34" r="104"/><circle cx="180" cy="34" r="110"/><circle cx="180" cy="34" r="205"/><path d="M0 34H360M180 0V'+height+'"/></g>'+edges+'</svg>'+
+  '<div class="originPin" style="top:'+(3400/height)+'%">'+img(icon)+'</div>'+buttons+'</div>'
 }
+function pointDetail(v,content,button){
+ const state=v.active?'Выбран':v.owned?'Открыто':v.ready?'Доступно':'Следующий шаг';
+ return '<section class="armDetail treePanel" aria-live="polite" style="--tint:'+v.color+'">'+
+  '<div class="row"><div><small>'+v.type+' · '+state+'</small><h2>'+v.title+'</h2></div>'+button+'</div>'+content+'</section>'
+}
+function pathBuy(v,action,index,echo=false){
+ const have=echo?account.cores:account.sparks;
+ return btn(action,'Взять '+costArt(v.price,echo),have>=v.price?'gold':'',index,have<v.price)
+}
+const treeHint='<div class="mapKey"><span>✓ Открыто</span><span>+ Доступно</span><span>┄ Дальше</span></div>';
 function basePage(echo=false){
- const n=prestigeGain(account),left=12-account.cores-account.echo.reduce((a,b)=>a+b,0);
- const link=!left?'<p>Все ядра получены.</p>':n?btn('reform','Переродиться · +'+costArt(n,true),'gold ascend'):
-  '<p>Доведи одну общую ветку до IV. При перерождении за неё получишь ядро.</p>';
+ const n=prestigeGain(account),kind=echo?'echo':'core',ranks=account[kind];
+ const link=n?btn('reform','Переродиться · +'+costArt(n,true),'gold ascend'):
+  '<p>Заверши ветку на вкладке «База». За каждую ветку IV уровня получишь ядро.</p>';
  const rules='<details class="yieldInfo"><summary>Как получать Искры</summary><p>За волны, с шансом 1% за каждого побеждённого врага и по одной за каждые 500 заработанных за забег монет. Покупки не мешают накоплению. Продажа оружия не считается.</p>'+
   difficulties.map((a,i)=>'<div class="row"><b style="color:'+a.color+'">'+a.name+'</b><span>'+waveSparks(20,i)+' за 20 волн</span></div>').join('')+
   '<p>Искры сохраняются после волны и в конце забега. Потрать их перед следующим стартом.</p></details>';
- return '<div class="pathIntro"><h2>'+(echo?'Перерождение · '+account.cycles:'Общие усиления')+'</h2>'+
-  (echo?'<p>Навыки за ядра остаются навсегда. Перерождение возвращает завершённые общие ветки на начало. Оружие, стили и облики сохраняются.</p>'+link:
-  '<p>Действуют для всей пятёрки со следующего забега.</p>'+(n?btn('treeTab','Доступно перерождение · +'+costArt(n,true),'gold ascend',2):''))+'</div>'+
-  [0,1,2].map(k=>coreLane(echo,k)).join('')+(echo?'':rules)
+ const labels=echo?echoNames:baseNames,colors=['#91f3c1','#ff9b84','#ffda77'];
+ const glyphs=echo?[itemSprites[5],talentPins[cfg.h][1],itemSprites[7]]:[itemSprites[6],itemSprites[0],coinSprite];
+ const amounts=echo?echoStep:[4,10,5],units=echo?echoStat:['к здоровью','урона каждой пятой атакой при попадании, не чаще раза за 0,6 с','монет в начале забега'];
+ const nodes=[];
+ for(let k=0;k<3;k++){
+  const rank=ranks[k],first=echo?Math.max(1,rank-1):1,last=echo?rank+2:Math.min(4,rank+2);
+  for(let row=0;row<4&&first+row<=last;row++){
+   const j=first+row,id=k*10+row;
+   const x=180+(k-1)*[98,141,115,75][row];
+   const name=echo?echoNames[k]:treeNodes[k][j-1];
+   nodes.push({id,k,j,x,y:[101,183,264,342][row]+(k===1?9:0),color:colors[k],icon:glyphs[k],kind:'basic',
+    title:name+' '+(echo?j:numerals[j-1]),type:echo?echoNodes[k][(j-1)%4]:labels[k],short:row===0?labels[k]:echo?'+'+numText(j*amounts[k])+'%':numerals[j-1],
+    owned:rank>=j,ready:rank===j-1,price:echo?1:commonCosts[j-1],parents:[row?id-1:-1]})
+  }
+ }
+ const v=nodes.find(v=>v.id===selectedPoint)||nodes.find(v=>v.ready)||nodes[0];
+ const k=v.k,rank=ranks[k],unit=echo?'%':'';
+ const sum=n=>'+'+numText(n*amounts[k])+unit;
+ const text='<p>'+tint(sum(v.j)+' '+units[k])+' · ур. '+v.j+'</p><p>Сейчас '+tone('heal',sum(rank))+' · '+(echo?'ранги без лимита':'уровень '+rank+' / 4')+'</p>';
+ const action=v.owned?'':v.ready?pathBuy(v,echo?'echoBuy':'sparkBuy',k,echo):btn('treePoint','К узлу', '',v.id-1);
+ const intro=echo?'<div class="pathIntro"><h2>Перерождения · '+account.cycles+'</h2><p>Ядра дают постоянные проценты. Повторные бонусы складываются. Число перерождений не ограничено.</p>'+link+'</div>':
+  (n?btn('treeTab','Доступно перерождение · +'+costArt(n,true),'gold ascend',2):'');
+ return intro+pathMap(echo?heartIcon:sparkIcon,nodes,v.id,echo?'#ffa4c9':'#ffe17d',echo?'Дерево перерождений':'Общее дерево')+
+  treeHint+pointDetail(v,text,action)+(echo?'':'<p class="mapTip">Усиления действуют для всех героев со следующего забега.</p>'+rules)
+}
+let lesson=-1;
+function talentMap(p){
+ const h=p.h,tree=skillTrees[h],nodes=[];
+ for(let k=0;k<3;k++){
+  const rank=talent(p,k);
+  for(let j=1;j<=Math.min(rank+2,talentMax);j++){
+   const id=k*10+j;
+   nodes.push({id,k,j,title:tree[k][0]+' '+numerals[j-1],type:heroes[h][1],short:numerals[j-1],
+    x:180+(k-1)*[0,95,137,112,73][j],y:[0,96,174,253,325][j]+(k===1?10:0),
+    color:tiers[j-1],kind:'basic',icon:talentPins[h][k],owned:j<=rank,ready:j===rank+1,parents:[j>1?id-1:-1]})
+  }
+ }
+ const v=nodes.find(a=>a.id===lesson)||nodes.find(a=>a.ready)||nodes[0];
+ const [,desc,effect]=tree[v.k],text='<p>'+tint(desc)+'</p><p>'+tint(effect(v.j))+'</p>';
+ const action=v.owned?'':v.ready?btn('talent','Взять · 1 очко','gold',v.k):btn('lesson','К узлу','',v.id-1);
+ return pathMap(Wardrobe.portrait(h,p.skin),nodes,v.id,heroes[h][4],'Таланты на этот забег','lesson')+pointDetail(v,text,action)
 }
 function confirmRebirth(){
  const n=prestigeGain(account);if(!n)return;
  const reset=baseNames.filter((_,j)=>account.core[j]===4).slice(0,n);
- show('rebirth','<div class="modal center"><h2>Перерождение</h2><p>Вернутся к началу ветки «'+reset.join('», «')+'». Их бонусы придётся купить заново.</p><p>У тебя останутся Искры, открытые облики, оружие, стили и все усиления за ядра.</p>'+
+ show('rebirth','<div class="modal center"><h2>Перерождение</h2><p>Вернутся к началу ветки «'+reset.join('», «')+'». Их бонусы придётся купить заново.</p><p>У тебя останутся Искры, открытые облики, оружие, стили, постоянные специализации и все усиления за ядра.</p>'+
   btn('reformAccept','Получить '+costArt(n,true),'gold')+btn('reformNo','Оставить усиления')+'</div>','overlay')
 }
 function schoolTabs(value,act,all=false){
@@ -92,39 +156,67 @@ function coachItems(h,i){
  const ids=[wearKeys['tale'+h+'_'+(s*4+[0,2,1][j])],wearKeys['channel'+s+[3,2,1][j]],wearKeys['cast'+h+((s+j)%4)]];
  return ids.map(n=>'<span>'+img(gearIcon(h,n))+items[n][1]+'</span>').join('')
 }
-function styleCard(h,i){
- const g=styleGear(h,i),owned=ownsStyle(account,h,i),active=account.using[h]===i,ready=styleReady(account,h,i);
- const cost=styleCosts[i%3],arm=arsenal(h)[g],label=styleNames[h][i];
- const action=owned?btn('equipStyle',active?'✓ Снять':'Выбрать',active?'on':'',active?-1:i):
-  ready?btn('learnStyle','Взять '+costArt(cost),'',i,account.sparks<cost):
-  btn('node',img(lockIcon)+' К узлу','',g);
- return '<article class="styleCard'+(active?' chosen':'')+'"><div class="row"><b>'+label+'</b>'+action+'</div>'+
-  '<p>'+styleTriggers[h][i%3]+'</p><small>'+(!ready?'Открой':'Оружие')+' · '+arm.name+(challengeStyle[h]===i?' · Задание на облик':'')+'</small>'+
-  '<details><summary>Предметы сборки</summary><div class="styleItems">'+coachItems(h,i)+'</div></details></article>'
-}
 function gunTree(){
- const h=cfg.h,s=pathSchool,d=arsenal(h)[focusArm],depth=designDepth(focusArm);
- const owned=ownsGun(h,focusArm),cost=branchCosts[depth-1],ready=unlockReady(account,h,focusArm);
- const tracks=[0,1].map(side=>{
-  const g=byLine(h,s*2+side,0);
-  return '<div class="gunBranch"><span>'+img(armArt(h,g))+'</span>'+
-   [1,2,3,4].map(step=>{
-    const id=g+step*10,have=ownsGun(h,id),lit=unlockReady(account,h,id);
-    return '<button data-go="node" data-n="'+id+'" class="'+(id===focusArm?'focus ':'')+(have?'have':lit?'ready':'locked')+'" aria-label="'+arsenal(h)[id].name+'">'+img(armArt(h,id))+'<small>'+(have?'✓':branchCosts[step-1])+'</small></button>'
-   }).join('')+'</div>'
- }).join('');
- const take=owned?btn('takeArm','Экипировать','gold',focusArm):
-  ready?btn('learnGun','Открыть '+costArt(cost),account.sparks>=cost?'gold':'',focusArm,account.sparks<cost):
-  btn('node','К истоку','',familyOf(focusArm)+(account.path[h][familyOf(focusArm)]+1)*10);
- return '<div class="pathArms" style="--tint:'+schools[s][1]+'"><div class="row treeTotals"><b>'+heroes[h][0]+'</b><span>Оружие '+availableGuns(h)+' / 50 · Стили '+(account.plans[h].toString(2).split('1').length-1)+' / 15</span></div>'+
-  schoolTabs(s,'branch')+'<div class="treeLines">'+tracks+'</div>'+
-  '<section class="armDetail"><div class="row"><div><small>'+techniques[depth-1][0]+' · '+numerals[depth-1]+'</small><h2>'+d.name+'</h2></div>'+take+'</div>'+
-  '<p>'+tint(armDamage(d,d.damage*(h===3?1.3:1)))+' · раз в '+seconds(+d.delay.toFixed(3))+'</p><p>'+tint(d.desc)+'</p>'+
-  (!owned&&!ready?'<small>Нужен предыдущий узел · '+arsenal(h)[focusArm-10].name+'</small>':'')+'</section>'+
-  '<h3>'+schools[s][0]+' · стили</h3><p>'+schools[s][4]+' Выбор стиля не меняет оружие.</p>'+
-  [0,1,2].map(j=>styleCard(h,3*s+j)).join('')+'</div>'
+ const h=cfg.h,s=pathSchool,[name,color,sigil,mark]=schools[s],nodes=[];
+ const start=[0,1].map(side=>byLine(h,2*s+side,0));
+ const bought=start.filter(f=>account.path[h][f]>0).map(f=>f+10);
+ const active=account.using[h],rack=arsenal(h),plan={h,study:account.studies[h]};
+ const schoolIcon=sigils[sigil];
+ for(let side=0;side<2;side++){
+  const f=start[side];
+  for(let j=1;j<=weaponHorizon(h,f);j++){
+   const g=f+10*j,x=[0,93,80,91,139][j];
+   nodes.push({id:g,x:side?360-x:x,y:[0,90,187,279,349][j],color,icon:armArt(h,g),kind:'gun',
+    title:rack[g].name,type:techniques[j-1][0]+' '+numerals[j-1],short:numerals[j-1],
+    owned:ownsGun(h,g),ready:unlockReady(account,h,g),price:branchCosts[j-1],parents:[j===1?-1:g-10]})
+  }
+ }
+ // Both first weapons feed the shared fork. Its two upgrades are independent.
+ if(bought.length)for(let side=0;side<2;side++){
+  const k=s*2+side,rank=account.studies[h][k];
+  const name=side?['Меткий глаз','Быстрая лапа','Стальной хват','Настройка турелей','Стволы стаи'][h]:['Пламя','Токсин','Озноб','Коллапс','Мицелий'][s];
+  for(let step=1;step<=2;step++){
+   const id=200+k*2+step-1;
+   nodes.push({id,k,step,x:side?215:145,y:step===1?157:237,color:side?'#8de6ff':color,icon:side?talentPins[h][0]:schoolIcon,
+    kind:'study',title:name+' '+numerals[step-1],short:side?(h===3?'Турели':'Оружие'):schools[s][0],type:'Специализация',
+    owned:step<=rank,ready:step===rank+1,price:studyCosts[step-1],parents:step===1?bought:[id-1]})
+  }
+ }
+ for(let j=0;j<3;j++){
+  const i=s*3+j,g=styleGear(h,i),have=ownsStyle(account,h,i);
+  if(!have&&(!bought.length||designDepth(g)+1>weaponHorizon(h,g)))continue;
+  nodes.push({id:100+i,i,x:[32,327,33][j],y:[128,233,326][j],color:'#f7bbff',icon:talentPins[h][j],
+   kind:'style',title:styleNames[h][i],type:'Стиль',short:'Стиль',active:active===i,
+   owned:have,ready:styleReady(account,h,i),price:styleCosts[j],parents:[g]})
+ }
+ const v=nodes.find(a=>a.id===selectedPoint)||nodes.find(a=>a.id===focusArm)||nodes.find(a=>a.ready)||nodes[0];
+ let details='',action='';
+ if(v.kind==='gun'){
+  const g=v.id,d=rack[g],power=(d.damage+calibration(plan,g))*(h===3?1.3:1);
+  details='<p>'+tint(armDamage(d,power))+' · раз в '+seconds(+d.delay.toFixed(3))+'</p><p>'+tint(d.desc)+'</p>';
+  if(designDepth(g)===1&&!bought.length)details+='<p>Первая покупка откроет развилку стихии и '+(h===3?'турелей':'оружия')+'.</p>';
+  action=v.owned?btn('takeArm','Экипировать','gold',g):v.ready?pathBuy(v,'learnGun',g):''
+ }else if(v.kind==='study'){
+  const bonus=v.step*2;
+  const text=v.k%2?'Оружие школы «'+name+'» получает +'+bonus+' базового урона в секунду.'+
+   (h===3?' Дальность турелей +'+(v.step*15)+'.':h===2?' Радиус удара +'+(v.step*6)+'.':''):
+   '+'+(v.step*schoolDamage[s])+' урона за каждое срабатывание эффекта «'+mark+'». Работает и с предметами.';
+  details='<p>'+tint(text)+'</p><p>Постоянно для героя · '+heroes[h][0]+'</p>';
+  if(v.ready)action=pathBuy(v,'learnStudy',v.k)
+ }else{
+  const i=v.i;
+  details='<p>'+tint(styleTriggers[h][i%3])+' '+schools[s][4]+'</p>'+
+   '<small>'+rack[styleGear(h,i)].name+(challengeStyle[h]===i?' · Задание на облик':'')+'</small>'+
+   '<details><summary>Предметы сборки</summary><div class="styleItems">'+coachItems(h,i)+'</div></details>';
+  action=v.owned?btn('equipStyle',v.active?'Снять':'Выбрать',v.active?'on':'gold',v.active?-1:i):v.ready?pathBuy(v,'learnStyle',i):''
+ }
+ if(!v.owned&&!v.ready){
+  const pre=nodes.find(a=>a.id===v.parents[0]);
+  if(pre){details+='<p>Сначала открой «'+pre.title+'».</p>';action=btn('treePoint','К узлу','',pre.id)}
+ }
+ return '<div class="pathArms" style="--tint:'+color+'"><div class="row treeTotals"><b>'+heroes[h][0]+'</b><span>Оружие '+availableGuns(h)+' / 50 · Стили '+(account.plans[h].toString(2).split('1').length-1)+' / 15</span></div>'+
+  schoolTabs(s,'branch')+pathMap(schoolIcon,nodes,v.id,color,name+' · '+heroes[h][0])+treeHint+pointDetail(v,details,action)+'</div>'
 }
-
 function skinPage(){
  const h=cfg.h,n=skinPeek,unlocked=ownedLook(account,h,n),selected=n===cfg.looks[h],j=goalForSkin(h,n);
  const i=challengeStyle[h],g=styleGear(h,i);
@@ -165,7 +257,7 @@ function showPath(stay=false){
 function weaponChoices(h,g){
  const ids=armPage<0?Array.from({length:10},(_,i)=>i):Array.from({length:8},(_,i)=>byLine(h,2*armPage+Math.floor(i/4),1+i%4));
  return schoolTabs(armPage,'rackPage')+'<div class="picks rackPick'+(armPage<0?'':' schoolRack')+'" aria-label="'+armLabel(h)+'">'+
-  ids.map(i=>ownsGun(h,i)?armButton('gun',h,{g:i,r:0},i,i===g):
+  ids.filter(i=>i<10||designDepth(i)<=weaponHorizon(h,i)).map(i=>ownsGun(h,i)?armButton('gun',h,{g:i,r:0},i,i===g):
     '<button class="locked" data-go="lockArm" data-n="'+i+'" aria-label="Открыть ветку · '+arsenal(h)[i].name+'">'+img(armArt(h,i))+img(lockIcon)+'</button>').join('')+'</div>'
 }
 function prepPaths(){
@@ -178,9 +270,12 @@ function pathTap(act,n){
   case 'paths':return openPath(n);
   case 'treeBack':return closePath();
   case 'treeHero':selectHero(n);chooseBranch(0);skinPeek=cfg.looks[cfg.h];persist();return showPath(true);
-  case 'treeTab':pathTab=n;return showPath();
+  case 'treeTab':selectedPoint=-1;pathTab=n;return showPath();
   case 'branch':chooseBranch(n);return showPath(true);
-  case 'node':focusArm=n;return showPath(true);
+  case 'treePoint':
+   selectedPoint=n;showPath(true);
+   $('.treePanel')?.scrollIntoView({block:'nearest',inline:'nearest'});return;
+  case 'learnStudy':return invest('study',n);
   case 'sparkBuy':return invest('core',n);
   case 'echoBuy':return invest('echo',n);
   case 'learnGun':return invest('arm',n);
@@ -196,7 +291,7 @@ function pathTap(act,n){
   case 'reform':return confirmRebirth();
   case 'reformAccept':
    if(screenName==='rebirth'&&rebirth(account)){
-    writeProfile();pathTab=2;showPath();toast('Перерождение · '+account.cycles+' · Ядер '+account.cores)
+    writeProfile();selectedPoint=-1;pathTab=2;showPath();toast('Перерождение · '+account.cycles+' · Ядер '+account.cores)
    }
    return;
   case 'reformNo':return showPath();
@@ -205,7 +300,11 @@ function pathTap(act,n){
    if(ownedLook(account,cfg.h,n)){cfg.looks[cfg.h]=n;persist();showPath(true);toast('Облик надет')}
    return;
   case 'trackLook':
-   pathTab=1;chooseBranch(planBranch(challengeStyle[cfg.h]));focusArm=styleGear(cfg.h,challengeStyle[cfg.h]);return showPath();
+   pathTab=1;chooseBranch(planBranch(challengeStyle[cfg.h]));{
+    const g=styleGear(cfg.h,challengeStyle[cfg.h]);
+    focusArm=familyOf(g)+10*Math.min(designDepth(g),1+account.path[cfg.h][familyOf(g)]);
+    if(styleReady(account,cfg.h,challengeStyle[cfg.h]))selectedPoint=100+challengeStyle[cfg.h]
+   }return showPath();
   case 'trackSchool':
    if(!game){fieldBack=null;selectHero(fieldHero);persist();setup('solo');openPath(1)}
    return;
@@ -214,4 +313,4 @@ function pathTap(act,n){
   case 'bookHero':selectHero(n);persist();return book(bookTab,-1,false,bookTier)
  }
 }
-const pathActions=new Set(['paths','treeBack','treeHero','treeTab','branch','node','sparkBuy','echoBuy','learnGun','learnStyle','equipStyle','takeArm','reform','reformAccept','reformNo','viewSkin','dressSkin','trackLook','trackSchool','rackPage','lockArm','bookHero']);
+const pathActions=new Set(['paths','treeBack','treeHero','treeTab','branch','treePoint','learnStudy','sparkBuy','echoBuy','learnGun','learnStyle','equipStyle','takeArm','reform','reformAccept','reformNo','viewSkin','dressSkin','trackLook','trackSchool','rackPage','lockArm','bookHero']);

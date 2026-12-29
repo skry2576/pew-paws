@@ -3,8 +3,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const read=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
 const {Game,profileOf,awardRun,rebirth,prestigeGain,unlockNode,trainingCard,validCard,validBook,extraOptions,earn,receiptTotal,canUseWeapon,
  waveSparks,items,styleGear,styleReady,challengeStyle,skinForGoal,defaultLooks,ownedLook,canCopy,weapon,weaponPool,armCount,styleNames,
- schoolOf,designDepth,schools,armBase,rateScale,arsenal,Rule,rankPower,mastered,claimable,sparkRoll,maxhp,markedWith}=
-new Function(read('data')+'\n'+read('game')+'\nreturn {Game,profileOf,awardRun,rebirth,prestigeGain,unlockNode,trainingCard,validCard,validBook,extraOptions,earn,receiptTotal,canUseWeapon,waveSparks,items,styleGear,styleReady,challengeStyle,skinForGoal,defaultLooks,ownedLook,canCopy,weapon,weaponPool,armCount,styleNames,schoolOf,designDepth,schools,armBase,rateScale,arsenal,Rule,rankPower,mastered,claimable,sparkRoll,maxhp,markedWith}')();
+ schoolOf,designDepth,schools,armBase,rateScale,arsenal,Rule,rankPower,mastered,claimable,sparkRoll,maxhp,markedWith,lootRadius,byLine,schoolHit,hitBonus,tuning}=
+new Function(read('data')+'\n'+read('game')+'\nreturn {Game,profileOf,awardRun,rebirth,prestigeGain,unlockNode,trainingCard,validCard,validBook,extraOptions,earn,receiptTotal,canUseWeapon,waveSparks,items,styleGear,styleReady,challengeStyle,skinForGoal,defaultLooks,ownedLook,canCopy,weapon,weaponPool,armCount,styleNames,schoolOf,designDepth,schools,armBase,rateScale,arsenal,Rule,rankPower,mastered,claimable,sparkRoll,maxhp,markedWith,lootRadius,byLine,schoolHit,hitBonus,tuning}')();
 const start=(a,h=0,g=0,difficulty=1,mode=0,world=0)=>{
  const q={h,g,world,mount:0,mode,difficulty,card:trainingCard(a,h)};
  assert(extraOptions(q));
@@ -106,13 +106,38 @@ for(let h=0;h<5;h++){
  assert.equal(maxhp(q),hp);assert.equal(prestigeGain(a),1);
  assert(rebirth(a));assert.equal(a.cores,1);assert.deepEqual(a.core,[0,0,1]);
  assert(unlockNode(a,0,'echo',0));assert(!unlockNode(a,0,'echo',0));
- assert.equal(maxhp(start(a)[1]),hp+3);assert.equal(start(a)[1].coins,5);
+ assert.equal(maxhp(start(a)[1]),Math.round(hp*1.03));assert.equal(start(a)[1].coins,5);
  for(let n=1;n<12;n++){
   const j=n%3;while(a.core[j]<4)assert(unlockNode(a,0,'core',j));
   assert(rebirth(a));assert(unlockNode(a,0,'echo',Math.floor(n/4)))
  }
  assert.deepEqual(a.echo,[4,4,4]);assert(!rebirth(a));
+ // Spending the old twelfth core must not end account progression.
+ for(let j=0;j<3;j++)while(a.core[j]<4)assert(unlockNode(a,0,'core',j));
+ assert.equal(prestigeGain(a),3);assert(rebirth(a));
+ for(let j=0;j<3;j++)assert(unlockNode(a,0,'echo',j));
+ assert.deepEqual(a.echo,[5,5,5]);
+ const [,u]=start(a);
+ assert.equal(maxhp(u),Math.round(hp*1.15));
+ assert.equal(lootRadius(u),104);
+ assert.equal(hitBonus(u,{hp:100,max:100},false,'normal'),1.1);
+ assert(validCard(JSON.parse(JSON.stringify(trainingCard(a,0)))));
  assert.equal(keep,JSON.stringify([a.owned,a.path,a.plans,a.using]));
  assert.deepEqual(profileOf(a),a)
 }
-console.log('5 × 50 weapons, 75 independent styles, 25 skin goals, 12 cores, difficulty and reward receipts OK');
+{
+ const a=profileOf({sparks:90,echo:[100,100,100]}),h=3,g=byLine(h,0,1);
+ assert(!unlockNode(a,h,'study',0));
+ assert(unlockNode(a,h,'arm',g));
+ for(let k=0;k<2;k++){
+  assert(unlockNode(a,h,'study',k));assert(unlockNode(a,h,'study',k));
+  assert(!unlockNode(a,h,'study',k))
+ }
+ const [,p]=start(profileOf(a),h,g);
+ assert.equal(schoolHit(p,'fire'),2);assert.equal(schoolHit(p,'poison'),0);
+ assert.equal(tuning(p,g),2);assert.equal(tuning(p,byLine(h,2,1)),0);
+ assert.equal(lootRadius(p),560);assert.equal(maxhp(p),432);
+ assert.equal(hitBonus(p,{hp:10,max:10},false,'fire'),3);
+ assert(!validCard({...trainingCard(a,h),study:[99]}))
+}
+console.log('Weapons, styles, specializations, unlimited prestige, skins and receipts OK');

@@ -25,9 +25,11 @@ function writeRecord(key,value,valid=()=>true){
 }
 const profileRecord=a=>Number.isSafeInteger(a.sparks)&&Array.isArray(a.path)&&Array.isArray(a.owned);
 const runRecord=v=>Number.isInteger(v.wave)&&v.wave>0&&v.p&&smallInt(v.p.h,4)&&Array.isArray(v.p.ws)&&v.p.ws.length>0;
-let cfg={h:0,g:0,world:0,mode:0,styles:[0,1,0,0,2],zoom:1,full:true,sound:true,best:0};
+let cfg={h:0,g:0,world:0,mode:0,styles:[0,1,0,0,2],zoom:1,full:true,sound:true,fxLevel:68,musicLevel:38,track:0,best:0};
 const storedSettings=readRecord(settingsKey);if(storedSettings)Object.assign(cfg,storedSettings);
 const knownIndex=(n,limit)=>Number.isInteger(n)&&n>=0&&n<limit?n:0;
+cfg.track=knownIndex(cfg.track,4);
+for(const key of ['fxLevel','musicLevel'])cfg[key]=clamp(Math.round(Number(cfg[key])||0),0,100);
 cfg.h=knownIndex(cfg.h,heroes.length);
 cfg.difficulty=difficultyOf(cfg.difficulty);
 cfg.g=knownIndex(cfg.g,arsenal(cfg.h).length);
@@ -76,6 +78,8 @@ function migrateRun(v,p,g){
  // item 119. Never interpret those IDs as newly added items. Future appended
  // items can move this boundary again, even without a version change.
  const old=(v.format||1)<3;
+ // Finish a previously saved run with its original core effects.
+ if(!v.p.study&&v.format===3)p.classicEcho=true;
  const first=old?oldItemCount:(v.itemCount||275),end=first+(v.courseCount||16);
  const remap=n=>n<first?n:n<end?items.length+n-first:actionCount+n-end;
  p.worn=(p.worn||[]).map(remap).filter(i=>smallInt(i,actionCount-1));
@@ -162,7 +166,7 @@ function show(name,html,cls='',stay=false){
 }
 function toast(txt){clearTimeout(toastTid);$('#toast').hidden=false;$('#toast').textContent=txt;toastTid=setTimeout(()=>$('#toast').hidden=true,2500)}
 function home(){
- syncSparks();rememberItem();closeNet();game=null;storeWave=-1;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
+ pendingWeapon=-1;syncSparks();rememberItem();closeNet();game=null;storeWave=-1;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
  let v=saved();
  show('home','<img class="art" alt="" src="@ROOF@"><img class="titleimg" alt="Pew Paws" src="@LOGO@"><div class="homeTools"><button class="square" data-go="full" aria-label="Во весь экран">'+ico.grow+'</button>'+(nativeApp?'<button id="appUpdate" data-go="check"></button>':'')+'<button class="square" data-go="settings" aria-label="Настройки">'+ico.set+'</button></div><div class="actions">'+btn('paths',sparkArt()+account.sparks+' · РАЗВИТИЕ'+(prestigeGain(account)?' ↑':''),'homeTree',0)+(v?btn('continue','Продолжить · '+heroes[v.p.h][0]+' · Волна '+(v.wave+1),'save'):'')+btn('solo',ico.play+(v?'НОВАЯ ИГРА':'ИГРАТЬ'),'gold')+($('#desktop')?btn('notes',styleSvg('M4 2h16v20H4zM7 6v2h10V6zM7 11v2h10v-2zM7 16v2h6v-2z',gold)+'ВЕРСИЯ'):btn('coop',ico.team+'ВДВОЁМ'))+btn('book',img(itemSprites[42])+'ПРЕДМЕТЫ')+btn('heroes',ico.paw+'ГЕРОИ')+'</div>','home');
  if(nativeApp)updateMenuVersion()
@@ -501,8 +505,9 @@ function armoryUI(h,g,m){
  const buttons=weaponChoices(h,g);
  const notes=specialRack(h)?'<div class="rackNote"><span>'+rackNote(h,m)+'</span>'+btn('testArm','Испытать ›','learnClass')+'</div>':'';
  const speed=a.delay/(h===2&&m===0?1.15:1);
- const stats=specialRack(h)?'<small>Раз в '+seconds(+speed.toFixed(2))+' · '+(h===2?'Радиус '+strikeRadius(a.reach,m):'Дальность '+a.reach)+'</small>':'';
- return notes+buttons+'<div class="gdesc"><span>'+a.name+' · '+armDamage(a,a.damage*unit)+'</span> '+tierChip(0)+' '+stats+'<p>'+tint(a.desc)+'</p></div>'
+ const plan={h,study:account.studies[h]},rank=tuning(plan,g);
+ const stats=specialRack(h)?'<small>Раз в '+seconds(+speed.toFixed(2))+' · '+(h===2?'Радиус '+(strikeRadius(a.reach,m)+6*rank):'Дальность '+(a.reach+15*rank))+'</small>':'';
+ return notes+buttons+'<div class="gdesc"><span>'+a.name+' · '+armDamage(a,(a.damage+calibration(plan,g))*unit)+'</span> '+tierChip(0)+' '+stats+'<p>'+tint(a.desc)+'</p></div>'
 }
 function setup(type,stay=false){
  setupType=type;if(type==='heroes')return gallery(stay);
@@ -536,9 +541,18 @@ function setup(type,stay=false){
  preview(0)
 }
 function config(){return {card:trainingCard(account,cfg.h),mode:cfg.mode,difficulty:cfg.difficulty,world:cfg.mode===1?0:cfg.world,h:cfg.h,g:cfg.g,mount:cfg.styles[cfg.h],looks:[...cfg.looks],rules:cfg.rules,legacy:cfg.legacy}}
+function volumeSlider(key,name){
+ return '<label for="'+key+'">'+name+'<span id="'+key+'Val">'+cfg[key]+'%</span></label><input id="'+key+'" type="range" min="0" max="100" value="'+cfg[key]+'">'
+}
+function mixSettings(){
+ if(!cfg.sound)return '';
+ return '<div class="mix">'+volumeSlider('fxLevel','Звуки боя и меню')+volumeSlider('musicLevel','Музыка')+
+ '<select id="track" aria-label="Музыка в бою">'+['По миру','Сахарный лес','Комната 13','Ночной сектор'].map((s,i)=>'<option value="'+i+'"'+(cfg.track===i?' selected':'')+'>'+s+'</option>').join('')+'</select>'+
+ '<p>В Мёртвом городе по умолчанию слышен только бой. Выбери мелодию, чтобы слушать её в любом мире.</p></div>'
+}
 function settings(){
  let pause=!!game;
- show('settings','<div class="modal"><h1>Настройки</h1>'+btn('sound','Звуки · '+(cfg.sound?'вкл':'выкл'))+btn('fx','Эффекты · '+(cfg.full?'полные':'меньше вспышек'))+
+ show('settings','<div class="modal"><h1>Настройки</h1>'+btn('sound','Весь звук · '+(cfg.sound?'вкл':'выкл'))+mixSettings()+btn('fx','Эффекты · '+(cfg.full?'полные':'меньше вспышек'))+
  (nativeApp?btn('check','Проверить обновления · '+version)+btn('toggle','Автопроверка · '+(autoUpdate?'вкл':'выкл')):'')+
  '<label>Масштаб · <span id="zoomVal">'+Math.round(cfg.zoom*100)+'%</span></label><input id="zoom" type="range" min="65" max="150" value="'+Math.round(cfg.zoom*100)+'"><p>Веди пальцем по арене, чтобы двигаться. Атаки автоматические. Два пальца меняют масштаб. Кнопка справа запускает способность.</p><p>На компьютере двигайся клавишами WASD или стрелками. Пробел запускает умение, U открывает усиления, Esc ставит бой на паузу. Масштаб меняется колесом мыши.</p><p>Рекорд выживания · '+cfg.best+' '+waves(cfg.best)+'</p>'+btn(pause?'backPause':'home','Готово','gold')+'</div>','overlay')
 }
@@ -550,11 +564,13 @@ function itemInfo(h,i,copy=false,p=game?.ps[me]){
  const [,name,desc,,,r]=gearList(h)[i];
  return thumb(gearIcon(h,i),r)+'<div><b>'+name+(copy?' ×2':'')+'</b><p>'+tint(desc)+'</p>'+(p?itemSignal(p,i):'')+'</div>'
 }
-function collection(p){
- const labels=gearList(p.h).map(([key,name,,,,r],i)=>p.it[key]>0&&key!=='heal'?'<span class="tag '+tierCss(r)+'">'+img(gearIcon(p.h,i))+'<b>'+numerals[r]+'</b> '+name+' ×'+p.it[key]+'</span>':'').join('');
- return '<div class="wrap">'+(labels||'<p>Собирай кристаллы для улучшений.</p>')+'</div>'
+function collection(p,empty=true){
+ const labels=gearList(p.h).map(([key,name,,,,r],i)=>p.it[key]>0&&key!=='heal'?
+  btn('seeItem',img(gearIcon(p.h,i))+'<b>'+numerals[r]+'</b> '+name+' ×'+p.it[key],'tag '+tierCss(r),i):'').join('');
+ return labels?'<div class="wrap ownedItems" aria-label="Нажми на предмет для подробностей">'+labels+'</div>':
+  empty?'<p>Подбирай предметы на арене и покупай их в магазине.</p>':''
 }
-function buildStats(p,open=false){
+function heroTotals(p){
  const stats={
   hp:maxhp(p),crit:critPct(p),armor:shieldPct(p),evade:dodgePct(p),pace:pace(p),
   haste:attr(p,'haste')+p.it.rate*15+rackTempo(p)+(p.it.shelling?new Set(p.ws.map(w=>w.g)).size*12:0),
@@ -562,6 +578,76 @@ function buildStats(p,open=false){
   drain:Math.min(100,attr(p,'drain')),mech:(machine(p)-1)*100,
   dmg:(p.glass?400:0)+(p.glass?5:1)*generalDamage(p)
  };
+ return stats
+}
+function itemDeltas(p,key){
+ // Rebuild a separate stat block without this stack, including lost synergies.
+ const other={...p,it:{...p.it,[key]:0}};rebuildGear(other);
+ const current=heroTotals(p),without=heroTotals(other);
+ const line=(name,from,to,unit='',lower=false)=>{
+  if(numText(from)===numText(to))return '';
+  return '<div class="row"><span>'+name+'</span><span>'+numText(from)+unit+' → '+
+   tone((to>from)!==lower?'heal':'ouch',numText(to)+unit)+'</span></div>'
+ };
+ let h=coursesFor(p.h).map(([k,label,,unit])=>line(label,without[k]??attr(other,k),current[k]??attr(p,k),unit)).join('');
+ h+=line('Перезарядка умения',cool(other),cool(p),' с',true)+line('Радиус сбора',lootRadius(other),lootRadius(p));
+ if(p.ws[0])h+=line('Атака первого оружия',attackPower(other,p.ws[0]),attackPower(p,p.ws[0]));
+ const n=p.it[key],value={
+  fire:['Шанс поджога',19*n,'%'],leech:['Шанс лечения за убийство',10*n,'%'],
+  aura:['Урон раз в 2 с',22*n,''],shield:['Перезарядка купола',14-2*(n-1),' с'],
+  frag:['Шанс взрыва',15*n,'%'],frost:['Шанс замедления',20*n,'%'],shock:['Шанс молнии',12*n,'%']
+ }[key];
+ if(value)h+='<div class="row"><span>'+value[0]+'</span>'+tone('heal',numText(value[1])+value[2])+'</div>';
+ return h?'<div class="deltaBox"><small>Без предмета → с ним</small>'+h+'</div>':''
+}
+function ownedCard(p,i){
+ const [key,name,desc,,cap,r]=gearList(p.h)[i],n=p.it[key],meta=items[i][7];
+ const bond=bondFor[i],pair=bond?[bond.a===key?bond.b:bond.a,bond.desc]:classPair(p.h,key);
+ let h='<div class="cardTitle '+tierCss(r)+'">'+thumb(gearIcon(p.h,i),r)+'<div>'+tierChip(r)+'<h2 id="detailName">'+name+'</h2></div></div>'+
+  '<div class="row"><b>В рюкзаке · '+n+' из '+cap+'</b>'+(n===cap?tone('heal','Максимум'):'')+'</div>'+
+  '<p>'+(n>1?'<small>За одну копию</small><br>':'')+tint(desc)+'</p>'+itemDeltas(p,key);
+ if(meta?.lore)h+='<p class="loreText">'+meta.lore+'</p>';
+ if(lastChance(i))h+='<p>Спасение сработает один раз за забег.</p>';
+ if(pair){
+  const other=gearList(p.h).find(a=>a[0]===pair[0]);
+  if(other)h+='<div class="pairRead"><b>'+(p.it[pair[0]]?'✓ В паре · ':'В пару · ')+other[1]+'</b><p>'+tint(pair[1])+'</p></div>'
+ }
+ return h
+}
+let pendingWeapon=-1;
+function showDetail(kind,i,fromBattle=false){
+ const p=game?.ps[me];if(!p||game.phase==='play')return;
+ let text='';
+ if(kind==='gear'){
+  if(!validGift(i)||!p.it[items[i][0]])return;
+  text=ownedCard(p,i)
+ }else{
+  const w=p.ws[i];if(!w)return;
+  const d=arsenal(p.h)[w.g],speed=d.delay/rateScale(p);
+  text='<div class="cardTitle '+tierCss(w.r)+'">'+thumb(armArt(p.h,w.g),w.r)+'<div>'+tierChip(w.r)+'<h2 id="detailName">'+d.name+'</h2></div></div>'+
+   '<p>'+tint(d.desc)+'</p><div class="deltaBox"><b>'+tint(armDamage(d,attackPower(p,w)))+'</b><p>Интервал · '+numText(speed)+' с</p>'+
+   (p.h===2?'<p>Радиус · '+meleeRange(p,w)+'</p>':p.h===3?'<p>Дальность · '+numText(d.reach+attr(p,'range')+15*tuning(p,w.g))+'</p>':'')+'</div>'+
+   collection(p,false)
+ }
+ let dialog=el.querySelector('#detailBox');
+ if(!dialog){
+  dialog=document.createElement('dialog');dialog.id='detailBox';dialog.setAttribute('aria-labelledby','detailName');
+  dialog.dataset.resume=fromBattle?'1':'0';
+  dialog.addEventListener('cancel',e=>{e.preventDefault();hideDetail()});
+  el.append(dialog)
+ }
+ dialog.innerHTML=text+btn('hideItem',dialog.dataset.resume==='1'?'Вернуться в бой':'Закрыть','gold cta');
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0
+}
+function hideDetail(){
+ const dialog=el.querySelector('#detailBox');if(!dialog)return false;
+ dialog.close();dialog.remove();
+ if(dialog.dataset.resume==='1'&&game?.phase==='pause')action('resume');
+ return true
+}
+function buildStats(p,open=false){
+ const stats=heroTotals(p);
  const rows=coursesFor(p.h).map(([k,label,,unit,,,accent])=>{
   const value=stats[k]??attr(p,k);
   return '<div class="row"><span>'+label+'</span>'+tone(value<0?'ouch':accent,(k==='hp'?numText(value):plus(value))+unit)+'</div>'
@@ -570,7 +656,8 @@ function buildStats(p,open=false){
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen','Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+talentsPanel(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen','Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+talentsPanel(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay');
+ if(pendingWeapon>=0){const i=pendingWeapon;pendingWeapon=-1;showDetail('weapon',i,true)}
 }
 function shop(p,keep){
  let w=p.ws[inventory],title='Магазин';
@@ -606,21 +693,21 @@ function shop(p,keep){
  show('shop',h,'shop',keep)
 }
 let personalTab=false;
-function skillList(p,level){
+function skillList(p){
  const h=p.h,accent=heroes[h][4];
  return '<div class="talentList" style="--classInk:'+accent+'">'+skillTrees[h].map(([name,help,effect],i)=>{
-  const rank=talent(p,i),cap=rank===talentMax,value=level&&!cap?rank+1:rank;
-  const bars=tiers.map((c,n)=>'<i style="--stripe:'+c+'" class="'+(n<rank?'earned':level&&n===rank?'next':'')+'"></i>').join('');
+  const rank=talent(p,i),value=rank;
+  const bars=tiers.map((c,n)=>'<i style="--stripe:'+c+'" class="'+(n<rank?'earned':'')+'"></i>').join('');
   const valueLine='<em style="color:'+(value?tiers[value-1]:accent)+'">'+effect(value)+'</em>';
   const card='<div class="tapPin">'+img(talentPins[h][i])+'<div>'+bars+'</div></div><div>'+
    '<div class="skillName"><b>'+name+'</b><small>'+rank+' / '+talentMax+'</small></div>'+
    '<p>'+help+'</p>'+valueLine+'</div>';
-  return level?btn('talent',card+'<span class="learn" aria-label="'+(cap?'Максимум':'Один ранг')+'">'+(cap?'✓':'+')+'</span>','classCard'+(cap?' capped':''),i,cap):'<div class="classCard info">'+card+'</div>'
+  return '<div class="classCard info">'+card+'</div>'
  }).join('')+'</div>'
 }
 function talentsPanel(p){
  const points=p.talents.reduce((a,b)=>a+b,0);
- return '<details class="panel talentSummary"><summary>'+heroes[p.h][1]+' · Таланты '+points+' / '+(talentMax*p.talents.length)+'</summary>'+skillList(p,false)+'</details>'
+ return '<details class="panel talentSummary"><summary>'+heroes[p.h][1]+' · Таланты '+points+' / '+(talentMax*p.talents.length)+'</summary>'+skillList(p)+'</details>'
 }
 function classHelp(preview=1,stay=false){
  const q=hero(config(),0),a=heroes[q.h];
@@ -629,7 +716,7 @@ function classHelp(preview=1,stay=false){
  show('classHelp',top(a[1],'closeClass')+'<div class="panel bio"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2><b>'+a[2]+' · '+a[8]+' с</b></div><p>'+heroText(a)+'</p>'+extra+'</div>'+
   '<div class="label">Таланты класса</div><p>В бою открой «Усилить» → «'+a[1]+'». Один ранг стоит одно очко уровня.</p>'+
   '<div class="bar rankPreview" aria-label="Предпросмотр ранга">'+tiers.map((col,j)=>btn('previewRank','Ранг '+numerals[j],preview===j+1?'on':'',j+1)).join('')+'</div>'+
-  skillList({...q,talents:[preview,preview,preview]},false)+'<div class="bottom">'+btn('closeClass','Назад','gold cta')+'</div>','classHelp',stay)
+  skillList({...q,talents:[preview,preview,preview]})+'<div class="bottom">'+btn('closeClass','Назад','gold cta')+'</div>','classHelp',stay)
 }
 function levelScreen(p){
  if(game.learner!=null&&game.learner!==p.id)return show('upgrade','<div class="modal center"><h2>Выбор усиления</h2><p>Напарник тратит очки. Бой продолжится после его выбора.</p></div>','overlay level');
@@ -644,8 +731,8 @@ function levelScreen(p){
  const h=p.h;
  const tabs='<div class="bar growthTabs">'+btn('growthTab','Общие',personalTab?'':'on',0)+
    btn('growthTab',img(talentPins[h][0])+heroes[h][1],personalTab?'on':'',1)+'</div>';
- const mode=personalTab?'<p class="center">Один ранг за очко · показан следующий бонус</p>'+skillList(p,true):content;
- show('upgrade','<div class="modal"><h1>Уровень '+p.lv+'</h1><p class="center">Доступно '+pointText(p.spare)+'</p>'+tabs+mode+btn('later','Отложить','flat')+'</div>','overlay level')
+ const mode=personalTab?talentMap(p):content;
+ show('upgrade','<div class="modal"><h1>Уровень '+p.lv+'</h1><p class="center">Доступно '+pointText(p.spare)+'</p>'+tabs+mode+collection(p,false)+btn('later','Отложить','flat')+'</div>','overlay level')
 }
 function syncUI(force=false){
  if(!game)return;
@@ -654,7 +741,7 @@ function syncUI(force=false){
  if(phase==='play'&&screenName==='play'&&lastPhase===key)return;
  if(!force&&key===lastPhase)return;
  let keep=screenName==='shop'&&phase==='shop';lastPhase=key;
- if(phase!=='upgrade')personalTab=false;
+ if(phase!=='upgrade'){personalTab=false;lesson=-1}
  if(phase==='play'){show('play','');bind='';return}
  if(phase==='pause'){pauseScreen();return}
  if(phase==='shop'){if(!keep)inventory=-1;bankProgress(p);checkpoint();shop(p,keep);return}
@@ -668,7 +755,7 @@ function syncUI(force=false){
 function hudUpdate(){
  let p=game.ps[me],h=heroes[p.h],id=p.h+'-'+p.skin+'-'+p.ws.map(w=>w.g+':'+w.r).join(',')+'-'+p.slots+'-'+game.wave;
  if(bind!==id){
-  bind=id;$('#avatar').innerHTML=img(Wardrobe.portrait(p.h,p.skin));$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<div class="'+tierCss(p.ws[i].r)+'">'+img(armArt(p.h,p.ws[i].g))+tierCorner(p.ws[i].r)+'</div>':'<div></div>').join('');
+  bind=id;$('#avatar').innerHTML=img(Wardrobe.portrait(p.h,p.skin));$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<button aria-label="'+arsenal(p.h)[p.ws[i].g].name+'" data-go="seeWeapon" data-n="'+i+'" class="'+tierCss(p.ws[i].r)+'">'+img(armArt(p.h,p.ws[i].g))+tierCorner(p.ws[i].r)+'</button>':'<div></div>').join('');
   $('#round').textContent='ВОЛНА '+game.wave+'/'+([20,40,'∞'][game.mode]);$('#skill').innerHTML=moons[p.h]+'<span></span>';$('#skill').setAttribute('aria-label',h[2])
  }
  $('#hp').style.width=100*p.hp/maxhp(p)+'%';$('#hpNum').textContent=Math.ceil(p.hp)+'/'+maxhp(p);

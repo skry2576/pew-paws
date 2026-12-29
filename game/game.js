@@ -4,7 +4,7 @@ function weapon(g,r=0){return {g,r,cd:0,a:0,k:0,n:0}}
 function hero(config,id){
  const h=config.h,it=Object.fromEntries(items.map(t=>[t[0],0]));
  const looks=looksFor(config.looks),card=validCard(config.card)?config.card:trainingCard(profileOf(),h);
- return {id,h,looks,core:card.core.slice(),echo:card.echo.slice(),path:card.path.slice(),style:card.style,skin:looks[h],boosts:boosts.map(()=>0),seals:[0,0,0,0],mutations:[],talents:[0,0,0],followers:[],worn:[],legacy:-1,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
+ return {id,h,looks,core:card.core.slice(),echo:card.echo.slice(),path:card.path.slice(),study:vector(card.study,10,2),style:card.style,skin:looks[h],boosts:boosts.map(()=>0),seals:[0,0,0,0],mutations:[],talents:[0,0,0],followers:[],worn:[],legacy:-1,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
 }
 function hopHeight(p){
  return p.h===1&&p.special>0?Math.abs(sin(p.special*Math.PI*4))*22:0
@@ -672,6 +672,7 @@ class Game{
    n*=.16
   }
   if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=maxhp(p)*.03;
+  if(n>0)n+=schoolHit(p,kind);
   n*=hitBonus(p,e,crit,kind);
   if(crit&&it.lure)e.mark=4;
   if(p.glass)n*=5;
@@ -936,7 +937,7 @@ class Game{
   if(it.supply&&this.readyAt(p,'supply',8))earn(p,3);
   if(it.barkskin)p.bark=12;
   if(it.sigil)this.nearGroup(p,4,192,e=>this.hurt(p,e,0,false,'shock',35));
-  if(p.echo[1])this.nearGroup(p,6,195,e=>this.hurt(p,e,0,false,'shock',10*p.echo[1]));
+  if(p.classicEcho&&p.echo[1])this.nearGroup(p,6,195,e=>this.hurt(p,e,0,false,'shock',10*p.echo[1]));
   if(p.h===0&&r)this.nearGroup(p,5,210,e=>this.hurt(p,e,0,false,'melee',38));
   if(p.h===2&&castGear(p,2))this.restore(p,12);
   if(p.h===3&&castGear(p,2))this.freeze(p,195,2);
@@ -1135,7 +1136,7 @@ class Game{
   const d=machines[w.g],it=p.it,o=fixed?w:grip(p,i,this.t);
   if(fixed)w.kick=Math.max(0,(w.kick||0)-dt*7);else w.k=Math.max(0,w.k-dt*7);
   w.cd-=dt;
-  const reach=Math.max(95,(d.reach+attr(p,'range'))*(fixed&&!mirror?.85:1));
+  const reach=Math.max(95,(d.reach+attr(p,'range')+15*tuning(p,w.g))*(fixed&&!mirror?.85:1));
   const e=this.aimEnemy(p,o,reach);
   const aim=e?angle(o,e):fixed?w.a:(p.face===1?0:Math.PI);
   const delta=Math.atan2(sin(aim-w.a),cos(aim-w.a));
@@ -1760,7 +1761,7 @@ class Game{
   for(let l of this.loot){
    l.age+=dt;const p=this.recipient(l);if(!p)continue;
    if(l.item!==undefined&&l.age<.38)continue;
-   if(dist(l,p)<80+p.it.mag*55+p.echo[2]*9+(mutated(p,24)?48:0)||l.pull||activeBoost(p,4)){
+   if(dist(l,p)<lootRadius(p)||l.pull||activeBoost(p,4)){
     l.pull=true;const a=angle(l,p),step=Math.min(dist(l,p),dt*375);
     l.x+=cos(a)*step;l.y+=sin(a)*step;
     if(dist(l,p)<17&&(l.item===undefined||l.age>=.42)){this.take(p,l);l.gone=true}

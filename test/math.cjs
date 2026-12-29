@@ -3,8 +3,8 @@
 // coefficients. No random combat, saved profiles, browser or server needed.
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const read=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
-const fields='Game,hero,weapon,heroes,arsenal,attackPower,critPct,critScale,hitBonus,rateScale,gunSpec,familyOf,schoolOf,schools,meleeRange,difficulties,waveSparks,items,validGift,fitsClass,lastChance,styleCosts,branchCosts,commonCosts';
-const {Game,hero,weapon,heroes,arsenal,attackPower,critPct,critScale,hitBonus,rateScale,gunSpec,familyOf,schoolOf,schools,meleeRange,difficulties,waveSparks,items,validGift,fitsClass,lastChance,styleCosts,branchCosts,commonCosts}=
+const fields='Game,hero,weapon,heroes,arsenal,attackPower,critPct,critScale,hitBonus,rateScale,gunSpec,familyOf,schoolOf,schools,meleeRange,difficulties,waveSparks,items,validGift,fitsClass,lastChance,styleCosts,branchCosts,commonCosts,studyCosts,echoStep,schoolDamage';
+const {Game,hero,weapon,heroes,arsenal,attackPower,critPct,critScale,hitBonus,rateScale,gunSpec,familyOf,schoolOf,schools,meleeRange,difficulties,waveSparks,items,validGift,fitsClass,lastChance,styleCosts,branchCosts,commonCosts,studyCosts,echoStep,schoolDamage}=
  new Function('Math',read('data')+'\n'+read('game')+'\nreturn {'+fields+'}')(Object.assign(Object.create(Math),{random:()=>.5}));
 const out=(file,text)=>fs.writeFileSync(path.join(__dirname,'..',file),text.trimEnd()+'\n');
 const f=n=>+n.toFixed(2),pct=n=>+(n*100).toFixed(3)+'%',sum=a=>a.reduce((n,x)=>n+x,0);
@@ -58,8 +58,8 @@ const currency=difficulties.map(({name,bonus},d)=>{
 });
 const pool=items.map((_,i)=>i).filter(i=>validGift(i)&&fitsClass(0,i)),red=pool.filter(i=>items[i][5]===3);
 const band=red.filter(lastChance).length,total=5*(red.length-band)+band;
-const cost=10*sum(branchCosts)+5*sum(styleCosts);
-out('MATH.md',`# Pew Paws · баланс 2.0
+const cost=10*sum(branchCosts)+5*sum(styleCosts)+10*sum(studyCosts);
+out('MATH.md',`# Pew Paws · баланс 2.1
 
 Расчёт воспроизводится командой \`node test/math.cjs\`. Таблица [всех 250 вариантов](docs/Weapons.csv) содержит урон, период в кадрах и ожидаемый урон в секунду по одной цели для рангов I, IV и IV +3. Уровни и точность игрока не моделируются случайными числами.
 
@@ -99,7 +99,19 @@ ${table(currency)}
 
 Четыре столбца волн показывают только гарантированные искры. В примере учтена одна за каждые 500 заработанных монет и математическое ожидание 10 за тысячу убийств. Отдельное испытание с шансом 1% на каждого врага даёт стандартное отклонение 3,15 искры при тысяче убийств. Монеты с врагов и предметов увеличат результат. Продажи, компенсации за слияние и стартовая сумма исключены. Расходы на покупки не снижают накопленный доход. Бонус сложности начисляется по пройденным волнам. На «Кошмаре» вдвое больше именно этой части.
 
-Полная ветка общего усиления стоит ${sum(commonCosts)} искр. Завершённая ветка обменивается на ядро, максимум 12 ядер на все постоянные улучшения. У одного героя оружие стоит ${10*sum(branchCosts)} искр, стили ещё ${5*sum(styleCosts)}. На пять героев потребуется ${5*cost} искр без учёта общих веток. Новые стили, покупки оружия в дереве и достижения сохраняются при перерождении.
+Полная ветка общего усиления стоит ${sum(commonCosts)} искр. Каждая пройденная до IV уровня общая ветка даёт одно ядро при перерождении. Для одного героя оружие стоит ${10*sum(branchCosts)} искр, стили ещё ${5*sum(styleCosts)}, специализации ещё ${10*sum(studyCosts)}. На пять героев потребуется ${5*cost} искр без учёта общих веток. Стили, специализации, оружие, незавершённые ветки и достижения сохраняются при перерождении.
+
+### Бонусы ядер и развилок
+
+Число перерождений и покупок за ядра не ограничено правилами игры. Следующий ранг по-прежнему стоит одно ядро. Проценты одной ветки складываются.
+
+| Ветка | Одно ядро | Десять ядер | Сто ядер |
+| --- | ---: | ---: | ---: |
+${echoStep.map((v,i)=>'| '+['Здоровье','Урон','Радиус сбора'][i]+' | +'+v+'% | +'+v*10+'% | +'+v*100+'% |').join('\n')}
+
+Бонус здоровья применяется ко всему запасу героя до округления. Процент урона прибавляется к общему бонусу. Доли оставшегося здоровья врага и фиксированный добавочный урон от него не увеличиваются. Радиус сбора включает магниты и мутации. Для забега из версии 2.0 остаются прежние плоские бонусы до его завершения.
+
+После первого оружия школы открываются две специализации по два ранга. За ранг стихия добавляет урон за срабатывание в порядке огонь, яд, холод, Бездна, заражение — ${schoolDamage.join(', ')}. Второй путь добавляет 2 ед. базового урона в секунду для оружия своей школы. Прибавка к попаданию равна 2 × интервал атаки / число снарядов. У Ёкодзуны радиус удара дополнительно растёт на 6, у Левиафана дальность мобильной установки на 15 за ранг. Копии на опорах получают 85% итоговой дальности.
 
 ## Магазин и спасение
 

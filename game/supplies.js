@@ -215,6 +215,7 @@ function rememberItem(){
  if(validGift(current)&&!lastChance(current)&&cfg.legacy!==current){cfg.legacy=current;persist()}
 }
 function specialBack(){
+ if(hideDetail())return true;
  if(screenName==='paths'){closePath();return true}
  if(screenName==='rebirth'){showPath();return true}
  if(screenName==='tactics'){closeField();return true}

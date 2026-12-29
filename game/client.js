@@ -1,4 +1,4 @@
-let fingers=new Map(),joyId=null,pinch=null,keys=new Set(),move={x:0,y:0},acc=0,prev=performance.now(),audioCtx,lastSound=0;
+let fingers=new Map(),joyId=null,pinch=null,keys=new Set(),move={x:0,y:0},acc=0,prev=performance.now();
 function resize(){
  const b=shell.getBoundingClientRect();HH=Math.round(WW*b.height/b.width);
  if(canvas.width===WW*2&&canvas.height===HH*2)return;
@@ -6,36 +6,6 @@ function resize(){
  if(game)renderWorld(ctx,game,game.ps[me],WW,HH,cfg.zoom,cfg.full,0);
 }
 window.addEventListener('resize',resize);resize();
-function audioStart(){
- if(!cfg.sound)return;
- try{
- if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;audioCtx=new AC()}
- if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})
- }catch{}
-}
-let lastTreasure=-1;
-function chime(r){
- if(!cfg.sound||!audioCtx)return;
- const t=audioCtx.currentTime;
- if(t-lastTreasure<.34)return;
- lastTreasure=t;
- const o=audioCtx.createOscillator(),v=audioCtx.createGain(),pitch=[595,682,786,938][r];
- o.type='sine';o.frequency.setValueAtTime(pitch*.7,t);
- o.frequency.exponentialRampToValueAtTime(pitch,t+.045);
- v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(.046,t+.01);
- v.gain.exponentialRampToValueAtTime(.0001,t+.25);
- o.connect(v);v.connect(audioCtx.destination);o.start(t);o.stop(t+.26)
-}
-function sound(kind){
- if(!cfg.sound||!audioCtx)return;
- const t=audioCtx.currentTime,attack=['fire','cut','pulse','ray','flame','well','frost'].includes(kind);
- if(attack&&t-lastSound<.072)return;
- const osc=audioCtx.createOscillator(),amp=audioCtx.createGain(),end=kind==='boom'?.26:.08;
- if(attack)lastSound=t;
- const [fr,to,type,vol]=({cut:[244,34,'triangle',.10],pulse:[370,91,'square',.022],ray:[1370,219,'sine',.034],well:[230,42,'sine',.068],frost:[515,1200,'triangle',.035],flame:[92,48,'sawtooth',.038],boom:[123,24,'sawtooth',.065],fire:[163,39,'square',.024],hit:[258,63,'triangle',.05],click:[610,378,'sine',.05],zap:[920,112,'triangle',.035],ring:[425,1250,'sine',.048]})[kind]||[104,49,'sine',.06];
- osc.type=type;osc.frequency.setValueAtTime(fr,t);osc.frequency.exponentialRampToValueAtTime(to,t+end);amp.gain.setValueAtTime(vol,t);amp.gain.exponentialRampToValueAtTime(.0001,t+end);
- osc.connect(amp);amp.connect(audioCtx.destination);osc.start();osc.stop(t+end)
-}
 function action(act,n=0){
  if(!game)return;
  if(net?.wifi)return wifiAction(act,n);
@@ -117,7 +87,15 @@ function doClick(act,n){
   case 'classHelp':return classHelp();
   case 'previewRank':return classHelp(n,true);
   case 'closeClass':return setup(setupType);
-  case 'growthTab':personalTab=n===1;return levelScreen(game.ps[me]);
+  case 'growthTab':lesson=-1;personalTab=n===1;return levelScreen(game.ps[me]);
+  case 'lesson':
+   lesson=n;levelScreen(game.ps[me]);$('.treePanel')?.scrollIntoView({block:'nearest'});return;
+  case 'talent':lesson=n*10+Math.min(talentMax,talent(game.ps[me],n)+2);break;
+  case 'seeItem':return showDetail('gear',n);
+  case 'hideItem':return hideDetail();
+  case 'seeWeapon':
+   if(game?.phase==='play'&&game.ps[me].ws[n]){pendingWeapon=n;action('pause')}
+   return;
   case 'inspect':return equipmentPanel();
   case 'inspectOne':return equipmentPanel(n,true);
   case 'inspectDone':return syncUI(true);
@@ -155,7 +133,7 @@ function doClick(act,n){
    if(!r)toast('Для полного экрана добавь игру на экран «Домой»');else r.catch(()=>toast('Полноэкранный режим недоступен'));return
   }
   case 'fx':cfg.full=!cfg.full;persist();return settings();
-  case 'sound':cfg.sound=!cfg.sound;persist();audioStart();return settings();
+  case 'sound':cfg.sound=!cfg.sound;persist();audioStart();gameAudio.levels();return settings();
   case 'hero':case 'mount':case 'mode':case 'world':case 'difficulty':case 'gun':{
    if(act==='mount')cfg.styles[cfg.h]=n;
    else if(act==='hero')selectHero(n);
@@ -182,8 +160,20 @@ shell.addEventListener('click',e=>{
  let a=button.dataset.go;if(a==='skill'&&e.detail)return;
  audioStart();if(a!=='skill')sound('click');doClick(a,Number(button.dataset.n)||0)
 });
-shell.addEventListener('input',e=>{if(e.target.id==='zoom'){cfg.zoom=+e.target.value/100;$('#zoomVal').textContent=e.target.value+'%';persist()}});
-$('#skill').addEventListener('pointerdown',e=>{e.preventDefault();action('skill')});
+shell.addEventListener('input',e=>{
+ const id=e.target.id;
+ if(id==='musicLevel'||id==='fxLevel'||id==='track'){
+  cfg[id]=Number(e.target.value);
+  if(id!=='track')$('#'+id+'Val').textContent=cfg[id]+'%';
+  audioStart();gameAudio.levels();return
+ }
+ if(e.target.id==='zoom'){cfg.zoom=+e.target.value/100;$('#zoomVal').textContent=e.target.value+'%';persist()}});
+shell.addEventListener('change',e=>{
+ if(['musicLevel','fxLevel','track'].includes(e.target.id)){
+  persist();if(e.target.id==='fxLevel')sound('click')
+ }
+});
+$('#skill').addEventListener('pointerdown',e=>{e.preventDefault();audioStart();action('skill')});
 function stopJoy(){
  joyId=null;move={x:0,y:0};$('#joy').removeAttribute('style');$('#joy div').removeAttribute('style')
 }
@@ -214,7 +204,8 @@ function release(e){
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,release);
 canvas.addEventListener('wheel',e=>{if(game?.phase==='play'){e.preventDefault();cfg.zoom=clamp(cfg.zoom-e.deltaY*.001,.65,1.5);persist()}},{passive:false});
 document.addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT')return;
+ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if(!e.repeat)audioStart();
  if(e.code==='Escape'&&!e.repeat&&screenName==='guide')return returnFromGuide();
  if(e.code==='Escape'&&!e.repeat&&specialBack())return;
  if(e.code==='KeyU'&&!e.repeat&&game?.ps[me].spare&&(game.phase==='play'||game.phase==='shop'))return action('points');
@@ -228,23 +219,21 @@ function input(){
  return x||y?{x,y}:move
 }
 window.addEventListener('blur',()=>{clearControl();if(game?.phase==='play'&&!net)action('pause')});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearControl();if(game?.phase==='play')action('pause')}});
+document.addEventListener('visibilitychange',()=>{gameAudio.visibility();if(document.hidden){clearControl();if(game?.phase==='play')action('pause')}});
 function frame(tm){
  const dt=Math.min(.1,Math.max(0,(tm-prev)/1000));prev=tm;
  if(game&&game.phase==='play'){
   if(!net||net.host){acc+=dt;while(acc>=1/60){game.step(1/60,[input(),net?.remote||{}]);acc-=1/60}}
-  let played=0;
   for(let f of game.fx)if(f.id>lastEffect){
    lastEffect=f.id;
-   if(f.k==='treasure'){chime(f.r);continue}
-   if(f.k==='spark'||f.k==='omen')continue;
+   if(f.k==='spark'||f.k==='hit'||f.k==='float'||f.k==='pop')continue;
    if(f.k==='boom'||f.k==='ouch'||f.k==='ring')shake=Math.max(shake,f.k==='ring'?1:3.6);
-   if(f.k!=='hit'&&f.k!=='float'&&f.k!=='pop'&&played++<4)sound(f.k)
+   gameAudio.add(f.k,f,game.ps[me])
   }
   const g=displayState();
   renderWorld(ctx,g,g.ps[me],WW,HH,cfg.zoom,cfg.full,cfg.full?shake:0);shake*=Math.exp(-dt*14);
   hudUpdate();syncUI()
  }
- requestAnimationFrame(frame)
+ gameAudio.frame();requestAnimationFrame(frame)
 }
 home();requestAnimationFrame(frame);
