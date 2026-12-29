@@ -11,7 +11,7 @@ function updateMenuVersion(){
 function tell(msg){if(channel)channel.postMessage(msg)}
 const controls=new Set(netActions);
 function validChoice(q){
- return q&&extraOptions(q)&&['h','g','mount','mode','world'].every((k,i)=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<[5,10,3,3,4][i])
+ return q&&extraOptions(q)&&['h','g','mount','mode','world'].every((k,i)=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<[5,armCount,3,3,4][i])
 }
 function startWifi(){
  let host=setupType==='host',ip=$('#wifi-ip')?.value.trim(),pin=$('#code')?.value.trim();
@@ -33,6 +33,7 @@ function sendWifi(){
   if(!game)return;
   let {blasts,echoes,...state}=game;
   state.fx=game.fx.filter(f=>f.id>s.since);s.since=game.fxid;
+  state.ps=game.ps.map(visiblePlayer);
   state.shots=game.shots.map(visibleShot);
   state.en=game.en.map(visibleEnemy);
   if(game.phase!=='play'){state.en=[];state.loot=[];state.pets=[];state.shots=[];state.traps=[];state.pools=[];state.fx=[];}
@@ -46,7 +47,7 @@ function validState(g){
  const index=(n,limit)=>Number.isInteger(n)&&n>=0&&n<limit;
  const array=(a,limit)=>Array.isArray(a)&&a.length<=limit;
  const position=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y);
- const gun=w=>w&&index(w.g,guns.length)&&index(w.r,7);
+ const gun=w=>w&&index(w.g,armCount)&&index(w.r,7);
  const distinct=(a,n)=>array(a,n)&&new Set(a).size===a.length;
  const mutation=i=>index(i,mutations.length);
  if(!g||!validDifficulty(g.difficulty)||!index(g.formation,formations.length)||
@@ -60,13 +61,16 @@ function validState(g){
    g.learner!=null&&!index(g.learner,2)||g.symbol!==-1&&!index(g.symbol,symbols.length))return false;
  const found=f=>{
   if(f==null)return true;
-  if(!index(f.k,8)||!index(f.r,4))return false;
-  return index(f.i,[boosts.length,items.length,4,mutations.length,training.length,4,31,3][f.k])
+  if(!index(f.k,9)||!index(f.r,4))return false;
+  return index(f.i,[boosts.length,items.length,4,mutations.length,training.length,4,31,3,items.length][f.k])
  };
  if(!g||!index(g.world,worlds.length)||!Array.isArray(g.ps)||g.ps.length!==2||
    !['play','shop','pause','upgrade','won','lost'].includes(g.phase))return false;
  for(const p of g.ps){
   if(p.heat!==undefined&&(!Number.isFinite(p.heat)||p.heat<0||p.heat>(g.difficulty?fireDuration:beamDuration)))return false;
+  if(!validCard(p)||!validBook(p.book)||p.book.waves>g.wave||p.book.diff!==g.difficulty||
+   !smallInt(p.kills,1e10)||p.book.drops>p.kills||typeof p.oneLife!=='boolean'||p.oneLife!==hasRule(g,'death')||
+   !distinct(p.usedSaves,rescueKeys.length)||!p.usedSaves.every(lastChance))return false;
   if(!extraOptions(p)||!index(p.skin,6)||!index(p.id,2)||g.ps[p.id]!==p||
     !array(p.boosts,boosts.length)||p.boosts.length!==boosts.length||!p.boosts.every(n=>Number.isFinite(n)&&n>=0&&n<=16)||
     !array(p.seals,4)||p.seals.length!==4||!p.seals.every(n=>Number.isSafeInteger(n)&&n>=0)||
@@ -79,24 +83,31 @@ function validState(g){
     !distinct(p.worn,actionCount)||!p.worn.every(i=>index(i,actionCount))||!found(p.found)||
     !index(p.spare,1e10)||!index(p.lv,1e10)||!Number.isFinite(p.coins)||!Number.isFinite(p.hp))return false;
   if(!position(p)||!index(p.h,heroes.length)||!index(p.mount,mounts.length)||!index(p.slots,9)||p.slots<2||
-   !array(p.ws,p.slots)||!p.ws.length||!p.ws.every(gun)||!p.it||!p.up||!p.mods||
+   !array(p.ws,p.slots)||!p.ws.length||!p.ws.every(w=>gun(w)&&canUseWeapon(p,w.g))||!p.it||!p.up||!p.mods||
    !items.every(([key,,,,cap])=>index(p.it[key],cap+1)))return false;
   if(!array(p.choices,5)||!p.choices.every(i=>index(i,actionCount)&&(i<items.length||index(p.grades?.[i],4)))||
-    !array(p.shop,12)||!p.shop.every(a=>a===null||a&&Number.isFinite(a.cost)&&(a.g===undefined?index(a.key,items.length):gun(a))))return false
+    !array(p.shop,12)||!p.shop.every(a=>a===null||a&&Number.isFinite(a.cost)&&(a.g===undefined?index(a.key,items.length):gun(a)&&canUseWeapon(p,a.g))))return false
  }
  return array(g.pools,8)&&array(g.traps,96)&&g.traps.every(a=>position(a)&&index(a.k,3)&&
    (a.k!==2||Number.isFinite(a.tick)&&Number.isFinite(a.r)))&&
   array(g.en,swarmLimit+4)&&g.en.every(e=>position(e)&&index(e.kind,5)&&
+   (e.role===undefined||index(e.role,species.length)&&e.role>0&&species[e.role][1]===e.kind)&&
+   (e.trait===undefined||index(e.trait,traits.length)&&e.trait>0&&e.elite===true)&&
+   (e.target==null||position(e.target)&&index(e.target.pattern,6)&&e.target.r>0&&e.target.r<=110&&
+    e.target.span>=.8&&e.target.span<=1.5&&e.target.t>=0&&e.target.t<=e.target.span&&
+    (![0,2].includes(e.target.pattern)||Number.isFinite(e.target.ax)&&Number.isFinite(e.target.ay)))&&
    (e.ward===undefined||e.boss===true&&Number.isFinite(e.ward)&&e.ward>=0&&e.ward<=wardTime)&&
    (e.dash===undefined||e.dash&&Number.isFinite(e.dash.a)&&Number.isFinite(e.dash.t)&&Number.isFinite(e.dash.length)&&e.dash.length>=0&&e.dash.length<=230)&&
-   (e.biome===undefined||index(e.biome,4))&&(e.copy===undefined||index(e.copy,5)&&index(e.skin,6)&&index(e.gun,guns.length)))&&
-  array(g.pets,96)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,6)&&(o.k!==5||index(o.i,g.ps[o.owner].followers.length))&&(o.g===undefined||index(o.g,guns.length))&&
+   (e.biome===undefined||index(e.biome,4))&&(e.copy===undefined||index(e.copy,5)&&index(e.skin,6)&&index(e.gun,armCount)))&&
+  array(g.pets,96)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,6)&&(o.k!==5||index(o.i,g.ps[o.owner].followers.length))&&(o.g===undefined||index(o.g,armCount))&&
    (o.k!==0||o.g===undefined||index(o.r,7)&&Number.isFinite(o.kick)))&&
   array(g.loot,1800)&&g.loot.every(l=>position(l)&&Number.isFinite(l.age)&&(l.item===undefined||validGift(l.item))&&
    (l.boost===undefined||index(l.boost,boosts.length)))&&
   array(g.shots,450)&&g.shots.every(s=>position(s)&&(s.enemy===true||index(s.g,guns.length))&&
-   (s.device===undefined||[0,1,3].includes(s.device)))&&
+   (s.arm===undefined||index(s.arm,armCount)&&familyOf(s.arm)===s.g)&&
+   (s.device===undefined||index(s.device,armCount)&&[0,1,3].includes(familyOf(s.device))))&&
   array(g.fx,165)&&g.fx.every(f=>position(f)&&Number.isFinite(f.t)&&Number.isFinite(f.r)&&Number.isFinite(f.b)&&
+   (f.k!=='treasure'||index(f.b,items.length)&&index(f.r,4))&&
    (f.k!=='cut'||index(f.g,martial.length)&&(f.side===undefined||f.side===1||f.side===-1))&&
    (f.k!=='ray'||Number.isFinite(f.size)))
 }

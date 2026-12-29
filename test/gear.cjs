@@ -18,7 +18,7 @@ function setup(...keys){
 }
 assert.equal(training.length,16);assert.equal(new Set(training.map(a=>a[0])).size,16);
 assert.equal(tiers.length,4);
-assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[39,43,25,13]);
+assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[76,115,68,16]);
 for(const [key,name,desc,cost,cap,tier,mods] of items){
  assert(name&&desc&&cost>0&&cap>0&&tiers[tier],key);
  if(mods)for(const k in mods)assert(training.some(stat=>stat[0]===k),key+' -> '+k)
@@ -127,7 +127,7 @@ for(const [j,[key,,values]] of training.entries()){
  assert.equal(p.hp,44);assert(g.fx.some(f=>f.k==='float'&&f.b===4));
  p.inv=0;g.damage(p,20);assert.equal(p.hp,24);assert.equal(p.escape,3);
  assert.equal(frozen.stasis,3);assert(g.fx.some(f=>f.k==='float'&&f.c===powerColors.ouch));
- p.inv=0;g.damage(p,80);assert(p.reborn);assert.equal(p.hp,30);
+ p.inv=0;g.damage(p,80);assert(p.usedSaves.includes(id('phoenix')));assert.equal(p.it.phoenix,0);assert.equal(p.hp,30);
  p.inv=0;g.damage(p,80);assert.equal(p.hp,0)
 }
 {

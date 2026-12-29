@@ -121,9 +121,38 @@ function drawLab(c,g,p,z,width,height,full){
   const u=mod(t*.86+i*.25,1);box(c,x-13+i*9,y-36-u*18,3,3,i%2?ivory:v)
  }
 }
+const shafts=tiers.map(tint=>{
+ const im=sheet(38,125),a=im.getContext('2d');
+ for(const [width,opacity] of [[34,.09],[22,.16],[12,.23],[6,.73],[2,.98]]){
+  const beam=a.createLinearGradient(0,125,0,0);
+  beam.addColorStop(0,width===2?ivory:tint);beam.addColorStop(.35,tint+'c8');
+  beam.addColorStop(1,tint+'00');a.fillStyle=beam;a.globalAlpha=opacity;
+  a.fillRect(19-width/2,0,width,125)
+ }
+ return im
+});
+function lightPillar(c,x,y,r,t,tint,full){
+ const start=clamp(t/.18,0,1),k=(1-(1-start)**3);
+ const h=Math.round((57+21*r)*k*(1+.04*sin(t*4)));
+ if(h<1)return;
+ c.save();
+ c.globalCompositeOperation='lighter';c.globalAlpha=full?.97:.64;
+ c.drawImage(shafts[r],Math.round(x-19),Math.round(y-h),38,h);
+ c.restore();
+ oval(c,x,y+6,13,4,tint+'aa');
+ if(full){
+  light(c,x,y,32+6*r,tint,.63);
+  for(let j=0;j<4+2*r;j++){
+   const u=mod(t*(.65+.03*j)+.618*j,1),sx=x+sin(j*9+u)*10,sy=y-u*h,w=j%3===0?3:2;
+   box(c,sx,sy,w,w,j%2?tint:ivory)
+  }
+ }
+ if(t<.43){c.save();c.globalAlpha=1-t/.43;ring(c,x,y,14+45*t,tint,2);c.restore()}
+}
 function extraLoot(c,g,l,full,h){
  const gift=l.item!==undefined,b=boosts[l.boost],r=gift?items[l.item][5]:b[5],a=gift?tiers[r]:b[2];
- const x=l.x,y=l.y-5+sin(l.age*5)*2;
+ const x=l.x,y=l.y-5+sin(l.age*5)*2-(gift&&l.age<.35?Math.sin(l.age*Math.PI/.35)*17:0);
+ if(gift)lightPillar(c,x,l.y,r,l.age,a,full);
  oval(c,x,l.y+6,10,4,'#17133490');
  if(full)light(c,x,y,29,a,.82);
  oval(c,x,y,12,12,ink);ring(c,x,y,11,a,2);
@@ -187,22 +216,105 @@ const anatomy=mutations.map(([,,,a],i)=>pixels(32,32,(R,E,L,P,S)=>{
    P('#b62a47',2,27,5,14,15,4,14,13,24,2,21,15,30,9,22,24,12,28);
    P(a,5,26,8,17,12,13,12,19,22,6,18,19,26,15,20,23);
    P('#fff6ad',6,26,13,19,12,24,20,19,16,25);break;
+  case 12: // Salamander
+   P('#9a2a48',1,20,11,22,15,17,19,16,17,5,23,12,24,5,27,8,29,19,24,26,12,29,5,27);
+   P(a,2,22,13,24,20,19,20,12,23,17,27,11,26,20,23,24,14,27,7,26);
+   P('#fff0a2',11,25,22,22,24,18,23,23,18,25);R(12,10,3,4,a);R(27,2,2,3,v);break;
+  case 13: // Fangs
+   for(const x of [5,18]){
+    P('#569046',x,5,x+10,6,x+10,20,x+4,29,x,17);
+    P(v,x+1,7,x+8,7,x+7,18,x+4,25,x+2,18);R(x,5,11,5,a);R(x+3,5,6,2,v);R(x+1,12,2,5,'#bbecca')
+   }break;
+  case 14:
+   P('#3477a9',3,29,4,17,11,8,21,4,30,5,19,11,13,19,13,28,8,25);
+   P(a,5,24,7,17,12,10,26,5,17,11,10,21,10,25);
+   S(v,5,20,7,15,13,9,22,6);P('#5eebd7',4,23,13,20,11,27,5,29);break;
+  case 15:
+   P('#7c49b5',16,1,20,11,30,5,25,16,30,25,20,21,16,31,12,22,2,26,7,15,2,7,12,11);
+   E(16,16,11,10,a);E(16,16,9,8,'#1b1435');S('#fa7dff',3,20,12,19,21,14,29,11);S(v,9,11,13,7,18,7);R(24,5,2,2,v);break;
+  case 16:
+   for(const [x,y,r] of [[6,19,5],[24,15,6],[14,10,8]]){
+    L(x,y,15,29,'#72508b',4);L(x,y,15,28,'#e4ffb6',2);E(x,y,r,r-2,'#c3427e');E(x,y-1,r-1,r-3,a);
+    R(x-2,y-3,3,2,v);R(x+2,y-1,2,2,'#faff9e')
+   }break;
+  case 17:
+   P('#406289',5,28,9,18,9,9,17,11,22,18,12,23,11,29);
+   P(a,7,25,14,11,19,14,12,20,11,26);E(18,12,9,9,'#4689ab');E(18,12,8,7,a);
+   E(18,12,6,5,d);E(16,12,3,3,a);R(15,10,2,2,v);S(v,22,2,26,4,29,9);break;
+  case 18:
+   for(const pts of [[4,28,13,23,18,9],[15,20,25,18,27,9],[13,23,7,15,8,10],[18,11,14,5]]){
+    for(let j=2;j<pts.length;j+=2){
+     const x=pts[j-2],y=pts[j-1],u=pts[j],w=pts[j+1];
+     L(x,y,u,w,'#de4b65',6);L(x,y-1,u,w-1,a,4);R(u-1,w-2,3,2,v)
+    }
+   }break;
+  case 19:
+   R(7,4,18,3,'#a56246');R(6,3,20,2,v);R(4,25,24,4,'#8a4242');R(6,25,20,2,a);
+   for(let j=0;j<3;j++){
+    const y=6+j*6;L(8,y,23,y+3,'#bf6e44',4);L(23,y+3,8,y+6,a,3);R(8,y+4,4,2,v)
+   }break;
+  case 20:
+   P('#a03359',7,3,19,5,18,17,23,24,29,24,24,29,15,28,10,21);
+   P(a,9,5,16,6,15,18,20,25,25,26,18,26,12,20);R(11,8,4,2,v);
+   for(let y=11;y<21;y+=4)R(12,y,6,2,'#cf4776');E(25,24,3,3,v);break;
+  case 21:
+   for(let k=0;k<6;k++){
+    const x=16+Math.round(9*cos(k*TAU/6)),y=16+Math.round(9*sin(k*TAU/6));
+    E(x,y,6,6,'#c64997');E(x,y-1,5,5,a);R(x-2,y-3,4,2,v)
+   }E(16,16,6,6,'#dc734a');E(16,15,5,4,gold);R(14,12,3,3,v);break;
+  case 22:
+   P('#438675',1,7,10,12,14,10,16,4,17,14,24,13,27,6,27,17,20,21,28,27,20,26,14,20,7,22,2,20,11,17);
+   S(a,3,9,12,15,20,17,24,15,27,11);S(a,14,18,21,24,26,26);P(a,8,15,2,17,4,21,11,18);R(14,11,3,3,v);break;
+  case 23:
+   for(let k=-2;k<=2;k++){
+    const x=6+Math.round(23*cos(k*.45)),y=16+Math.round(15*sin(k*.45));
+    P('#da825e',4,10,x,y,5,22);L(9,15,x,y,a,2);R(x-1,y-1,2,2,v)
+   }E(5,16,4,8,'#f4967f');R(6,12,4,3,a);break;
+  case 24:
+   for(const k of [-1,0,1]){
+    const x=k?24:29,y=16+11*k;L(2,16,x-7,y+3,a,2);L(x-7,y+3,x,y,v,1);E(x,y,2,2,a);R(x,y-1,1,1,v)
+   }break;
+  case 25:
+   P('#a92451',2,13,4,6,11,4,16,10,20,4,27,5,30,12,26,21,16,29,6,20);
+   P(a,4,12,7,7,11,7,16,13,21,7,26,8,27,13,24,18,16,25,7,18);
+   S(v,4,16,11,16,14,12,17,20,21,15,28,15);R(8,8,4,3,v);break;
+  case 26:
+   P('#8056ad',2,28,10,18,12,12,8,4,15,9,17,14,22,11,23,2,26,10,23,17,15,20,25,20,30,16,26,23,12,25,9,30);
+   S(a,4,28,12,20,15,15,12,7);S(a,14,18,21,15,24,10,24,5);S(v,12,22,21,22,26,20);R(22,4,3,3,v);break;
+  case 27:
+   for(let j=2;j>=0;j--)for(let k=0;k<2;k++){
+    const x=7+11*k+(j%2)*5,y=7+j*8;
+    P('#864588',x-6,y-4,x+6,y-4,x+6,y+2,x,y+7,x-6,y+1);
+    P(j===1?'#abf4ec':a,x-5,y-3,x+4,y-3,x+4,y+1,x,y+5,x-4,y);R(x-3,y-2,5,2,v)
+   }break;
+  case 28:
+   for(const [r,k] of [[13,'#ec6baa'],[11,gold],[9,'#63ebce'],[7,a]]){
+    for(let j=0;j<28;j++){
+     const b=j*TAU/28;R(15+Math.round(r*cos(b)),15+Math.round(r*sin(b)),2,2,k)
+    }
+   }R(4,21,4,2,v);R(21,4,4,3,v);break;
+  case 29:
+   for(const [x,y] of [[11,4],[23,11],[5,15]]){
+    P('#675dba',x-3,y+4,x+1,y-2,x+6,y+2,x+5,26,x,30,x-4,25);
+    P(a,x-2,y+5,x+1,y,x+5,y+3,x+2,24,x,27);
+    L(x+1,y+1,x+1,y+9,v,2);R(x,23,4,2,'#d3fcff')
+   }break;
   case 11:
    E(16,17,14,6,'#dd9054');E(16,16,14,6,a);E(16,16,11,4,ink);R(4,13,7,2,v);
    for(const [x,y] of [[5,7],[25,10],[15,23]]){R(x-1,y-4,3,9,a);R(x-4,y-1,9,3,a);R(x-1,y-1,3,3,v)}break
  }
 }));
 const headHeights=[
- [52,52,52,52,54,48],[64,44,66,55,64,59],[53,67,57,64,61,60],[29],[54,61,49,60,51,50]
+ [52,52,52,52,54,48],[64,44,66,55,64,59],[53,67,57,64,61,60],[29,30,30,30,30,30],[54,61,49,60,51,50]
 ];
 // Highest opaque pixel across all walking and idle frames.
 const roofFor=p=>p.skin===5?[50,62,68,30,52][p.h]:[
- [57,57,55,57,58],[68,48,70,60,70],[59,70,64,67,63],[30],[54,63,53,63,55]
+ [57,57,55,57,58],[68,48,70,60,70],[59,70,64,67,63],[30,30,30,30,30],[54,63,53,63,55]
 ][p.h][p.skin]||65;
 function attachment(p){
  const floor=headHeights[p.h][p.skin]||51;
  const eyes=[
-  [29,30,29,28,26,28],[24,25,24,23,24,24],[29,45,43,42,41,41],[12],[28,32,32,31,35,30]
+  [29,30,29,28,26,28],[24,25,24,23,24,24],[29,45,43,42,41,41],[12,12,12,12,12,12],[28,32,32,31,35,30]
  ][p.h][p.skin]??26;
  const chin=p.h===2?(p.skin===0?17:30):p.h===3?5:p.h===1?12:p.h===4?14:13;
  return {floor,eyes,chin,w:p.h===2?23:p.h===3?26:16}
@@ -220,21 +332,30 @@ function equipmentBounds(p){
  // Raise headgear enough to leave the third eye open, including on the sumo skins.
  const shelf=mutated(p,3)&&(p.it?.crown||mutated(p,6))?Math.max(brow,p.h===3?31:eyes+22):brow;
  const crown=p.it?.crown?shelf+8:0;
- const peak=Math.max(roofFor(p),crown,mutated(p,1)?eyes+26:0,mutated(p,6)?shelf+(crown?19:12):0,mutated(p,9)?shelf+18:0);
+ const peak=Math.max(roofFor(p),crown,mutated(p,21)?shelf+25:0,mutated(p,26)?headHeights[p.h][p.skin]+21:0,mutated(p,15)?eyes+33:0,mutated(p,1)?eyes+26:0,mutated(p,6)?shelf+(crown?19:12):0,mutated(p,9)?shelf+18:0);
  const top=peak+(mutated(p,11)?24:0);
  const left=back+Math.max(p.h===3?19:12,mutated(p,4)?40:0,mutated(p,0)?36:0,mutated(p,5)?25:0,mutated(p,2)?23:0,mutated(p,8)?13:0);
  const right=back+Math.max(p.h===3?19:12,mutated(p,0)?36:0,mutated(p,10)?31:0,mutated(p,8)?13:0);
- return {w,eyes,floor,shelf,top,peak,left,right,back}
+ const extra=[12,14,15,16,17,18,22,23,26,29].some(i=>mutated(p,i))?back+36:0;
+ return {w,eyes,floor,shelf,top,peak,left:Math.max(extra,left),right:Math.max(extra,right),back}
 }
 // Draw in anatomical depth order, independent of purchase order. The
 // reactor is below the right wing and the tail curls outside the shell.
-function genome(c,p,t,front){
+function genome(c,p,t,front,joints){
  if(!p.mutations?.length)return;
  const {w,eyes,shelf,peak,back}=equipmentBounds(p),beat=Math.round(1.6*sin(t*5));
  const low=p.h===3?-4:p.h===2?-9:0,head=p.h===3?20:eyes+11;
  const lift=gaitOffset(p),shift=weightShift(p),has=i=>mutated(p,i);
  const stamp=(i,x,y,s,flip=false)=>pic(c,anatomy[i],x+shift,y+lift,s,flip);
  if(!front){
+  if(has(12))stamp(12,-back-14,low+3+beat,1.2,true);
+  if(has(15)){
+   const x=back+16+Math.round(4*cos(t*2)),y=-eyes-15+beat;
+   light(c,x,y,15,'#a586ff',.52);stamp(15,x,y,.72)
+  }
+  if(has(16))stamp(16,back+5,-eyes+4+beat,.9);
+  if(has(23))for(const j of [-1,1])stamp(23,j*(back+14),low-13,.96,j<0);
+  if(has(29))stamp(29,-back-7,-eyes-7+beat,.88,true);
   if(has(0))for(const j of [-1,1]){
    stamp(0,j*(back+14+beat),-16+beat+low-(has(10)||has(4)?7:0),1.32,j<0)
   }
@@ -249,6 +370,16 @@ function genome(c,p,t,front){
   if(has(2))stamp(2,-back-4,-7+low,1.16,true);
   return
  }
+ if(has(17))for(const j of [-1,1])stamp(17,j*(w+4+beat),-eyes-11,.6,j<0);
+ if(has(18))for(const j of [-1,1])stamp(18,j*(w+6),low-10,.7,j<0);
+ if(has(26))for(const j of [-1,1])stamp(26,j*(p.h===1?22:19),-headHeights[p.h][p.skin]-6,.97,j<0);
+ if(has(19)||has(22))for(const {x,y} of joints?.feet||[]){
+  if(has(22))pic(c,anatomy[22],x+(x<0?-6:6),y+2,p.h===3?.31:.47,x<0);
+  if(has(19))pic(c,anatomy[19],x,y+4,p.h===3?.27:.39)
+ }
+ if(has(21))stamp(21,has(6)||p.it?.crown?-8:0,-shelf-(has(6)||p.it?.crown?14:5)+beat,.63);
+ if(has(27))for(const j of [-1,1])stamp(27,j*(w-6),low-2,.45,j<0);
+ if(has(14))for(const j of [-1,1])stamp(14,j*(w+11),low+2-beat,.71,j<0);
  if(has(2))stamp(2,-w,-6+low,.56,true);
  if(has(8))for(const j of [-1,1])stamp(8,j*(p.h===2?18:w+4),-eyes+9,.59,j<0);
  if(has(1))for(const j of [-1,1])stamp(1,j*(p.h===3?16:14),-head-3,.69,j<0);
@@ -258,93 +389,107 @@ function genome(c,p,t,front){
  }
  if(has(6))stamp(6,0,-shelf-(p.it?.crown?10:2),.72);
  if(has(3))stamp(3,p.h===3?9:p.h===1?6:3,-head+1,.48);
+ const snout=p.h===3?16:p.h===1?4:2,lip=p.h===3?-6:-eyes+(p.h===2?11:9);
+ if(has(13))stamp(13,snout,lip,.38);
+ if(has(20))stamp(20,snout+5,lip+4+(has(13)?3:0)+beat,.4);
+ if(has(24))for(const j of [-1,1])stamp(24,snout+j*(w+4),lip-2+.5*beat,.68,j<0);
+ if(has(25))stamp(25,p.h===3?-5:3,low-4,.31+.034*sin(7*t));
+ if(has(28))for(const j of [-1,1])stamp(28,(p.h===3?10:1)+j*(p.h===2?9:8),-eyes,.49,j<0);
  if(has(11))stamp(11,0,-peak-11+beat,.88);
- if(has(7)&&!(p.ws.length&&handHeld(p,0))){
-  for(const j of [-1,1]){
-   const running=p.motion>.1,arm=running?Wardrobe.gait(p.h,runPose(p)).leg(j).arm:0;
-   const raised=p.h===2&&!running&&(p.skin===1||p.skin===5)&&j<0;
-   const x=p.h===3?j*28:j*(w-2)+arm*(p.h===2?7:5);
-   stamp(7,x,raised?-25:low+4-5*arm,.47,j<0)
-  }
- }
+ if(has(7))for(const {x,y} of joints?.hands||[])pic(c,anatomy[7],x,y+2,.47,x<0)
 }
-// Attach garments, medals, field equipment, ammunition and power cells.
-// All 119 persistent items have a socket and a unique original miniature.
-const sockets=[
- 'crit lens lure luck pearl crown pepper clover xp coral quartz mintgum',
- 'power shell pin nail pierce multi blast ric star salvo echo cannon meteor wick fin shelling pawprint',
- 'armor shield gills soap life plush tea patch heart heartcore mantle stasis rage nova plate pillow bowl',
- 'speed skates runner boot comet sock spring crowd seed rush tide',
- 'skill fire frost match straw shock venom leech mint bead aura force clock ribbon medal ram',
- 'tower nurse mech drone mirrorbot sentry relay bellows transmit amplify battery gyro scale press fan rate orbit',
- 'mag compass vault gold voucher hook bait fare urchin juice tongs locker acorn',
- 'regen anchor frag boom sludge cracker mine vial flask ember mist snow abyss phoenix'
-].map(s=>new Set(s.split(' ')));
-const places=items.map(([key],i)=>{const a=sockets.findIndex(s=>s.has(key));return a>=0?a:i%8});
-const trainingSocket=[2,7,4,1,4,1,4,1,0,5,0,2,3,3,6,6];
-function socketPos(p,{w,eyes,shelf}){
- if(p.h===3)return [[-14,-21],[24,6],[-11,-4],[-8,9],[5,0],[28,-16],[-27,7],[-30,-9]];
- const base=p.h===2?-7:0;
- return [[-11,-Math.min(shelf-4,eyes+12)],[w+1,4+base],[-w+3,-7+base],[-9,12],
-  [0,-3+base],[w+2,-eyes-6],[-w-6,7+base],[-w-3,-eyes+1]]
-}
+// The wrist, ankle and back are anatomical sockets. Doubling a shoe adds
+// another sole or seam there. It will never be moved to an empty hat slot.
+const uniform={
+ crown:'crown',hat:'bowl carrot',plume:'clover coral pearl luck fin',
+ mask:'lens crit mintgum lure',scarf:'ribbon gills shock',cape:'mantle tide abyss',
+ plate:'armor shield plush plate patch nova rage',belt:'life clock mag spring pin anchor',
+ pouch:'vault gold voucher bait fare pillow soap tongs acorn seed urchin locker hook',
+ boot:'speed skates runner boot comet sock pawprint',glove:'force ram leech nail venom',
+ pack:'rush nurse sludge orbit fan battery mech gyro bellows heartcore drone',
+ rack:'power shell pierce multi blast ric meteor shelling salvo cannon boom sentry echo frag wick star mine cracker',
+ staff:'',flask:'regen tea juice straw match mint pepper vial flask mist fire snow pollen',
+ tail:'phoenix ember',drive:'rate scale relay tower transmit amplify press mirrorbot crowd',
+ amulet:'skill xp aura frost heart stasis quartz compass bead medal'
+};
+const adornment={
+ crown:'crown',hat:'cap',plume:'ear feather horn branch',mask:'mirror eye mask',
+ scarf:'scarf',cape:'cape',plate:'chest shield scale',belt:'belt buoy rope',
+ pouch:'fruit pot key hook anchor bell drum',boot:'boots',glove:'glove',
+ pack:'stove tank chimney valve gauge',rack:'drill brush flute bolt',staff:'staff',
+ flask:'flask bottle bud lantern',tail:'tail flame',drive:'coil dish',
+ amulet:'locket crystal orb tooth seal badge clock'
+};
+const bodyParts=Object.keys(uniform),partOf=rows=>Object.fromEntries(bodyParts.flatMap(part=>rows[part].split(' ').filter(Boolean).map(key=>[key,part])));
+const byKey=partOf(uniform),byForm=partOf(adornment);
+const skillParts=['plate','flask','glove','rack','glove','rack','amulet','drive','mask','pack','mask','plate','cape','boot','plume','pouch'];
 const wearKeys=Object.fromEntries(items.map(([k],i)=>[k,i]));
+function garment(h,id){
+ if(id>=actionCount)return ['drive','plate','amulet'][(id-actionCount)%3];
+ if(id>=items.length)return skillParts[id-items.length];
+ const [k,,,,,,,meta]=items[id];
+ if(meta)return byForm[meta.form];
+ if(h===2){
+  if(['shell','cannon','salvo','ric'].includes(k))return 'glove';
+  if(['mine','boom'].includes(k))return 'boot'
+ }
+ if(h===3&&['power','cannon','shell','multi'].includes(k))return 'drive';
+ return byKey[k]
+}
 function wearIndex(p){
- const seen=new Set(),slots=Array.from({length:8},()=>[]);
+ const seen=new Set(),slots=bodyParts.map(()=>[]);
  function mount(id){
   if(!Number.isInteger(id)||seen.has(id))return;
   const j=id-items.length;
   if(j<0){if(!validGift(id)||!p.it[items[id][0]])return}
-  else if(!training[j]||!p.up[training[j][0]])return;
-  seen.add(id);slots[j<0?places[id]:trainingSocket[j]].push(id)
+  else if(j<training.length){if(!p.up[training[j][0]])return}
+  else if(id<actionCount+p.h*3||id>=actionCount+p.h*3+3||!talent(p,(id-actionCount)%3))return;
+  const which=bodyParts.indexOf(garment(p.h,id));
+  seen.add(id);slots[which].push(id)
  }
- // Preserve older equipment on its preferred body part. A full slot
- // extends onto the harness. Nothing is removed to highlight a pickup.
  for(let i=(p.worn?.length||0)-1;i>=0;i--)mount(p.worn[i]);
  for(const key in p.it)if(p.it[key]>0)mount(wearKeys[key]);
  training.forEach(([k],j)=>{if(p.up[k])mount(items.length+j)});
- for(const [key,j] of [['crown',0],['ribbon',4],['speed',3]]){
-  const slot=slots[j],i=slot.indexOf(wearKeys[key]);
-  if(i>0)slot.unshift(...slot.splice(i,1))
- }
- for(let j=0;j<3;j++)if(talent(p,j))slots[[5,2,7][j]].push(actionCount+p.h*3+j);
- for(let j of [6,2,5,7,4,0,3,1])if(!slots[j].length){
-  const donor=slots.reduce((a,b)=>b.length>a.length?b:a,[]);
-  if(donor.length>1)slots[j].push(donor.pop())
- }
+ for(let j=0;j<3;j++)mount(actionCount+p.h*3+j);
  return slots
 }
-// Distribute each owned copy, including duplicates, exactly once. The
-// two straps taper toward the hips and expand by columns in long runs.
+// Rabbits need extra room for the ears, the engineer for the folded shell.
+function rodTip(p,shape,order,bob=0){
+ const col=order>>1,j=(order%2?1:-1)*(p.h===3?-1:1),dx=p.h===1?13:p.h===3?9:0,dy=p.h===1||p.h===3?9:0;
+ return {x:j*(shape.back+9+dx+10*col),y:-shape.eyes-19-dy-5*col+bob,a:j*(.31+dx*.011+.073*col)}
+}
 function rackPlan(p){
- const bySlot=wearIndex(p),torso=[],spare=[],duplicates=[];
- for(let j=0;j<bySlot.length;j++)for(let k=0;k<bySlot[j].length;k++){
-  const id=bySlot[j][k];
-  if(!k)torso.push({id,j});else spare.push(id);
-  if(id<items.length){
-   const it=items[id],count=Math.min(it[4],p.it[it[0]]);
-   for(let n=1;n<count;n++)duplicates.push(id)
+ const parts=Object.create(null),shape=equipmentBounds(p),copies=[],weave=[];
+ wearIndex(p).forEach((ids,j)=>{
+  const name=bodyParts[j],a=parts[name]=[];
+  for(const id of ids){
+   const item=items[id],amount=item?Math.min(item[4],p.it[item[0]]):1;
+   for(let n=0;n<amount;n++){
+    const layer={id,name,order:a.length};
+    a.push(layer);copies.push(layer);
+    // The first piece changes the silhouette. Two more embroider it.
+    // Long collections grow into alternating panels of scale mail.
+    if(layer.order>=3&&name!=='staff')weave.push(layer)
+   }
   }
- }
- const extra=spare.concat(duplicates),points=[],shape=equipmentBounds(p);
- const n=extra.length,s=n<=10?10:n<=24?9:n<=42?8:n<=72?7:n<=128?6:n<=200?5:4;
- const rows=Math.min(Math.ceil(n/2),Math.floor(65/s)),anchors=socketPos(p,shape);
+ });
+ const s=weave.length>200?2:weave.length>90?3:4;
+ const rows=Math.floor(36/s),side=shape.back+(p.h===3?6:3);
  let width=Math.max(40,shape.left,shape.right),top=shape.top;
- for(let i=0;i<n;i++){
-  const j=i%2?1:-1,col=Math.floor(i/(2*rows)),row=Math.floor(i/2)%rows;
-  const pad=Math.max(0,Math.min(rows,Math.ceil((n-col*2*rows)/2))-1);
-  // The first few charms hug the shoulders. On a long run the outer
-  // tassels fan out behind the wing tips, leaving the mutations visible.
-  const drop=Math.round(Math.min(11,pad*s*.5-12)-row*s);
-  const left=j<0,tip=(left?shape.left:shape.right)-shape.back;
-  const bend=Math.round(3*Math.cos((drop+6)/15));
-  const space=col?Math.max(0,tip-16-s):0;
-  const x=j*(shape.back+Math.max(16,15+bend)+col*(s+1)+space);
-  const y=drop-Math.min(9,col)+(col%2?1:0);
-  points.push({x,y,j,col,row,id:extra[i]});
-  width=Math.max(width,Math.abs(x)+s*.5+2);top=Math.max(top,-y+s*.5+2)
+ for(let i=0;i<weave.length;i++){
+  const a=weave[i],j=i%2?-1:1,col=Math.floor(i/(2*rows)),row=Math.floor(i/2)%rows;
+  a.x=j*(side+col*s+Math.round(5*row/rows));a.y=-23+row*s+Math.min(4,col);
+  width=Math.max(width,Math.abs(a.x)+s+3)
  }
- return {torso,points,s,anchors,shape,width,top}
+ const n=parts.staff.length;
+ if(n){
+  const pt=rodTip(p,shape,n-1);
+  width=Math.max(width,Math.abs(pt.x)+17);
+  top=Math.max(top,17-pt.y)
+ }
+ if(parts.crown.length||parts.hat.length||parts.plume.length)top=Math.max(top,shape.shelf+24);
+ if(parts.drive.length||parts.cape.length||parts.tail.length)width=Math.max(width,shape.back+28);
+ return {parts,copies,weave,s,shape,width,top,cloth:{}}
 }
 const mounted=new WeakMap();
 function kitPlan(p){
@@ -354,39 +499,120 @@ function kitPlan(p){
  const plan=rackPlan(p);
  mounted.set(key,{h:p.h,skin:p.skin,bits,revision,plan});return plan
 }
-const wearShapes={
- crown:pixels(20,15,(R,E,L,P)=>{
-  P('#f88132',2,3,6,6,10,1,14,6,18,3,16,12,4,12);P(gold,3,4,7,7,10,2,13,7,17,4,16,9,4,9);R(4,10,12,2,gold);R(9,7,3,4,'#ff5868');R(10,7,1,1,ivory)
- }),
- shoe:pixels(14,11,(R,E,L,P)=>{
-  R(2,2,6,6,'#25afba');R(4,4,7,5,'#53e8ca');R(9,6,4,3,'#28a8bc');R(2,8,11,2,'#fff5ea');R(4,4,4,1,ivory)
- }),
- scarf:pixels(26,16,(R,E,L,P,S)=>{
-  P('#d52856',1,12,4,6,11,4,11,2,23,2,21,7,12,8,8,12,5,10);
-  S('#ff8883',5,7,12,4,21,4);R(11,4,4,5,'#fc3652')
- }),
- pack:pixels(16,18,(R,E,L,P)=>{
-  R(3,2,10,14,'#4f3454');R(2,4,11,10,'#734862');R(2,3,10,6,'#bb705f');R(4,1,7,2,'#f8a464');R(4,9,7,4,'#39254d');R(7,6,2,5,gold);
-  R(3,14,3,2,'#d3775b');R(10,14,3,2,'#d3775b')
- }),
- band:pixels(19,10,(R,E,L,P)=>{
-  P('#663b47',1,2,8,4,17,2,16,6,11,8,5,7,1,5);L(3,3,6,4,gold);L(13,4,16,3,gold)
- })
-};
-function gearArt(id,h){
- if(id>=actionCount){
-  const h=Math.floor((id-actionCount)/3),j=(id-actionCount)%3;
-  return {icon:talentPins[h][j],col:heroes[h][4],stat:true}
- }
- const stat=id>=items.length,t=stat?coursesFor(h)[id-items.length]:null;
- return {icon:stat?itemSprites[t[4]]:gearIcon(h,id),col:stat?powerColors[t[6]]:tiers[items[id][5]],stat}
+// New art for worn objects. No shop-icon canvas is used in battle.
+function weaveColors(id,h){
+ // Pigment follows the school, the chosen class or the original item.
+ if(id>=actionCount)return [heroes[h][4],'#755198',gold];
+ if(id>=items.length)return [powerColors[coursesFor(h)[id-items.length][6]],'#473275',heroes[h][4]];
+ const [key,,,,,rarity,,meta]=items[id];
+ if(meta)return enamelOf(id);
+ if(key==='crown')return [gold,'#ce6933','#ff4f65'];
+ if(key==='ribbon'||lastChance(id))return ['#ff5462','#97324a',gold];
+ if(key==='mantle')return ['#bf85ff','#54306c','#f68ecb'];
+ const j=id%7;
+ return [['#fb8c45','#84d8ff','#b5e7ae','#ffa4d4','#6ffce5','#ff6f7d',gold][j],
+  ['#954145','#376694','#378278','#945c9e','#287995','#993040','#9d5931'][j],rarity?tiers[rarity]:ivory]
 }
-function charm(c,id,x,y,size,h){
- const {icon,col,stat}=gearArt(id,h);
- if(stat){
-  oval(c,x,y,size*.51,size*.51,ink);ring(c,x,y,size*.46,col,Math.max(.75,size*.1))
+const clothSprites=new Map();
+function clothArt(part,id,h){
+ const key=part+'-'+h+'-'+id;
+ if(clothSprites.has(key))return clothSprites.get(key);
+ const [a,b,u]=weaveColors(id,h),d='#32253e',v=ivory,k=items[id]?.[0],form=items[id]?.[7]?.form;
+ const makeCloth=(x,y,f)=>clothSprites.set(key,pixels(x,y,f));
+ switch(part){
+  case 'crown':makeCloth(24,16,(R,E,L,P)=>{
+   P(b,2,3,8,7,12,1,16,7,21,3,19,13,4,13);
+   P(a,2,3,8,7,12,1,16,7,21,3,19,10,4,10);
+   R(4,12,16,2,gold);R(7,7,2,2,v);E(12,9,2,3,u);R(11,7,2,2,v)
+  });break;
+  case 'hat':makeCloth(30,16,(R,E,L,P,S)=>{
+   P(b,5,11,6,4,10,2,21,2,24,5,24,12);R(8,4,13,6,a);
+   R(6,8,18,3,d);R(17,8,4,3,gold);R(2,11,26,3,b);R(3,11,23,1,a);S(v,9,5,11,3,16,3)
+  });break;
+  case 'plume':makeCloth(17,23,(R,E,L,P)=>{
+   P(b,3,21,3,12,9,4,16,1,14,9,10,10,14,11,6,18);
+   P(a,4,16,5,10,14,3,10,9);L(3,20,12,6,u,1);R(1,18,6,3,gold)
+  });break;
+  case 'mask':makeCloth(32,11,(R,E,L,P,S)=>{
+   for(const x of [2,18]){
+    S(b,x,2,x+11,2,x+10,8,x+2,8,x,2);R(x,1,12,2,a);
+    R(x+1,3,2,2,v);R(x+8,8,3,1,u)
+   }R(13,3,6,2,b);R(14,3,4,1,u)
+  });break;
+  case 'scarf':makeCloth(30,18,(R,E,L,P,S)=>{
+   P(b,3,3,10,6,21,5,27,2,24,9,10,10);
+   S(a,4,3,10,5,21,4,27,2);R(9,6,12,2,a);
+   P(a,5,6,10,8,5,16,1,13);E(8,7,4,3,b);R(6,5,4,2,u)
+  });break;
+  case 'cape':makeCloth(40,32,(R,E,L,P,S)=>{
+   P(b,14,2,26,2,29,11,38,29,30,26,24,30,19,28,9,30,2,26,8,20);
+   P(a,14,3,10,17,5,24,13,21,20,7,24,4);
+   P(a,26,4,29,16,35,25,29,22,23,10);S(u,8,23,4,26,10,28,14,27);S(u,31,23,36,27,30,24,26,28)
+  });break;
+  case 'plate':makeCloth(27,17,(R,E,L,P,S)=>{
+   P(b,2,4,8,1,13,5,18,1,24,4,22,9,20,9,20,13,13,15,6,13,6,9,3,9);
+   P(a,2,4,7,2,13,6,19,2,24,4,21,8,13,11,5,8);
+   S(v,4,4,8,3,12,6);S(u,6,10,13,13,20,10);
+   R(11,6,5,4,b);R(12,6,3,3,u);R(12,6,1,1,v)
+  });break;
+  case 'belt':makeCloth(28,9,(R,E,L,P,S)=>{
+   R(2,2,24,5,b);R(2,2,24,2,a);R(11,1,7,7,gold);R(12,2,5,5,d);R(14,3,3,2,u);
+   for(const x of [4,7,21,24])R(x,4,1,2,v)
+  });break;
+  case 'pouch':makeCloth(13,14,(R,E,L,P)=>{
+   R(3,1,7,4,'#874744');R(1,4,11,8,'#714047');R(3,4,8,6,b);R(2,3,9,3,a);
+   R(5,5,3,4,gold);R(5,5,1,1,v);R(3,10,6,1,u)
+  });break;
+  case 'boot':makeCloth(16,13,(R,E,L,P,S)=>{
+   P(b,2,2,10,2,10,6,13,7,14,9,14,10,2,10);
+   P(a,4,3,9,3,9,7,13,8,13,9,4,9);
+   R(1,1,10,3,b);R(2,1,8,1,u);R(6,4,4,1,v);R(7,6,4,1,v);R(2,10,13,1,d);
+   if(k==='boot')for(let x of [3,7,11])R(x,10,2,2,u);
+   if(k==='skates'||k==='comet')for(let x of [4,12])E(x,10,2,1,u)
+  });break;
+  case 'glove':makeCloth(13,12,(R,E,L,P,S)=>{
+   E(7,5,5,4,b);E(8,4,4,3,a);E(5,7,3,2,a);R(2,4,3,6,b);R(2,5,2,4,u);R(7,2,3,1,v);R(10,4,1,2,u)
+  });break;
+  case 'pack':makeCloth(18,28,(R,E,L,P,S)=>{
+   R(5,2,7,5,d);R(4,4,10,21,b);E(9,5,5,3,a);
+   R(4,6,9,16,a);R(3,9,12,3,d);R(3,19,12,3,d);R(6,5,2,13,v);R(9,7,2,13,b);
+   R(3,9,11,1,u);R(3,19,11,1,u);R(4,24,9,2,d);R(2,13,3,5,gold)
+  });break;
+  case 'rack':makeCloth(18,28,(R,E,L,P,S)=>{
+   for(const x of [3,8,13]){
+    const y=x===8?2:5;
+    P(a,x-1,16,x-1,y+2,x,y,x+2,y+2,x+2,17);R(x,y+3,1,6,v);R(x-1,y+1,3,2,u)
+   }
+   P('#71434b',2,13,16,13,14,25,4,25);R(2,13,14,4,b);R(2,14,14,1,a);R(4,22,10,2,gold);R(8,17,3,4,u)
+  });break;
+  case 'staff':makeCloth(21,75,(R,E,L,P,S)=>{
+   R(8,12,5,61,d);R(9,15,3,57,'#a86442');R(9,16,1,54,'#f2b46f');
+   for(const y of [18,23,49,68]){R(7,y,7,3,b);R(8,y,5,1,u)}
+   P(b,2,5,6,13,14,13,18,5,18,14,11,19,4,14);
+   S(gold,2,6,5,13,10,16,16,13,18,6);P(a,10,1,14,6,12,11,8,11,6,6);
+   P(u,10,2,10,9,7,6);R(9,3,2,3,v);R(14,14,2,6,a);R(15,19,2,4,u)
+  });break;
+  case 'flask':makeCloth(11,16,(R,E,L,P,S)=>{
+   R(4,1,4,5,'#964744');E(5,9,4,5,u);E(5,10,3,3,b);R(2,8,7,2,a);R(3,6,1,6,v);
+   R(3,4,6,2,gold);R(4,1,4,2,'#dd9a57')
+  });break;
+  case 'tail':makeCloth(30,25,(R,E,L,P,S)=>{
+   P(b,2,18,13,14,18,9,19,2,25,6,28,13,25,19,13,23,5,22);
+   P(a,3,19,16,16,22,10,21,3,26,10,26,15,19,19,8,21);
+   P(u,13,17,18,12,20,5,24,7,21,13,18,17);R(20,6,2,3,v)
+  });break;
+  case 'drive':makeCloth(18,24,(R,E,L,P,S)=>{
+   R(7,4,2,18,d);E(8,3,2,2,a);R(8,2,1,2,v);
+   E(8,15,7,7,b);E(8,15,6,6,a);E(8,15,5,5,d);
+   for(const j of [-1,1]){L(8,15,8+4*j,12,b,2);L(8,15,8+3*j,19,u,2)}
+   E(8,15,2,2,a);R(7,13,2,2,v)
+  });break;
+  case 'amulet':makeCloth(17,15,(R,E,L,P,S)=>{
+   S(gold,1,1,4,5,8,7,12,5,15,1);P(b,4,9,8,5,12,9,8,13);
+   P(a,5,9,8,6,11,9,8,12);R(7,7,2,2,v);R(7,11,2,1,u)
+  });break
  }
- c.drawImage(icon,x-size*.5,y-size*.5,size,size)
+ return clothSprites.get(key)
 }
 function pinFocus(c,x,y,s,col){
  const a=Math.ceil(s*.5),b=Math.max(2,Math.ceil(s*.28));
@@ -395,82 +621,92 @@ function pinFocus(c,x,y,s,col){
   box(c,u-(i>0?b-1:0),v,b,1,col);box(c,u,v-(j>0?b-1:0),1,b,col)
  }
 }
-// Bake the straps once per inventory revision at the arena's 2x resolution.
-// They stay attached to the shoulder as a single animated layer.
-function shoulderRack(plan,tone,h){
- const {s,points,width}=plan,H=94,X=Math.ceil(width);
- const plate=sheet(X*4,H*2),c=plate.getContext('2d');
- c.imageSmoothingEnabled=false;c.setTransform(2,0,0,2,2*X,138);
- // Join the closest stud of every column, including short end straps.
- const links=[[],[]];
- for(const pin of points){
-  const side=links[pin.j<0?0:1],prev=side[pin.col];
-  if(!prev||Math.abs(pin.y+9)<Math.abs(prev.y+9))side[pin.col]=pin
- }
- for(const side of links)for(let i=0;i<side.length;i++){
-  const {x,y,j}=side[i],prev=side[i-1];
-  const ox=prev?.x??j*(plan.shape.back+2),oy=prev?.y??-5;
-  line(c,ox,oy,x,y,ink,4);line(c,ox,oy,x,y,tone,1.5)
- }
- for(let i=0;i<points.length;i++){
-  const {row,x,y}=points[i];
-  if(row){
-   const from=points[i-2];
-   line(c,from.x,from.y,x,y,ink,s*.86);
-   line(c,from.x,from.y,x,y,'#694459',s*.55)
-  }
-  if(s>5){box(c,x-s*.4,y-s*.4,s*.8,s*.8,ink);box(c,x-s*.28,y-s*.28,s*.56,s*.56,'#584066')}
- }
- for(let a of points)charm(c,a.id,a.x,a.y,s,h);
- return plate
+function litLayer(p,t){
+ return p.focus>=0?p.focus:t-p.wearAt<1.35?p.wearNow:-1
 }
-function wear(c,p,t,focus=-1){
- const plan=kitPlan(p),{s,shape,torso,anchors,points}=plan,h=p.h;
- const lift=gaitOffset(p),shift=weightShift(p),tone=heroes[p.h][4];
- const newest=t-p.wearAt<1.75?(p.wearNow??p.worn[0]):-1;
- const hot=focus>=0?focus:newest;
- c.save();c.translate(Math.round(shift),Math.round(lift));
- if(points.length){
-  const plate=plan.plate||(plan.plate=shoulderRack(plan,tone,h));
-  c.drawImage(plate,-plate.width/4,-69,plate.width/2,plate.height/2);
-  if(hot>=0)for(const q of points)if(q.id===hot)pinFocus(c,q.x,q.y,s,gold)
+function scaleMail(plan,h){
+ const {width,s,weave}=plan,cv=sheet(2*width,48),c=cv.getContext('2d');
+ for(const {id,x,y,order} of weave){
+  const [a,b,u]=weaveColors(id,h);
+  box(c,width+x-s*.5,y+26,s+1,s+1,ink);
+  box(c,width+x-s*.5,y+26,s,s,order%2?a:b);
+  box(c,width+x-s*.5,y+26,s-1,1,order%2?u:a)
  }
- for(const {id,j} of torso){
-  const {col,stat}=gearArt(id,h),key=stat?null:items[id][0];
-  const [x,y]=anchors[j],selected=hot===id;
-  if(selected)light(c,x,y,10,col,.47);
-  if(key==='crown'){
-   const cy=-shape.shelf+1;pic(c,wearShapes.crown,0,cy,.97);
-   if(selected)pinFocus(c,0,cy,18,gold);
-   continue
-  }
-  if(j===3&&['speed','skates','runner','boot','comet','sock'].includes(key)&&p.h!==3){
-   const gait=Wardrobe.gait(p.h,p.motion>.1?runPose(p):Wardrobe.rest);
-   const wide=p.h===2?p.skin===0?20:17:p.h===1&&p.skin===3?12:9;
-   const offset=p.h===1&&p.skin===3?-4:0;
-   for(const v of [-1,1]){
-    const q=gait.leg(v),fx=Math.round(offset+v*wide+q.dx*1.25-shift),fy=Math.round(12+q.dy*1.25-lift);
-    c.save();c.translate(fx,fy);c.rotate(q.angle);
-    pic(c,wearShapes.shoe,0,0,p.h===2?1:.85);
-    if(key==='skates'||key==='comet')for(const off of [-3,3])box(c,off-1,4,3,2,key==='skates'?'#ff706d':cy);
-    if(selected)pinFocus(c,0,0,12,gold);c.restore()
-   }
-   continue
-  }
-  if(key==='ribbon'&&j===4){
-   pic(c,wearShapes.scarf,x-4,y-3,.72);
-   if(selected)pinFocus(c,x-4,y-3,16,gold);continue
-  }
-  if(j===0||j===1||j===2||j===3){
-   box(c,x-5,y-2,10,5,ink);box(c,x-5,y,10,1,col)
-  }
-  if(j===4)pic(c,wearShapes.band,x-2,y-2,.83);
-  if(j===5){line(c,x-4,y+5,x,y,ink,3);line(c,x-4,y+5,x,y,col,1)}
-  if(j===7||j===6)pic(c,wearShapes.pack,x,y,.75);
-  charm(c,id,x,y,10,h);
-  if(selected)pinFocus(c,x,y,11,gold)
+ return cv
+}
+function garmentPiece(c,p,part,rows,x,y,z,hot,flip=false){
+ if(!rows.length)return;
+ const cv=clothArt(part,rows[0].id,p.h),w=cv.width*z,h=cv.height*z;
+ pic(c,cv,x,y,z,flip);
+ for(let i=1;i<Math.min(rows.length,3);i++){
+  const [a,b,u]=weaveColors(rows[i].id,p.h),j=i*2-3;
+  const cx=Math.round(x+j*w*.26),cy=Math.round(y+h*.17),r=Math.max(1,Math.round(w*.09));
+  box(c,cx-r,cy-2,2*r+1,4,b);box(c,cx-r,cy-2,r*2,3,a);box(c,cx-r,cy-2,r,1,u)
+ }
+ if(hot>=0&&rows.some(q=>q.id===hot&&q.order<3))pinFocus(c,x,y,Math.max(10,w,h),gold)
+}
+function dressBack(c,p,t){
+ const plan=kitPlan(p),{shape:{w,eyes,back},parts,cloth,weave}=plan,hot=litLayer(p,t);
+ const low=p.h===2?-9:p.h===3?-4:0,bob=Math.round(sin(t*4+p.walk)*1.7);
+ c.save();c.translate(Math.round(weightShift(p)),Math.round(gaitOffset(p)));
+ const put=(n,x,y,z,flip=false)=>garmentPiece(c,p,n,parts[n],x,y,z,hot,flip);
+ if(weave.length){
+  if(!cloth.mail)cloth.mail=scaleMail(plan,p.h);
+  c.drawImage(cloth.mail,-plan.width,-26);
+  if(hot>=0)for(const a of weave)if(a.id===hot)pinFocus(c,a.x,a.y,plan.s+2,gold)
+ }
+ put('cape',-6-bob,low-3,p.h===2?1.57:1.34);
+ put('tail',-back-9,low+3+bob,.98,true);
+ put('pack',-back+1,low-11,1);
+ put('rack',back-3,low-12,.96);
+ put('drive',-back-8,low-16,.95);
+ for(const layer of parts.staff){
+  const {id,order:i}=layer,{x,y,a}=rodTip(p,plan.shape,i,bob);
+  c.save();c.translate(x,y);c.rotate(a);
+  const z=(13-y)/(64*cos(a));
+  pic(c,clothArt('staff',id,p.h),0,31*z,z);
+  if(id===hot)pinFocus(c,0,0,21,gold);
+  c.restore()
  }
  c.restore()
+}
+function wristGear(c,p,x,y,sign,wrapped=false,t=0){
+ if(!p.worn)return;
+ const a=kitPlan(p).parts.glove;
+ if(!a.length)return;
+ const hot=litLayer(p,t);
+ if(wrapped||p.h===3){
+  // Keep the panda's actual fist weapons and the engineer's pincers readable.
+  const [v,b,u]=weaveColors(a[0].id,p.h);
+  x-=sign*(p.h===3?6:5);
+  box(c,x-3,y-5,7,10,ink);box(c,x-2,y-4,5,8,b);box(c,x-1,y-4,3,8,v);box(c,x-2,y-4,5,2,u);
+  for(let j=1;j<a.length&&j<3;j++)box(c,x-2,y-3+3*j,5,2,weaveColors(a[j].id,p.h)[0]);
+  if(hot>=0&&a.some(q=>q.id===hot))pinFocus(c,x,y,12,gold)
+ }else garmentPiece(c,p,'glove',a,x,y,p.h===2?1.17:.9,hot,sign<0)
+}
+function wear(c,p,t,joints){
+ const {parts,shape:{w,eyes,shelf}}=kitPlan(p),hot=litLayer(p,t);
+ const h=p.h,hull=h===3,sumo=h===2,low=sumo?p.skin===0?-2:-10:hull?-4:0;
+ const z=sumo?1.26:hull?1.08:.95,bob=Math.round(sin(4*t)*1.2);
+ const put=(n,x,y,scale=z,flip=false)=>garmentPiece(c,p,n,parts[n],x,y,scale,hot,flip);
+ c.save();c.translate(Math.round(weightShift(p)),Math.round(gaitOffset(p)));
+ put('plate',0,low-4,z);
+ put('belt',0,low+4,z);
+ put('pouch',-w+4,low+6,.85*z);
+ put('flask',w-5,low+4,.85*z);
+ put('scarf',0,low-7,z);
+ put('amulet',1,low-3,.82*z);
+ put('mask',hull?8:0,-eyes-(mutated(p,28)?9:0),hull?.67:sumo?1.07:.89);
+ put('hat',0,-shelf+2,.98);
+ put('crown',0,-shelf-(parts.hat.length?9:1),.89);
+ put('plume',-12,-shelf-4+bob,.83,true);
+ c.restore();
+ for(const {x,y,angle} of joints?.feet||[]){
+  if(!parts.boot.length)break;
+  c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle);
+  put('boot',0,hull?-1:-2,hull?.52:sumo?1.07:.87,sumo&&x<0);c.restore()
+ }
+ for(const {x,y} of joints?.hands||[])wristGear(c,p,x,y,x<0?-1:1,false,t)
 }
 function timedWear(c,p,t){
  const {w}=attachment(p),x=p.x,y=p.y-hopHeight(p),s=p.face;

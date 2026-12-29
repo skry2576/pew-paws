@@ -145,6 +145,7 @@ function details(d,m){
   o(bright,x-6,y-5,w*.52,w*.39);dot(white,x-8,y-9,2,1);dot(white,x-14,y-3,1,1)
  }
  function paw(x,y,c,r=24,shade=null){
+  m.anchor('hands',x,y);
   e(c,x,y,r,r*.93,K,10.8);
   if(shade)l(shade,8,[x-r*.54,y+r*.38,x-r*.26,y+r*.61,x+r*.31,y+r*.6])
  }
@@ -238,6 +239,13 @@ function model(h,v,pose=rest,armed=false,form=0){
  const state=gait(h,pose),{running:walking,phase:t,leg}=state;
  const m={h,v,X,Y,pose,armed,form,walking,t,leg,up:u*state.lift,blink:pose===rest+2,
   waft:state.lag*u,turn:state.turn*u};
+ // Expose the endpoints in the exact transform that painted this frame.
+ // Equipment follows the planted paw, including a high kick and a lean.
+ out.joints={feet:[],hands:[]};
+ m.anchor=(which,x,y,angle=0)=>{
+  const [u,v]=d.at(x,y);
+  out.joints[which].push({x:(u-40)*1.25,y:(v-40)*1.25-25,angle})
+ };
  const b=details(d,m);
  if(h===0)catLook(d,m,b);
  else if(h===1)bunnyLook(d,m,b);
@@ -285,6 +293,7 @@ function catLook(d,m,b){
   const knee=x+j*40+Math.round(stride.dx*3+stride.heel*24);
   band(coats[v],43,[x+j*40,555+up,knee,580+up-stride.heel*20,a-7,y-16]);
   move(0,0,()=>{
+  m.anchor('feet',a,y-12,stride.angle);
   s(toes[v],[a-24,y-28,a+11,y-32,a+21,y-18,a+24,y-2,a+13,y+6,a-18,y+6,a-26,y-5]);
   line(v===1?'#4e355c':'#edd5df',8,a-14,y-3,a+11,y-3)
   },stride.angle,a,y-8)
@@ -396,6 +405,7 @@ function bunnyLook(d,m,b){
   band(v===3?ink:coats[v],52,[x+j*39,541+up,knee,572+up-stride.heel*17,a-10,y-12]);
   if(v===3)line(lime,11,x+j*42,553+up,knee-6,568+up-stride.heel*17,a-23,y-20);
   move(a,y,()=>{
+   m.anchor('feet',0,0,kick?-.54:stride.angle);
    s(trim[v],'-47 9 Q-41 -27 -14 -24 L14 -24 Q39 -22 44 4 L44 15 Q38 23 -38 19 Q-48 17 -47 9',K,11);
    f(white,'-41 7 L38 4 L39 12 L-39 13');line(white,9,-21,-9,-5,-7,3,-15);
    if(v===4)s(white,'-19 -16 Q-46 -48 -55 -43 Q-57 -31 -46 -25 L-55 -24 Q-48 -7 -25 -2',K,8)
@@ -497,10 +507,12 @@ function sumoLook(d,m,b){
  whiteP='#fff4f6',low='#e7cfe3',red='#dd2734',navy='#272969',tang='#fe8b1c',jade='#17865d',pink='#f23b7a',spring='#a0d421';
  const cloth=[red,navy,tang,jade,pink][v],fold=['#9d182e','#181b44','#d4450a','#08634c','#b5275a'][v],kick=v===2&&!walking&&!armed;
  function padFoot(a,y,j){
+  m.anchor('feet',a,y,m.leg(j).angle);
   e(shade,a,y,48,27);o(fur,a-4,y-7,36,13);
   for(let r of [1,0,-1])e(pad,a+j*(17+r*18),y+10,13,11,K,6)
  }
  function hand(a,y,rot=0,z=1){
+  m.anchor(kick&&a===1089?'feet':'hands',a,y,rot);
   move(a,y,()=>{
    e(fur,0,0,61*z,56*z);o(shade,0,24*z,46*z,23*z);
    for(let j=0;j<4;j++){let c=(j-1.5)*27*z,k=(Math.abs(j-1.5)>1?-13:-38)*z;
@@ -541,7 +553,7 @@ function sumoLook(d,m,b){
     s(tang,'853 269 Q799 200 761 221 L746 254 L784 250 L855 285');
     s(tang,'852 273 Q798 258 757 289 L777 317 L848 282');line('#ffc128',9,770,292,821,276)
    });
-   if(!armed&&!walking){band(shade,80,'1045 361 Q1113 315 1080 266');e(fur,1085,268,42,32);
+   if(!armed&&!walking){m.anchor('hands',1085,268);band(shade,80,'1045 361 Q1113 315 1080 266');e(fur,1085,268,42,32);
     l(K,8,'1071 247 L1063 269 L1073 279');l(K,8,'1090 259 L1085 273 L1094 283')}
   }
   const cy=[486,455,475,461,462][v],rx=[171,152,142,163,153][v],yy=[564,516,520,552,537][v];
@@ -574,18 +586,18 @@ function sumoLook(d,m,b){
   },kick?-.36:0,x,480);
   if(!armed&&!walking){
    if(v===0)for(let j of [1,-1]){
-    let a=x+j*88,y=629;
+    let a=x+j*88,y=629;m.anchor('hands',a,y);
     band(shade,91,[x+j*101,456,x+j*117,519,a,y-28]);band(fur,74,[x+j*99,452,x+j*108,524,a,y-44],null,0);
     e(fur,a,y,43,39);for(let i of [-1,1])line(K,8,a+13*i,y+13,a+11*i,y+28)
    }
    if(v===1||v===4)for(let j of [1,-1]){
     if(v===1&&j===-1)continue;
-    let a=x+j*130,y=v===1?433:452;
+    let a=x+j*130,y=v===1?433:452;m.anchor('hands',a,y);
     band(shade,73,[x+j*91,385,x+j*145,414,a,y],K,12);
     l(fur,56,[x+j*119,395,x+j*145,415,a,y-5]);line(K,8,a-10,y+4,a+2,y+12)
    }
    if(v===2){
-    band(fur,79,'866 390 Q767 415 831 424');e(fur,841,398,36,29,K,9);
+    m.anchor('hands',841,398);band(fur,79,'866 390 Q767 415 831 424');e(fur,841,398,36,29,K,9);
     line(K,8,835,396,842,410,853,411);
     if(kick){band(shade,96,'1029 507 L1081 461');l(fur,59,'1030 503 L1068 468');hand(1089,452,.39,.98)}
    }
@@ -636,6 +648,7 @@ function sumoLook(d,m,b){
    })
   },v===1?-.05:v===2?-.16:0,hx,hy);
   if(v===3&&!armed&&!walking)for(let j of [-1,1]){
+   m.anchor('hands',x+j*34,397);
    band(shade,74,[x+j*106,400,x+j*80,423,x+j*31,416,x+j*26,393]);
    line(fur,55,x+j*113,400,x+j*75,411,x+j*34,402,x+j*26,390)
   }
@@ -685,7 +698,7 @@ function dogLook(d,m,b){
   const stride=m.leg(j),a=x+j*62+stride.dx*8,y=603+stride.dy*8;
   const knee=x+j*56+stride.dx*4+stride.heel*18;
   band(fur,56,[x+j*54,538+up,knee,571+up-stride.heel*13,a-2,y-10]);
-  move(0,0,()=>{band(feet,54,[a-5,y,a+7,y],K,10);
+  move(0,0,()=>{m.anchor('feet',a,y,stride.angle);band(feet,54,[a-5,y,a+7,y],K,10);
   if(v!==2)o(fur,a,y-18,31,14);
   if(v===2)o(spot,a-j*5,y-1,13,9);
   if(v===3||v===4)for(let i of [-1,1])line(rust,7,a+11*i,y+12,a+11*i,y+20)
@@ -811,11 +824,12 @@ function frame(h,v,pose=rest,armed=false,form=0){
    const col=a.data[j],i=j*4;
    if(col){q.data[i]=col>>>24;q.data[i+1]=(col>>>16)&255;q.data[i+2]=(col>>>8)&255;q.data[i+3]=255}
   }
-  c.putImageData(q,0,0);frames.set(id,cv)
+  c.putImageData(q,0,0);cv.joints=a.joints;frames.set(id,cv)
  }
  return frames.get(id)
 }
 function portrait(h,v){
+ if(h===3&&v&&typeof hullIcons!=='undefined')return hullIcons[v];
  if(!LOOKS[h]?.[v])return faceSprites[h];
  const key=h*5+v;
  if(!faces.has(key)){

@@ -97,7 +97,7 @@ const sleeveBrushes=heroes.map((_,h)=>{
  const r=h===2?4:3;
  return [ink,base,mid].map((color,i)=>pixels(12,12,(R,E)=>E(6,6,i===0?r+1:i===1?r:1,i===0?r+1:i===1?r:1,color),null))
 });
-function sleeves(c,p,ax,ay,dx,dy){
+function sleeves(c,p,ax,ay,dx,dy,t){
  const h=p.h,sign=p.ws[0].side||(dx<0?-1:1);
  const kit=Wardrobe.hands(p),trim=kit?.trim||[gold,furColors.lime,furColors.fur,null,gold][h];
  const arm=h===2?16:h===4?12:9,center=p.y-hopHeight(p);
@@ -142,6 +142,7 @@ function sleeves(c,p,ax,ay,dx,dy){
   }
   if(j===1){
    pic(c,kit?.grip||grips[h],tx,ty,h===2?1:.86);
+   wristGear(c,p,tx,ty,sign,false,t);
    if(mutated(p,7))pic(c,anatomy[7],tx+3*sign,ty+3,.39,sign<0)
   }
  }
@@ -153,14 +154,15 @@ function drawArmament(c,p,i,t){
  const ax=o.x-w.k*4*dx,ay=o.y-w.k*4*dy;
  const paws=hand;
  if(p.h===3)return drawModule(c,o,w,t,i);
- if(paws)sleeves(c,p,ax,ay,dx,dy);
+ if(paws)sleeves(c,p,ax,ay,dx,dy,t);
  c.save();c.translate(Math.round(ax),Math.round(ay));c.rotate(a);if((paws&&w.side?w.side:dx)<0)c.scale(1,-1);
- pic(c,weaponSprites[w.g],0,0,w.g===3?1.35:1.22);
+ pic(c,armArt(p.h,w.g),0,0,familyOf(w.g)===3?1.35:1.22);
  if(w.r)box(c,-6,-5,7,2,tiers[rankTier(w.r)]);c.restore();
  if(paws){
   const drop=clamp((-dy-.32)/.52,0,1);
   const x=ax-6*dx,y=ay-6*dy+4-3*drop*drop*(3-2*drop);
   pic(c,Wardrobe.hands(p)?.grip||grips[p.h],x,y,p.h===2?1.04:.88);
+  wristGear(c,p,x,y,p.face,false,t);
   if(mutated(p,7))pic(c,anatomy[7],x-4*p.face,y+4,.42,p.face>0)
  }
 }
@@ -194,19 +196,20 @@ function body(c,p,t,fx=true){
  c.save();c.translate(Math.round(p.x),Math.round(y));c.scale(dir,1);
  if(fx&&(p.inv>0||p.it.shield&&p.guard<=0))ring(c,0,-6,31,p.inv>0?v:'#79cafa',1.6);
  genome(c,p,t,false);
- drawActor(c,p,t,fx&&handHeld(p,0)&&p.ws.length>0,lean);
- genome(c,p,t,true);
+ if(fx&&p.worn)dressBack(c,p,t);
+ const joints=drawActor(c,p,t,fx&&handHeld(p,0)&&p.ws.length>0,lean);
+ if(fx&&p.worn)wear(c,p,t,joints);
+ genome(c,p,t,true,joints);
  c.restore();c.globalAlpha=1;
  if(!fx)return;
  for(let i=0;i<p.ws.length;i++)if(!rearWeapon(p,i,t))drawArmament(c,p,i,t);
- if(p.worn){
-  c.save();c.translate(Math.round(p.x),Math.round(y));c.scale(dir,1);
-  wear(c,p,t,p.focus);c.restore();timedWear(c,p,t)
- }
+ if(p.worn)timedWear(c,p,t);
  if(lean)c.restore();
 }
 // Compact glyphs keep stacked effects legible even in low-effects mode.
 const sigils={
+ void:make(9,9,(R,E)=>{E(4,4,3,3,powerColors.void);E(4,4,1,1,ink);R(5,2,2,1,ivory)}),
+ blight:make(9,9,(R,E)=>{for(const [x,y] of [[4,2],[2,5],[6,5]])E(x,y,1,1,powerColors.blight);R(4,4,1,4,ivory)}),
  fire:make(9,9,(R)=>{
   R(4,1,1,2,powerColors.fire);R(3,2,2,4,powerColors.fire);R(2,4,5,3,powerColors.fire);
   R(2,3,1,2,powerColors.fire);R(6,3,1,2,powerColors.fire);R(3,6,3,2,gold);R(4,4,1,3,ivory)
@@ -225,12 +228,14 @@ const sigils={
  })
 };
 function statusRow(c,e,sc,bar){
- const frost=e.ice>0||e.stasis>0,count=(e.fire>0)+(e.poison>0)+frost+(e.mark>0);
+ const frost=e.ice>0||e.stasis>0,count=(e.fire>0)+(e.poison>0)+frost+(e.void>0)+(e.blight>0)+(e.mark>0);
  if(!count)return;
  let x=Math.round(e.x-count*6),y=Math.round(e.y-sc*13-(bar?17:11));
  if(e.fire>0){c.drawImage(sigils.fire,x,y,12,12);x+=12}
  if(e.poison>0){c.drawImage(sigils.poison,x,y,12,12);x+=12}
  if(frost){c.drawImage(sigils.ice,x,y,12,12);x+=12}
+ if(e.void>0){c.drawImage(sigils.void,x,y,12,12);x+=12}
+ if(e.blight>0){c.drawImage(sigils.blight,x,y,12,12);x+=12}
  if(e.mark>0)c.drawImage(sigils.mark,x,y,12,12)
 }
 // Hazard cues survive the reduced-effects setting. Geometry uses exactly
@@ -363,13 +368,15 @@ function enemy(c,e,world,t,full=true){
  let sc=e.kind===4?(e.rad>26?4.5:3.75):[2,1.65,2.65,2][e.kind],s=sin(e.phase),w=worlds[world];
  oval(c,e.x,e.y+sc*7,sc*8,sc*3,'#170d2788');
  c.save();c.translate(Math.round(e.x),Math.round(e.y));c.scale(e.face,1);
- for(let side of [-1,1]){
+ if(!e.role&&!e.boss)for(let side of [-1,1]){
   let x=(side*3+s*side)*sc,y=(6-Math.max(s*side,0)*3)*sc;
   box(c,x-2*sc,y,4*sc,4*sc,ink);box(c,x-sc,y,2*sc,2*sc,navy)
  }
- if(e.kind===1)c.rotate(.33);
- pic(c,foes[world][e.kind],0,-(2+Math.abs(s))*sc,sc*.8);
- if(e.hit>0){c.globalCompositeOperation='lighter';c.globalAlpha=.6;pic(c,foes[world][e.kind],0,-(2+Math.abs(s))*sc,sc*.8)}
+ if(e.kind===1&&!e.role)c.rotate(.33);
+ const sprite=e.boss?titanSprite(e,world,t):e.role?wildSheets[world][e.role][s>0?1:0]:foes[world][e.kind];
+ const offset=e.boss?-sc*1.6:-(2+Math.abs(s))*sc,k=e.boss?sc*.44:sc*.8;
+ pic(c,sprite,0,offset,k);
+ if(e.hit>0){c.globalCompositeOperation='lighter';c.globalAlpha=.52;pic(c,sprite,0,offset,k)}
  c.restore();
  if(full&&e.fire>0){
   light(c,e.x,e.y,27,'#ff5d16',.8);
@@ -385,6 +392,11 @@ function enemy(c,e,world,t,full=true){
    box(c,x,y,5,5,'#347a55');box(c,x,y,4,4,'#b8fc5e');box(c,x,y,2,2,ivory)
   }
  }
+ if(full&&e.void>0)ring(c,e.x,e.y,16+sin(t*5)*3,schools[3][1],1.4);
+ if(full&&e.blight>0)for(let j=0;j<3;j++){
+  const a=t*3+j*2.09;box(c,e.x+cos(a)*14,e.y+sin(a)*12,3,3,schools[4][1])
+ }
+ if(e.plates||e.haste||e.trait)traitAura(c,e,t,sc);
  if(e.gunner)pic(c,batterySight,e.x+e.face*13,e.y-sc*6,1.12);
  if(e.rush)pic(c,spur,e.x,e.y-sc*10-4,1,e.face<0);
  if(e.elite||e.warden||e.chief||e.fury)pic(c,crest,e.x,e.y-sc*10-3,e.warden||e.chief||e.fury?1.42:.8);
@@ -428,6 +440,11 @@ function combatText(c,labels,ox,oy){
 function showFx(c,f,t,maxFx,labels){
  if(classFx(c,f,t,maxFx))return;
  let age=Math.max(0,t-f.t),x=f.x,y=f.y,r=f.r,b=f.b,col=f.c;
+ if(f.k==='spark'&&age<.75){
+  const dy=y-16-age*48;light(c,x,dy,23,col,.45);
+  box(c,x-2,dy-8,4,16,col);box(c,x-6,dy-2,12,4,col);box(c,x-1,dy-3,2,6,ivory);
+  print(c,'+1',x+14,dy,12,col);return
+ }
  if(f.k==='fire'&&maxFx&&b!==3&&t>=f.t&&age<.63){
   const sx=x-cos(r)*17-age*(30+sin(f.id)*55),sy=y-sin(r)*17-78*age+202*age*age;
   box(c,sx,sy,5,3,gold);box(c,sx+2,sy,2,1,ivory)
@@ -527,10 +544,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   if(l.item!==undefined||l.boost!==undefined){extraLoot(c,g,l,full,p.h);continue}
   light(c,l.x,l.y,16,l.g?gold:cy,.5);pic(c,l.g?coinSprite:crystalSprite,l.x,l.y+sin(l.age*6)*2,l.g?1:.85)
  }
- for(let e of g.en)if(e.target){
-  let {x,y,r,t:remain}=e.target;oval(c,x,y,r,r,'#ff244632');ring(c,x,y,r,'#ff525f',3);ring(c,x,y,r*(1-remain),'#ff8b82',2)
-  if(e.target.cross){box(c,x-13,y-350,26,700,'#ff245976');box(c,x-350,y-13,700,26,'#ff245976')}
- }
+ for(const e of g.en)if(e.target)drawSmash(c,e,t,full);
  for(let e of g.en)if(visible(e))enemy(c,e,g.world,t,full);
  for(const h of g.ps)if(h.h===4&&h.huntUntil>t&&g.pets.some(o=>o.k===1&&o.owner===h.id)){
   const q=g.en.find(x=>x.id===h.quarry);if(!q)continue;
@@ -604,8 +618,8 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
  }
  for(let s of g.shots)if(visible(s)){
   if(s.enemy){light(c,s.x,s.y,25,'#ff112a');oval(c,s.x,s.y,8,8,'#ff4363');oval(c,s.x,s.y,4,4,ivory);continue}
-  let color=s.device===undefined?guns[s.g][7]:machines[s.device].color;if(full)light(c,s.x,s.y,18,color,.7);
-  if(s.device===1){
+  let color=s.device===undefined?(s.arm>=10?schools[schoolOf(0,s.arm)][1]:guns[s.g][7]):machines[s.device].color;if(full)light(c,s.x,s.y,18,color,.7);
+  if(s.device!==undefined&&familyOf(s.device)===1){
    c.save();c.translate(Math.round(s.x),Math.round(s.y));c.rotate(t*15);pic(c,sawBlade,0,0,1.08);c.restore();continue
   }
   if(s.g===3){
@@ -645,4 +659,22 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   }
  }
  c.restore();
+ criticalBorder(c,p,width,height,t,full)
+}
+// Screen-space, outside camera shake and zoom. The centre stays clear even
+// at 1 HP. Reduced effects uses a steady, non-pulsating edge.
+let edgeMask=null;
+function criticalBorder(c,p,w,h,t,full){
+ const fraction=p.hp/maxhp(p);if(!(fraction>0&&fraction<.32))return;
+ if(!edgeMask||edgeMask.width!==w||edgeMask.height!==h){
+  edgeMask=sheet(w,h);const a=edgeMask.getContext('2d'),r=Math.min(w,h)*.133;
+  for(const [x,y,u,v,b,d] of [[0,0,r,0,w,h],[w,0,w-r,0,w,h],[0,0,0,r,w,h],[0,h,0,h-r,w,h]]){
+   const g=a.createLinearGradient(x,y,u,v);
+   g.addColorStop(0,'#eb153ef5');g.addColorStop(.22,'#e51334aa');
+   g.addColorStop(.6,'#e511373d');g.addColorStop(1,'#d6002400');
+   a.fillStyle=g;a.fillRect(0,0,b,d)
+  }
+ }
+ c.save();c.globalAlpha=clamp((.32-fraction)/.23,0,1)*(.33+(full?.035*sin(t*3.8):0));
+ c.drawImage(edgeMask,0,0,w,h);c.restore()
 }

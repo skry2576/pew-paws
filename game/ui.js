@@ -1,6 +1,32 @@
 const $=s=>document.querySelector(s),el=$('#view'),hud=$('#hud'),shell=$('#shell'),canvas=$('#play'),ctx=canvas.getContext('2d',{alpha:false});
+// Keep origins and keys stable across APK, Pages and LAN updates. A failed
+// write must leave the old value intact. Save the last readable revision too.
+const settingsKey='pewpaws:settings:1',saveKey='pewpaws:store:1',pathKey='pewpaws:progress:2';
+let progressNotice='';
+function readRecord(key,valid=()=>true){
+ for(const suffix of ['',':previous'])try{
+  const raw=localStorage.getItem(key+suffix);
+  if(!raw)continue;
+  const v=JSON.parse(raw);
+  if(v&&typeof v==='object'&&!Array.isArray(v)&&valid(v))return v
+ }catch{}
+ return null
+}
+function writeRecord(key,value,valid=()=>true){
+ try{
+  const text=JSON.stringify(value),before=localStorage.getItem(key);
+  if(before===text)return true;
+  if(before)try{
+   const old=JSON.parse(before);
+   if(old&&typeof old==='object'&&!Array.isArray(old)&&valid(old))localStorage.setItem(key+':previous',before)
+  }catch{}
+  localStorage.setItem(key,text);return true
+ }catch{progressNotice='На устройстве не удалось сохранить изменения. Проверь свободное место.';return false}
+}
+const profileRecord=a=>Number.isSafeInteger(a.sparks)&&Array.isArray(a.path)&&Array.isArray(a.owned);
+const runRecord=v=>Number.isInteger(v.wave)&&v.wave>0&&v.p&&smallInt(v.p.h,4)&&Array.isArray(v.p.ws)&&v.p.ws.length>0;
 let cfg={h:0,g:0,world:0,mode:0,styles:[0,1,0,0,2],zoom:1,full:true,sound:true,best:0};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('pewpaws:settings:1')||'{}'))}catch{}
+const storedSettings=readRecord(settingsKey);if(storedSettings)Object.assign(cfg,storedSettings);
 const knownIndex=(n,limit)=>Number.isInteger(n)&&n>=0&&n<limit?n:0;
 cfg.h=knownIndex(cfg.h,heroes.length);
 cfg.difficulty=difficultyOf(cfg.difficulty);
@@ -8,28 +34,108 @@ cfg.g=knownIndex(cfg.g,arsenal(cfg.h).length);
 cfg.byRack=[0,2,3].map((h,i)=>knownIndex(cfg.byRack?.[i],arsenal(h).length));
 cfg.byRack[rackType(cfg.h)]=cfg.g;
 cfg.looks=looksFor(cfg.looks);cfg.rules=ruleBits(cfg.rules);if(!validGift(cfg.legacy))cfg.legacy=-1;
-function persist(){try{localStorage.setItem('pewpaws:settings:1',JSON.stringify(cfg))}catch{}}
-const saveKey='pewpaws:store:1';
+// Each wave has one receipt. Saving in a shop, re-opening an achievement
+// screen or continuing a journey cannot pay the same Sparks twice.
+let badgesWon=[],lastBookId=0;
+function loadProfile(){
+ const old=readRecord(pathKey,profileRecord);
+ return profileOf(old,old?null:storedSettings?.looks)
+}
+const account=loadProfile();
+function writeProfile(){return writeRecord(pathKey,account,profileRecord)}
+const ownsGun=(h,g)=>canUseWeapon({path:account.path[h]},g);
+const availableGuns=h=>10+account.path[h].reduce((a,b)=>a+b,0);
+const suitName=(h,n)=>h===3?hullNames[n]:Wardrobe.names[h]?.[n]||'Классика';
+function bankProgress(p){
+ if(!p||!validBook(p.book))return;
+ if(lastBookId!==p.book.id){badgesWon=[];lastBookId=p.book.id}
+ const {add,badges}=awardRun(account,p);
+ if(add||badges.length){
+  badgesWon.push(...badges);
+  if(!writeProfile()){toast(progressNotice);return}
+  if(badges.length)toast('Новый облик · '+badges.map(v=>suitName(p.book.hero,v)).join(' · '))
+ }
+}
+function syncSparks(){
+ const p=game?.ps?.[me];if(p)bankProgress(p)
+}
+function currentArm(h,g){
+ if(!ownsGun(h,g))return false;
+ cfg.byHero[h]=g;cfg.byRack[rackType(h)]=familyOf(g);
+ if(h===cfg.h)cfg.g=g;
+ return true
+}
+function selectHero(h){
+ if(!smallInt(h,4))return;
+ cfg.h=h;cfg.g=cfg.byHero[h]||0;
+ armPage=cfg.g<10?-1:schoolOf(h,cfg.g)
+}
+let armPage=-1;
+function migrateRun(v,p,g){
+ // Until format 3 the sixteen upgrades were numbered immediately after
+ // item 119. Never interpret those IDs as newly added items. Future appended
+ // items can move this boundary again, even without a version change.
+ const old=(v.format||1)<3;
+ const first=old?oldItemCount:(v.itemCount||275),end=first+(v.courseCount||16);
+ const remap=n=>n<first?n:n<end?items.length+n-first:actionCount+n-end;
+ p.worn=(p.worn||[]).map(remap).filter(i=>smallInt(i,actionCount-1));
+ if(Number.isInteger(p.wearNow))p.wearNow=remap(p.wearNow);
+ p.choices=(p.choices||[]).map(remap);
+ p.grades=Object.fromEntries(Object.entries(p.grades||{}).map(([n,r])=>[remap(+n),r]));
+ if(old){
+  p.book.waves=v.wave;
+  if(p.reborn){p.it.phoenix=0;p.usedSaves=[items.findIndex(row=>row[0]==='phoenix')]}
+ }
+ p.oneLife=hasRule(g,'death');
+ p.choices=p.choices.filter(i=>i>=items.length||claimable(p,i));
+ p.shop=p.shop.map(a=>!a?null:a.g!==undefined?(canUseWeapon(p,a.g)&&!mastered(p,a.g)?a:null):
+  a.key===26||claimable(p,a.key)?a:null);
+ rebuildGear(p)
+}
+function sparkSummary(p,brief=false){
+ const b=p.book;if(!b)return '';
+ const total=receiptTotal(b),wave=waveSparks(b.waves,b.diff);
+ if(brief)return '<div class="runSparks row"><span>'+sparkArt()+' '+total+' за забег</span><span>Баланс · '+account.sparks+'</span></div>';
+ const bonus=wave-b.waves;
+ return '<div class="runWallet">'+
+  '<strong>'+sparkArt()+' +'+total+' Искр за забег</strong><div>'+
+  '<span>Волны <b>'+b.waves+'</b></span><span>Сложность <b>+'+bonus+'</b></span>'+
+  '<span>Враги <b>+'+b.drops+'</b></span><span>Монеты <b>+'+Math.floor(b.income/500)+'</b></span></div>'+
+  (lastBookId===b.id&&badgesWon.length?'<p>Новые облики · '+badgesWon.map(i=>suitName(b.hero,i)).join(', ')+'</p>':'')+'</div>'
+}
+function migrateSettings(){
+ cfg.byHero=heroes.map((_,h)=>{
+  if(!ownedLook(account,h,cfg.looks[h]))cfg.looks[h]=defaultLooks[h];
+  const g=cfg.byHero?.[h]??(h===cfg.h?cfg.g:cfg.byRack[rackType(h)]);
+  return ownsGun(h,g)?g:0
+ });
+ cfg.world=knownIndex(cfg.world,4);cfg.mode=knownIndex(cfg.mode,3);
+ cfg.styles=heroes.map((_,h)=>knownIndex(cfg.styles?.[h],3));
+ selectHero(cfg.h);
+ if(!validGift(cfg.legacy)||lastChance(cfg.legacy))cfg.legacy=-1;
+ if(!writeProfile())progressNotice='Хранилище недоступно. Прогресс сохранится только до закрытия игры.'
+}
+migrateSettings();
+function persist(){return writeRecord(settingsKey,cfg)}
 function checkpoint(){
  if(net||game?.phase!=='shop')return;
  rememberItem();
  let {mode,difficulty,start,wave,ps,rules,lab,labMiss,oaths,oathWave,evolution,symbol,t}=game;
- try{localStorage.setItem(saveKey,JSON.stringify({mode,difficulty,start,wave,p:ps[0],rules,lab,labMiss,oaths,oathWave,evolution,symbol,t,format:2}))}catch{}
+ if(!writeRecord(saveKey,{mode,difficulty,start,wave,p:ps[0],rules,lab,labMiss,oaths,oathWave,evolution,symbol,t,format:3,itemCount:items.length,courseCount:training.length},runRecord))toast(progressNotice)
 }
-function saved(){
- try{const v=JSON.parse(localStorage.getItem(saveKey));return v?.p?.ws&&v.wave>0?v:null}catch{return null}
-}
-function forget(){try{localStorage.removeItem(saveKey)}catch{}}
+function saved(){return readRecord(saveKey,runRecord)}
+function forget(){try{localStorage.removeItem(saveKey+':previous');localStorage.removeItem(saveKey)}catch{}}
 function loadRun(){
  const v=saved();if(!v)return home();
  const q={mode:v.mode,difficulty:difficultyOf(v.difficulty),world:v.start,h:v.p.h,g:v.p.ws[0].g,mount:v.p.mount,looks:looksFor(v.p.looks||cfg.looks)};
  game=new Game(q,[q]);game.wave=v.wave;game.formation=formationFor(v.wave);v.p.it={...game.ps[0].it,...v.p.it};game.ps[0]={...game.ps[0],...v.p};rebuildGear(game.ps[0]);game.phase='shop';game.en=[];
  game.world=v.mode===0?v.start:mod(v.start+Math.floor((v.wave-1)/10),4);
  game.lab=null;game.ps[0].looks=q.looks;game.ps[0].skin=skinId(game.ps[0],game.ps[0].h);
- if(v.format===2){
+ if(v.format===2||v.format===3){
   game.rules=ruleBits(v.rules);
   for(const key of ['lab','labMiss','oaths','oathWave','evolution','symbol','t'])if(v[key]!==undefined)game[key]=v[key]
  }
+ migrateRun(v,game.ps[0],game);
  storeWave=-1;
  me=0;lastPhase='';lastEffect=0;acc=0;syncUI(true)
 }
@@ -56,13 +162,13 @@ function show(name,html,cls='',stay=false){
 }
 function toast(txt){clearTimeout(toastTid);$('#toast').hidden=false;$('#toast').textContent=txt;toastTid=setTimeout(()=>$('#toast').hidden=true,2500)}
 function home(){
- rememberItem();closeNet();game=null;storeWave=-1;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
+ syncSparks();rememberItem();closeNet();game=null;storeWave=-1;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
  let v=saved();
- show('home','<img class="art" alt="" src="@ROOF@"><img class="titleimg" alt="Pew Paws" src="@LOGO@"><div class="homeTools"><button class="square" data-go="full" aria-label="Во весь экран">'+ico.grow+'</button>'+(nativeApp?'<button id="appUpdate" data-go="check"></button>':'')+'<button class="square" data-go="settings" aria-label="Настройки">'+ico.set+'</button></div><div class="actions">'+(v?btn('continue','Продолжить · '+heroes[v.p.h][0]+' · Волна '+(v.wave+1),'save'):'')+btn('solo',ico.play+(v?'НОВАЯ ИГРА':'ИГРАТЬ'),'gold')+($('#desktop')?btn('notes',styleSvg('M4 2h16v20H4zM7 6v2h10V6zM7 11v2h10v-2zM7 16v2h6v-2z',gold)+'ВЕРСИЯ'):btn('coop',ico.team+'ВДВОЁМ'))+btn('book',img(itemSprites[42])+'ПРЕДМЕТЫ')+btn('heroes',ico.paw+'ГЕРОИ')+'</div>','home');
+ show('home','<img class="art" alt="" src="@ROOF@"><img class="titleimg" alt="Pew Paws" src="@LOGO@"><div class="homeTools"><button class="square" data-go="full" aria-label="Во весь экран">'+ico.grow+'</button>'+(nativeApp?'<button id="appUpdate" data-go="check"></button>':'')+'<button class="square" data-go="settings" aria-label="Настройки">'+ico.set+'</button></div><div class="actions">'+btn('paths',sparkArt()+account.sparks+' · РАЗВИТИЕ'+(prestigeGain(account)?' ↑':''),'homeTree',0)+(v?btn('continue','Продолжить · '+heroes[v.p.h][0]+' · Волна '+(v.wave+1),'save'):'')+btn('solo',ico.play+(v?'НОВАЯ ИГРА':'ИГРАТЬ'),'gold')+($('#desktop')?btn('notes',styleSvg('M4 2h16v20H4zM7 6v2h10V6zM7 11v2h10v-2zM7 16v2h6v-2z',gold)+'ВЕРСИЯ'):btn('coop',ico.team+'ВДВОЁМ'))+btn('book',img(itemSprites[42])+'ПРЕДМЕТЫ')+btn('heroes',ico.paw+'ГЕРОИ')+'</div>','home');
  if(nativeApp)updateMenuVersion()
 }
 // New entries are visible first, even before the first shop visit.
-const bookGroups=['Новинки','Атака','Защита','Помощь','Все'];
+const bookGroups=['Новые','Атака','Защита','Помощь','Все','Класс'];
 const defenseKeys=new Set(['life','armor','regen','leech','shield','luck','heal','rage','nova','heart','gills','stasis','urchin','plush','tea','straw','bowl','soap','juice','nurse','pillow','coral','plate','acorn','rush','patch','carrot','phoenix','mantle','heartcore']);
 const utilityKeys=new Set(['speed','mag','skill','xp','gold','mech','vault','compass','voucher','sock','clover','seed','hook','fare','bait','tongs','locker','press','pollen','crown','medal','transmit','battery','spring']);
 const combos={
@@ -184,6 +290,8 @@ const hitLegend=[
  ['fire','Огонь','Горение наносит урон со временем',14],
  ['poison','Яд','Дозы складываются и обновляют отравление',36],
  ['ice','Холод','Замедление и заморозка',19],
+ ['void','Бездна','Три метки стягивают врагов и наносят 44 урона по площади',wearKeys.channel30],
+ ['blight','Заражение','Четыре тика по 4. При гибели переходит к соседу до двух раз',wearKeys.channel40],
  ['shock','Молния','Электрический разряд и цепная реакция',13],
  ['blast','Взрыв','Взрывной урон по площади',12],
  ['melee','Ближний бой','Удары лапой и лезвиями',54],
@@ -196,8 +304,9 @@ const hitLegend=[
  ['money','Монеты','Награда за меткий выстрел',23]
 ];
 const accents=[
- ['poison','ядовит|отрав|яд(?:а|ом|у|ы)?(?=$|[^а-яё])|доз[аы]|заража'],
- ['fire','горени|горящ|огн|огон|подж|плам|обжиг|поджиг'],
+ ['void','бездн|разлом|схлопыва'],['blight','зараж|инфек|спор[ыаоу]|мицел'],
+ ['poison','ядовит|отрав|яд(?:а|ом|у|ы)?(?=$|[^а-яё])|доз[аы]'],
+ ['fire','жар$|горени|горящ|огн|огон|подж|плам|обжиг|поджиг'],
  ['ice','замедл|замор|замёрз|охлажд|холод|ледян|льд'],
  ['shock','молн|разряд|электр'],
  ['blast','взрыв|взрывн|взорв|взрыва|гранат'],
@@ -246,9 +355,10 @@ function book(group=0,chosen=-1,stay=false,filter=bookTier){
  const ids=items.map((_,i)=>i).filter(i=>{
   const [key,,,,,tier]=items[i];
   if(filter&&tier!==filter-1)return false;
-  if(group===0)return i>=50;
+  if(group===0)return i>=oldItemCount&&fitsClass(cfg.h,i);
+  if(group===5)return relicClass(i)===cfg.h;
   if(group===4)return true;
-  return group===(defenseKeys.has(key)?2:utilityKeys.has(key)?3:1)
+  return group===(defenseKeys.has(key)||lastChance(i)||['barkskin','waders'].includes(key)?2:utilityKeys.has(key)||['supply','hourHand'].includes(key)?3:1)
  });
  const bookItem=bookSelected=ids.includes(chosen)?chosen:ids[0]??-1;
  const tabs=bookGroups.map((label,i)=>btn('bookTab',label,i===group?'on':'',i)).join('');
@@ -258,18 +368,25 @@ function book(group=0,chosen=-1,stay=false,filter=bookTier){
   const [key,name,desc,cost,cap,r]=list[bookItem],bond=bondFor[bookItem];
   const combo=bond?[bond.a===key?bond.b:bond.a,bond.desc]:classPair(cfg.h,key);
   detail='<div class="panel detail '+tierCss(r)+'"><div class="relic">'+img(icon(bookItem))+'</div><div><div class="row"><h2>'+name+'</h2>'+money(cost)+'</div><p>'+tint(desc)+'</p><small>'+tierChip(r)+' · '+(key==='heal'?'Расходник':'Макс. ур. '+cap)+'</small></div></div>';
+  const meta=items[bookItem][7];
+  if(meta?.h>=0){
+   const h=meta.h;
+   detail+='<div class="loreText">'+img(Wardrobe.portrait(h,cfg.looks[h]))+'<div><b>'+heroes[h][0]+' · '+(meta.mode==='cast'?heroes[h][2]:traditions[h])+'</b>'+(meta.lore?'<p>'+meta.lore+'</p>':'')+'</div></div>'
+  }
+  if(lastChance(bookItem))detail+='<div class="loreText">Одно спасение за забег. «Одна жизнь» отключает эти предметы.</div>';
   if(combo){
    const pair=items.findIndex(a=>a[0]===combo[0]);
    detail+=btn('pair',img(icon(pair))+'<div><b>'+(bond?bond.name:'Хорошая пара')+' · '+list[pair][1]+'</b><p>'+tint(combo[1])+'</p></div><span>›</span>','pair '+tierCss(items[pair][5]),pair)
   }
  }else detail='<div class="panel center"><p>В этой группе пока нет предметов такой редкости.</p>'+btn('bookTier','Любая редкость','',0)+'</div>';
  const grid=ids.map(i=>'<button data-go="bookItem" data-n="'+i+'" class="'+tierCss(items[i][5])+(i===bookItem?' on':'')+'" aria-label="'+list[i][1]+' · '+rarities[items[i][5]]+'" aria-pressed="'+(i===bookItem)+'">'+img(icon(i))+tierCorner(items[i][5])+'</button>').join('');
- show('book',top('Предметы')+btn('fieldOpen','Тактика · сборки, связки и враги ›','fieldLink',0)+'<div class="bookTop"><div class="bar">'+tabs+'</div><div class="filters">'+filters+btn('guide','Цвета')+'</div>'+detail+'</div><div class="label">'+bookGroups[group]+' · '+ids.length+' из '+items.length+'</div><div class="picks bookGrid">'+grid+'</div>','catalog',stay)
+ show('book',top('Предметы')+heroPicks().replaceAll('data-go="hero"','data-go="bookHero"')+btn('fieldOpen','Тактика · сборки, связки и враги ›','fieldLink',0)+'<div class="bookTop"><div class="bar">'+tabs+'</div><div class="filters">'+filters+btn('guide','Цвета')+'</div>'+detail+'</div><div class="label">'+bookGroups[group]+' · '+ids.length+' из '+items.length+'</div><div class="picks bookGrid">'+grid+'</div>','catalog',stay)
 }
 let galleryPose=1,styleBack='home';
 function lookTabs(){
- const h=cfg.h,v=cfg.looks[h],names=Wardrobe.names[h];if(!names)return '';
- return '<div class="lookName"><strong>Облик '+(v<5?'0'+(v+1)+' · ':'')+(names[v]||'Классика')+'</strong></div><div class="looks">'+[...names,'Классика'].map((name,i)=>'<button data-go="look" data-n="'+i+'" aria-pressed="'+(v===i)+'" aria-label="'+name+'" class="'+(v===i?'on':'')+'">'+img(Wardrobe.portrait(h,i))+'<small>'+(i<5?'0'+(i+1):'★')+'</small></button>').join('')+'</div>'
+ const h=cfg.h,v=cfg.looks[h];
+ const picks=Array.from({length:6},(_,i)=>'<button data-go="look" data-n="'+i+'" aria-pressed="'+(v===i)+'" aria-label="'+suitName(h,i)+'" class="'+(v===i?'on ':'')+(ownedLook(account,h,i)?'':'locked')+'">'+img(Wardrobe.portrait(h,i))+(ownedLook(account,h,i)?'<small>0'+(i+1)+'</small>':img(lockIcon))+'</button>').join('');
+ return '<div class="lookName row"><strong>'+suitName(h,v)+'</strong>'+btn('paths','Достижения ›','learnClass',3)+'</div><div class="looks">'+picks+'</div>'
 }
 const heroText=a=>tint(a[3].replace(/(\d) (с|ед)(?=\.| )/g,'$1\u00a0$2'));
 function heroPicks(){
@@ -356,7 +473,7 @@ function gallery(stay=false){
    }
   }else{
    poseWeapon(p,0,t,angle(from,target),dist(p,target)>=50?target:null);
-   if(!reduced&&(!shot||t-shot.t>.19))shot={k:'fire',...muzzle(p,0,t),id:1,t,r:w.a,b:w.g,c:guns[w.g][7]}
+   if(!reduced&&(!shot||t-shot.t>.19))shot={k:'fire',...muzzle(p,0,t),id:1,t,r:w.a,b:familyOf(w.g),c:gunSpec(p.h,w.g)[7]}
   }
   last=now;draw(t)
  }
@@ -381,11 +498,11 @@ function rackNote(h,m){
 }
 function armoryUI(h,g,m){
  const rack=arsenal(h),a=rack[g],unit=h===3?1.3:1;
- const buttons=rack.map((v,i)=>armButton('gun',h,{g:i,r:0},i,i===g)).join('');
+ const buttons=weaponChoices(h,g);
  const notes=specialRack(h)?'<div class="rackNote"><span>'+rackNote(h,m)+'</span>'+btn('testArm','Испытать ›','learnClass')+'</div>':'';
  const speed=a.delay/(h===2&&m===0?1.15:1);
  const stats=specialRack(h)?'<small>Раз в '+seconds(+speed.toFixed(2))+' · '+(h===2?'Радиус '+strikeRadius(a.reach,m):'Дальность '+a.reach)+'</small>':'';
- return notes+'<div class="picks rackPick" aria-label="'+armLabel(h)+'">'+buttons+'</div><div class="gdesc"><span>'+a.name+' · '+armDamage(a,a.damage*unit)+'</span> '+tierChip(0)+' '+stats+'<p>'+tint(a.desc)+'</p></div>'
+ return notes+buttons+'<div class="gdesc"><span>'+a.name+' · '+armDamage(a,a.damage*unit)+'</span> '+tierChip(0)+' '+stats+'<p>'+tint(a.desc)+'</p></div>'
 }
 function setup(type,stay=false){
  setupType=type;if(type==='heroes')return gallery(stay);
@@ -394,7 +511,7 @@ function setup(type,stay=false){
  '<div class="panel champ"><button class="dress" data-go="dress" aria-label="Выбрать облик"><canvas id="heroPic" width="112" height="110"></canvas><small>Облик ›</small></button><div><h2 style="color:'+H[4]+'">'+H[0]+' '+btn('classHelp',H[1]+' ›','learnClass')+'</h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+heroText(H)+'</p></div></div>'+
  '<div class="bar">'+mountNames(cfg.h).map((a,i)=>btn('mount',a,cfg.styles[cfg.h]===i?'on':'',i)).join('')+'</div>';
 
-  html+=armoryUI(cfg.h,cfg.g,cfg.styles[cfg.h]);
+  html+=prepPaths()+armoryUI(cfg.h,cfg.g,cfg.styles[cfg.h]);
   if(driver){
    html+=pickDanger();
    html+='<div class="bar modePick">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="mapLead">'+['20 волн','40 волн · 4 мира, по 10 волн в каждом','Без лимита · смена мира каждые 10 волн'][cfg.mode]+(cfg.mode===0?' · '+worlds[cfg.world][1]:'')+'</p>';
@@ -418,7 +535,7 @@ function setup(type,stay=false){
  }
  preview(0)
 }
-function config(){return {mode:cfg.mode,difficulty:cfg.difficulty,world:cfg.mode===1?0:cfg.world,h:cfg.h,g:cfg.g,mount:cfg.styles[cfg.h],looks:[...cfg.looks],rules:cfg.rules,legacy:cfg.legacy}}
+function config(){return {card:trainingCard(account,cfg.h),mode:cfg.mode,difficulty:cfg.difficulty,world:cfg.mode===1?0:cfg.world,h:cfg.h,g:cfg.g,mount:cfg.styles[cfg.h],looks:[...cfg.looks],rules:cfg.rules,legacy:cfg.legacy}}
 function settings(){
  let pause=!!game;
  show('settings','<div class="modal"><h1>Настройки</h1>'+btn('sound','Звуки · '+(cfg.sound?'вкл':'выкл'))+btn('fx','Эффекты · '+(cfg.full?'полные':'меньше вспышек'))+
@@ -453,7 +570,7 @@ function buildStats(p,open=false){
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+bondSummary(p)+btn('fieldOpen','Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+talentsPanel(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen','Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+talentsPanel(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
 }
 function shop(p,keep){
  let w=p.ws[inventory],title='Магазин';
@@ -462,7 +579,7 @@ function shop(p,keep){
  if(storeWave!==game.wave){storeWave=game.wave;storePage=0;mutationPreview=-1;sealTier=-1}
  if(storePage===1&&game.lab?.open)return labPage(p,keep);
  if(storePage===2&&(hasShelf(p)||hasRule(game,'command')))return artifactShelf(p,keep);
- h+=shopForecast(p)+storeTools(p);
+ h+=sparkSummary(p,true)+shopForecast(p)+storeTools(p);
  if(p.it.vault)h+='<p class="interest">Золотой краб · в начале волны +'+money(interest(p))+'</p>';
  if(p.it.locker)h+='<p class="interest">Копировальная лапа готова · ищи ×2</p>';
  h+='<div class="label">'+armLabel(p.h)+' · '+p.ws.length+' / '+p.slots+'</div><div class="wrap racks">'+p.ws.map((a,i)=>armButton('selectGun',p.h,a,i,i===inventory)).join('')+'</div>';
@@ -540,12 +657,12 @@ function syncUI(force=false){
  if(phase!=='upgrade')personalTab=false;
  if(phase==='play'){show('play','');bind='';return}
  if(phase==='pause'){pauseScreen();return}
- if(phase==='shop'){if(!keep)inventory=-1;checkpoint();shop(p,keep);return}
+ if(phase==='shop'){if(!keep)inventory=-1;bankProgress(p);checkpoint();shop(p,keep);return}
  if(phase==='upgrade')return levelScreen(p);
  if(phase==='lost'||phase==='won'){
-  rememberItem();if(!net)forget();
+  bankProgress(p);rememberItem();if(!net)forget();
   let won=phase==='won',num=game.wave-(won?0:1);if(game.mode===2){cfg.best=Math.max(num,cfg.best);cfg.records[game.difficulty]=Math.max(num,cfg.records[game.difficulty]);persist()}
-  show(phase,'<div class="modal center"><h1>'+(won?'Победа!':'Забег окончен')+'</h1><h3>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+'</h3><p>Пройдено волн · '+num+'<br>Побеждено врагов · '+p.kills+'<br>Уровень · '+p.lv+'</p>'+collection(p)+(won&&game.mode===1?btn('extend','Продолжить без лимита','gold'):'')+(net?'':btn('retry','Ещё раз','gold'))+btn('home','Главное меню')+'</div>','overlay')
+  show(phase,'<div class="modal center"><h1>'+(won?'Победа!':'Забег окончен')+'</h1><h3>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+'</h3><p>Пройдено волн · '+num+'<br>Побеждено врагов · '+p.kills+'<br>Уровень · '+p.lv+'</p>'+sparkSummary(p)+(net?'':btn('paths','Развитие · '+costArt(account.sparks),'',0))+collection(p)+(won&&game.mode===1?btn('extend','Продолжить без лимита','gold'):'')+(net?'':btn('retry','Ещё раз','gold'))+btn('home','Главное меню')+'</div>','overlay')
  }
 }
 function hudUpdate(){
@@ -569,9 +686,11 @@ function hudUpdate(){
  $('#hint').textContent=p.hp<=0?'Напарник может закончить волну':game.time<1.9?difficulties[game.difficulty].name+' · Волна '+game.wave+'\n'+formations[game.formation][0]:
  scorched(game,p)?(p.heat>=overheatAt?'Перегрев! Уклонение не спасёт':p.heat>0?'До перегрева '+seconds(Math.ceil((overheatAt-p.heat)*10)/10):'Огонь блокирует лечение!')+'\nВыйди из круга':
  !game.difficulty&&p.heat>0?'Луч элиты!\nШагни в сторону от линии':
- game.wave===1&&game.shells.some(z=>z.t>0&&!z.hot&&onRail(p,z))?'Шагни в сторону от линии!':
+ game.wave===rangedWave&&game.shells.some(z=>z.t>0&&!z.hot&&onRail(p,z))?'Шагни в сторону от линии!':
  game.wave===eliteWave&&game.shells.some(z=>z.t>0&&z.hot&&dist(z,p)<z.r)?'Элитный миномётчик!\nВыйди из красного круга!':
- game.wave===1&&game.time<5&&p.motion<.1?($('#desktop')&&matchMedia('(pointer:fine)').matches?'Двигайся на WASD или стрелками':'Веди пальцем по арене')+'\nАтаки автоматические':''
+ game.wave===1&&game.time<5&&p.motion<.1?($('#desktop')&&matchMedia('(pointer:fine)').matches?'Двигайся на WASD или стрелками':'Веди пальцем по арене')+'\nНа ходу атаки идут вперёд':
+ game.wave===5&&game.bossIn&&game.time<4?'В этой волне босс стреляет':
+ game.wave===rangedWave&&game.time<4?'Появятся стрелки!\nУбей стрелка, чтобы погасить выстрел':''
 }
 function coop(){
  if(nativeApp)return show('coop','<div class="modal"><h1>Кооператив</h1><p>Два телефона с одинаковой версией игры в одной доверенной сети Wi-Fi. Компьютер не нужен. Комната действует, пока открыта игра.</p>'+btn('host','Создать комнату','gold')+btn('join','Войти по коду')+btn('home','Назад')+'</div>','overlay');

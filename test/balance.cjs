@@ -4,8 +4,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=k=>fs.readFileSync(path.join(__dirname,'..','game',k+'.js'),'utf8');
 let seed=790374,lock;
 const math=Object.assign(Object.create(Math),{random:()=>lock??((seed=seed*16807%2147483647)/2147483647)});
-const {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,rebuildGear}=
- new Function('Math',read('data')+'\n'+read('game')+'\nreturn {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,rebuildGear}')(math);
+const {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,rebuildGear,fitsClass}=
+ new Function('Math',read('data')+'\n'+read('game')+'\nreturn {Game,Rule,hero,weapon,arsenal,mastered,maxRank,items,levelHealth,critScale,attackPower,hitBonus,rebuildGear,fitsClass}')(math);
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 const item=k=>items.findIndex(a=>a[0]===k);
 function setup(h=2,duo=false,rules=0){
@@ -20,8 +20,10 @@ function setup(h=2,duo=false,rules=0){
 let empty=0,rounds=0;
 for(let h=0;h<5;h++){
  const [g,p,q]=setup(h,true);
+ for(let n=0;n<100;n++){g.offers(p);assert(p.shop.every(o=>o.g===undefined||o.g<10))}
+ p.path.fill(4);q.path.fill(4);
  const freq=arsenal(h).map(()=>0);
- for(let i=0;i<2000;i++){
+ for(let i=0;i<6000;i++){
   g.wave=1+i%21;
   g.offers(p);const guns=p.shop.filter(o=>o.g!==undefined);
   assert.equal(p.shop.length,7);
@@ -108,10 +110,11 @@ for(let h=0;h<5;h++){
  const base=test();
  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
   const a=items[i][0],b=items[j][0];
-  if(a==='heal'||b==='heal')continue;
+  if(a==='heal'||b==='heal'||!fitsClass(h,i)||!fitsClass(h,j))continue;
   p.it[a]=1;p.it[b]=1;
   const value=test();assert(value>0&&value<base*2.1,[h,a,b,value/base].join(' '));
   p.it[a]=0;p.it[b]=0;checked++
  }
 }
+assert.equal(checked,5*178*177/2);
 console.log('Level health, normal strikes, per-target HP effects and '+checked+' first-rank combinations OK.');

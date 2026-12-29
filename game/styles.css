@@ -485,3 +485,110 @@ button.pair{min-height:19cqw;padding:2cqw 2.5cqw}
 .statsRow span{padding:1.3cqw .1cqw;background:#19132f;color:var(--dim)}
 .statsRow b{display:block;color:var(--accent);font-size:3.5cqw;margin-top:.6cqw}
 .pairNames{margin:1cqw .5cqw;line-height:1.45}
+/* Persistent improvements. Compact controls stay reachable on 360px screens. */
+.actions .homeTree{height:5.6cqh;grid-column:1/-1;justify-self:center;background:#263951;color:#98ffec;min-width:48cqw;padding:1cqw 4cqw;box-shadow:inset 0 0 0 .46cqw #3fb4ad,inset 0 1cqw #81f2dd,inset 0 -1cqw #12243f,0 .5cqw #110a20}
+.actions .homeTree img{width:5cqw}
+.homeTree,.pathWallet,.laneName,.sparkCost,.prepPaths,.runSparks span,.runWallet strong,.styleItems span,.yieldLine,.loreText{display:flex;align-items:center;gap:1.1cqw}
+.pathView{--glow:#8dffee}
+.pathView .head{margin-bottom:0}
+.pathWallet{justify-content:center;background:#231b39;border-radius:5cqw;border:.47cqw solid #71578f;width:max-content;max-width:100%;margin:1.6cqw auto .3cqw;padding:.75cqw 4cqw;color:#e8ddff;font-size:3.4cqw}
+.pathWallet b{height:4.5cqw;width:.42cqw;background:#654e81;margin:0 2.8cqw}
+.sparkCost{display:inline-flex;white-space:nowrap;gap:.25cqw;font-size:3.7cqw;line-height:1.15;vertical-align:middle}
+.sparkCost img,.runSparks img,.yieldLine img,.runWallet img,.prepPaths img{width:5.2cqw;height:5.2cqw;object-fit:contain}
+.pathWallet .sparkCost:first-child,.pathLane p b,.runWallet strong,.runSparks span:first-child,.yieldLine,.prepPaths button:first-child{color:#8dffee}
+.pathWallet .sparkCost{color:#ffdc67;font-weight:950}
+.pathView .pathBar{gap:1cqw;position:sticky;z-index:4;top:calc(-1 * var(--top));background:#513876;padding-top:var(--top);border-radius:0 0 2cqw 2cqw}
+.pathView .pathBar button{font-size:3.4cqw;flex:1 1 0;padding:1cqw .4cqw}
+.pathLane,.styleCard,.pathIntro,.armDetail,.awardStage,.runWallet,.yieldInfo{background:#251938;border:.5cqw solid #6e568a;box-shadow:inset 0 .5cqw #432d65,0 .62cqw #170f29;border-radius:3.2cqw;padding:2.5cqw 3cqw;margin:2.4cqw 0}
+.pathLane p,.pathIntro p,.styleCard p,.armDetail p,.yieldInfo p,.loreText p{margin:1cqw 0 0;line-height:1.3}
+.pathIntro{background:#372653}
+.pathIntro h2,.pathArms h3{color:#ffda73}
+.pathLane .laneName{gap:2.6cqw}
+.laneName>img{width:10cqw;object-fit:contain}
+.laneName>div,.styleCard .row>b{flex:1;min-width:0;overflow-wrap:anywhere}
+.laneName b{display:block;font-size:4cqw}
+.laneName strong,.styleCard.chosen small{color:var(--glow)}
+.laneName button{min-width:25cqw}
+.pathView small{color:var(--dim);font-size:3.1cqw;line-height:1.25}
+.laneSteps,.gunBranch{display:flex;align-items:center;justify-content:space-between;margin:2cqw 0 1.2cqw;gap:3cqw;position:relative}
+.laneSteps:before,.gunBranch:before{content:"";position:absolute;left:5%;right:5%;height:.8cqw;background:#654c81}
+.laneSteps i{background:#382951;position:relative;flex:1;text-align:center;color:#c6b1da;font-style:normal;border:.48cqw solid #55406e;font-size:3cqw;line-height:4.3cqw;border-radius:2cqw}
+.laneSteps .spent{background:#318b77;color:#aeffe0;border-color:#66d4ad}
+.laneSteps .at{border-color:#ffe66a;color:#ffed88}
+.pathLane .lit{background:#28575e;color:#a3ffdc;box-shadow:inset 0 .7cqw #56b5ad,inset 0 -.9cqw #17404c}
+.pathView .ascend,.awardGoal button{width:100%;margin-top:2cqw}
+.treeTotals{margin:2.1cqw 0;color:#e7dafa;font-size:3.3cqw}
+.treeTotals b{font-size:4cqw;color:#ffdf78}
+.schoolTabs{display:grid;grid-template-columns:repeat(4,1fr) 1.28fr;gap:1cqw;margin:1.8cqw 0}
+.schoolTabs.basePick{grid-template-columns:.97fr .88fr .78fr 1.03fr 1.1fr 1.4fr}
+.schoolTabs button{min-width:0;padding:1.1cqw .15cqw;gap:.3cqw;min-height:11cqw;flex-direction:column;font-size:2.9cqw;line-height:1.16}
+.schoolTabs button:not(.on){background:#251b3c;color:var(--school,#eee);box-shadow:inset 0 0 0 .45cqw #705491,0 .45cqw #190d24}
+.schoolTabs button.active{box-shadow:inset 0 0 0 .65cqw var(--school),0 .45cqw #190d24;background:#452e62}
+.schoolTabs button img{width:4.75cqw;height:4.75cqw}
+.prepPaths{margin:.3cqw 0 1.4cqw}
+.prepPaths button,.styleCard button,.laneName button,.armDetail button{min-height:9cqw;font-size:3.28cqw;padding:1.75cqw 2.3cqw;white-space:nowrap;gap:1cqw}
+.prepPaths button{flex:auto;background:#312249}
+.yieldLine{font-size:3.15cqw;justify-content:center;margin:0 auto}
+.yieldLine img{width:4cqw;height:4cqw}
+.gunBranch{gap:2cqw}
+.gunBranch:before{background:var(--tint);height:.62cqw}
+.gunBranch>*{width:16cqw;height:14cqw;position:relative;min-width:0;padding:.8cqw}
+.gunBranch>span{display:grid;place-items:center;background:#291d42;border-radius:2cqw;border:.45cqw solid var(--tint)}
+.gunBranch>button{background:#241737;box-shadow:inset 0 0 0 .46cqw #684a83}
+.gunBranch .have{box-shadow:inset 0 0 0 .55cqw var(--tint)}
+.gunBranch .ready,.styleCard.chosen{border-color:var(--tint)}
+.gunBranch>button.focus{background:#51365e;border-color:#ffe97e;box-shadow:inset 0 0 0 .55cqw #ffad43,0 0 1.6cqw #ffc94a77}
+.gunBranch img{width:94%;height:88%;object-fit:contain}
+.gunBranch small{position:absolute;right:-.6cqw;bottom:-.5cqw;font-weight:900;color:#92ffed;background:#241739;border-radius:1.7cqw;font-size:3.15cqw;padding:.2cqw 1cqw}
+.armDetail{border-color:var(--tint)}
+.armDetail small,.pathArms h3{color:var(--tint)}
+.armDetail h2{font-size:4.2cqw}
+.armDetail .row>div{min-width:0}
+.styleCard.chosen{background:linear-gradient(115deg,#3f345a,#281d42)}
+.styleCard button img{width:4.2cqw;height:4.2cqw;object-fit:contain}
+.styleCard details,.yieldInfo{margin-top:1.75cqw;font-size:3.25cqw}
+.styleCard summary,.yieldInfo summary{cursor:pointer;color:#ffda74}
+.styleItems{display:flex;flex-wrap:wrap;gap:1.2cqw;margin-top:1.4cqw;font-size:3.2cqw}
+.styleItems span{padding:.6cqw 1.6cqw;background:#161029;border-radius:3cqw}
+.styleItems img{width:5cqw;height:5cqw;object-fit:contain}
+.yieldInfo .row{padding:1cqw 0;border-bottom:.3cqw solid #8266ac66}
+.runWallet{text-align:center;margin:0;padding:2cqw 3cqw}
+.runWallet strong{justify-content:center;margin-bottom:1cqw}
+.runWallet>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8cqw 3.4cqw}
+.runWallet span{display:flex;justify-content:space-between;color:#ccbce3;font-size:3.2cqw}
+.runWallet span b{color:#ffdf79}
+.runSparks{font-size:3.35cqw;margin:.65cqw auto 1cqw;border-radius:1.8cqw;color:#e2cef7;background:#291c42;padding:.65cqw 2cqw}
+.closet{display:grid;grid-template-columns:repeat(6,1fr);gap:.84cqw}
+.closet button{min-width:0;height:14cqw;padding:1cqw}
+.closet img{width:100%;height:92%;object-fit:contain}
+.locked img:first-child{filter:saturate(.55);opacity:.65}
+.closet button.locked img:last-child,.looks button.locked img:last-child,.picks button.locked img:last-child{position:absolute;width:5.5cqw;height:6.4cqw;object-fit:contain;right:.4cqw;bottom:.4cqw}
+.picks.schoolRack{grid-template-columns:repeat(4,1fr)}
+.awardStage{text-align:center;background:radial-gradient(ellipse at center,#54408a,#231836);border-color:#a17ed5}
+.awardStage canvas{width:100%;height:auto;image-rendering:pixelated}
+.awardStage h2{color:#ffe784}
+.goalBar{height:2.3cqw;background:#564375;border-radius:2cqw;overflow:hidden;margin:1.55cqw 0}
+.goalBar i{display:block;height:100%;background:#62ebbb}
+.catalog>.picks:not(.bookGrid){margin:2cqw 0}
+.catalog .bookTop .bar{gap:.6cqw}
+.catalog .bookTop .bar button{font-size:2.95cqw;padding:.6cqw;min-width:0}
+.loreText{padding:1.5cqw 2cqw;background:#291c41;color:#dfc6ff;border-radius:2cqw;margin:1cqw 0;font-size:3.12cqw}
+.loreText img{width:8cqw;height:8cqw;object-fit:contain}
+.loreText p{font-size:3.12cqw;margin:0}
+@container (max-height:185cqw){
+ .schoolTabs button{min-height:9.7cqw}
+ .pathLane,.pathIntro{padding:2cqw 2.4cqw;margin:1.8cqw 0}
+ .pathLane p{font-size:3.22cqw}
+ .prepPaths button{min-height:8.75cqw}
+}
+
+#view.loadout:not(.gallery)>.bottom{position:sticky;bottom:calc(-1 * var(--bottom));z-index:3;background:linear-gradient(transparent,#241633 18%);padding:1.6cqw 0 var(--bottom);margin:1.8cqw 0 calc(-1 * var(--bottom))}
+#view.loadout:not(.gallery) .prepPaths button{min-height:9.4cqw}
+#view.loadout:not(.gallery) .yieldLine{font-size:3cqw}
+#view.loadout:not(.gallery) .mapPick button{min-height:10.4cqw}
+@container (min-aspect-ratio:4/9){
+ #view.loadout:not(.gallery) .rackPick button{height:11.8cqw}
+ #view.loadout:not(.gallery) .bar{padding:1cqw 0}
+ #view.loadout:not(.gallery) .picks{gap:1cqw}
+ #view.loadout:not(.gallery) .schoolTabs{margin:1cqw 0}
+}

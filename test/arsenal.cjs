@@ -10,7 +10,7 @@ const {Game,guns,arsenal,firearms,martial,machines,items,gearList,coursesFor,wea
   '\nreturn {Game,guns,arsenal,firearms,martial,machines,items,gearList,coursesFor,weapon,Rule,grip,inCut,rateScale,meleeRange,shieldPct,armBase,rebuildGear,visibleShot}')(math);
 const dt=1/60,near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 function start(h,i=0,mount=0,rules=0){
- const option={h,g:i,world:0,mode:2,mount,rules},game=new Game(option,[option]);
+ const option={h,g:i,world:0,mode:2,mount,rules,card:{core:[0,0,0],echo:[0,0,0],path:Array(10).fill(4),style:-1}},game=new Game(option,[option]);
  game.en=[];game.spawnCD=99;
  const p=game.ps[0],w=p.ws[0];
  const dummy=(x,y=0,base=p,kind=0)=>{
@@ -22,11 +22,11 @@ function start(h,i=0,mount=0,rules=0){
  };
  return {game,p,w,dummy,frames}
 }
-assert.equal(new Set([firearms,martial,machines].flatMap(a=>a.map(b=>b.name))).size,30);
+assert.equal(new Set([0,1,2,3,4].flatMap(h=>arsenal(h).map(b=>b.name))).size,230);
 for(let h=0;h<5;h++){
  const list=arsenal(h);
- assert.equal(list,h===2?martial:h===3?machines:firearms);
- assert.equal(list.length,guns.length);
+ assert.deepEqual(list.slice(0,10),(h===2?martial:h===3?machines:firearms).slice(0,10));
+ assert.equal(list.length,50);assert.equal(guns.length,10);
  for(let i=0;i<items.length;i++){
   const v=gearList(h)[i];
   assert.equal(v[0],items[i][0]);assert.deepEqual(v.slice(3),items[i].slice(3));
@@ -88,7 +88,7 @@ for(let i=0;i<10;i++){
  p.ws=[weapon(0),weapon(0),weapon(0)];game.fx=[];dummy(-40);
  frames(15,()=>p.ws.forEach((u,i)=>game.shoot(p,u,i,dt)));
  const starts=p.ws.map(v=>v.at);
- assert(starts[0]<starts[1]&&starts[1]<starts[2]);assert.notEqual(p.ws[1].foe,p.ws[0].foe)
+ assert(starts[0]<starts[1]&&starts[1]<starts[2]);assert.equal(p.ws[1].foe,p.ws[0].foe)
 }
 for(const i of [1,2,3,4,5,7,8,9]){
  const {dummy,frames}=start(2,i);

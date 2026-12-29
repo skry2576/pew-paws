@@ -1,23 +1,23 @@
 'use strict';
 // One real Legacy item at a time. Run from the project root with
 // node test/legacy.cjs [first] [last] > results.json
-// The inclusive range (0..120) permits smaller batches. 0 is a control.
-// Item n has index n-1. The consumable medkit is not inheritable.
+// The inclusive range (0..275) permits smaller batches. 0 is a control.
+// Item n has index n-1. Excludes medkit and used-once rescues.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
 let seed;
 const math=Object.assign(Object.create(Math),{random:()=>((seed=seed*16807%2147483647)/2147483647)});
-const {Game,Rule,heroes,loadoutPlans,items,gearList,validGift,maxhp}=new Function('Math',
- read('data')+'\n'+read('game')+'\nreturn {Game,Rule,heroes,loadoutPlans,items,gearList,validGift,maxhp}')(math);
+const {Game,Rule,heroes,loadoutPlans,items,gearList,validGift,maxhp,lastChance,fitsClass}=new Function('Math',
+ read('data')+'\n'+read('game')+'\nreturn {Game,Rule,heroes,loadoutPlans,items,gearList,validGift,maxhp,lastChance,fitsClass}')(math);
 const [start=0,end=items.length]=process.argv.slice(2).map(Number);
 assert(Number.isInteger(start)&&Number.isInteger(end)&&0<=start&&start<=end&&end<=items.length);
 const trials=10,table=[];
 for(let n=start;n<=end;n++){
  const legacy=n-1;
- if(n&&!validGift(legacy))continue;
+ if(n&&(!validGift(legacy)||lastChance(legacy)))continue;
  const slots=[];
  for(const [index,plan] of loadoutPlans.flat().entries()){
-  const {h,g}=plan;
+  const {h,g}=plan;if(n&&!fitsClass(h,legacy))continue;
   let survived=0,health=0,kills=0;
   for(let repeat=0;repeat<trials;repeat++){
    seed=1117247+repeat*3313+index*7331;

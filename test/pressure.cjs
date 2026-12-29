@@ -29,8 +29,8 @@ function arena(wave,mode=2,difficulty=1,count=1,rules=0){
   assert.equal(g.fx.findLast(f=>f.k==='cut').b,old*2)
  }
 }
-// Ordinary shots use a single narrow line, even on early waves with Honor.
-for(const w of [1,6,10,11,16,32,61]){
+// Ordinary marksmen only enter after the first boss.
+for(const w of [6,10,11,16,32,61]){
  for(const difficulty of [0,1,2,3]){
   const [g,p]=arena(w,2,difficulty);
   g.time=g.nextShell;g.reinforcements();
@@ -46,10 +46,10 @@ for(const w of [1,6,10,11,16,32,61]){
  const [g,p]=arena(10,2,1,1,Rule.honor);
  const e=g.spawn(0,146,3);e.gunner=true;g.bombard(e,p,true);
  const z=g.shells[0];assert(!z.hot&&onRail(p,z));
- p.y+=railWidth+1;e.y=p.y;e.hp=0;assert(!onRail(p,z));
+ p.y+=railWidth+1;e.y=p.y;assert(!onRail(p,z));
  const hp=p.hp;g.artillery(z.span+dt);g.artillery(.2);
  assert.equal(p.hp,hp);assert.equal(g.shells.length,0);assert(!scorched(g,p));
- g.bombard({...e,hp:1},p);g.artillery(z.span);const after=p.hp;
+ g.bombard(e,p);g.artillery(z.span);const after=p.hp;
  assert(after<hp);p.inv=0;g.artillery(.08);assert.equal(p.hp,after)
 }
 // On Walk, a veteran's narrow beam never burns the ground or blocks

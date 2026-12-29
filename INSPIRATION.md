@@ -1,0 +1,19 @@
+# Откуда взялись идеи
+
+## Миры и классы
+
+Для каждой из пяти коллекций созданы двадцать предметов со своими названиями, легендами и игровыми эффектами. В справочнике героя можно прочитать предание. Упоминания описывают источники вдохновения. Игровые свойства — авторская интерпретация.
+
+- Луна. [Сказки в собрании Афанасьева](https://ru.wikisource.org/wiki/Народные_русские_сказки_(Афанасьев)) и образы огня, зверей и волшебных предметов.
+- Неон. [Сказки братьев Гримм](https://sites.pitt.edu/~dash/grimmtales.html) и [легенда о крысолове из Гамельна](https://www.hameln.de/en/thepiedpiper/thepiedpiper/brothers-grimm).
+- Ёкодзуна. [Сборник японских сказок Яэ Тэодоры Одзаки](https://www.gutenberg.org/ebooks/4018) и мотивы ёкаев.
+- Левиафан. [Гидротермальные источники](https://oceanservice.noaa.gov/facts/vents.html), [гидролокаторы](https://oceanservice.noaa.gov/facts/sonar.html) и [подводные буи](https://argo.ucsd.edu/how-do-floats-work/).
+- Адмирал. Американские небылицы лесорубов, [хайдбихайнд](https://www.lib.lumberwoods.org/fc/hidebehind.html) и [ходэг](https://www.mobile.lumberwoods.org/lib/fclw/hodag.html).
+
+## Механики и оформление
+
+[Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) и [обсуждение перерождения](https://steamcommunity.com/app/1353300/discussions/0/5704366794249610751/) подсказали идею постоянной части развития. В Pew Paws обмениваются только законченные ветки общих улучшений. Оружие, стили и облики сохраняются.
+
+Вернуть героя в строй или заранее защитить от смертельного удара помогают разные механизмы. Для сравнения использованы [Risk of Rain](https://riskofrain.wiki.gg/wiki/Dio%27s_Best_Friend), [Risk of Rain 2](https://riskofrain2.wiki.gg/wiki/Power_Elixir) и [Risk of Rain Returns](https://riskofrainreturns.wiki.gg/wiki/Category%3ARare_Items). Карточки боссов [Ancient Wisp](https://riskofrainreturns.wiki.gg/wiki/Ancient_Wisp) и [Wandering Vagrant](https://riskofrainreturns.wiki.gg/wiki/Wandering_Vagrant) послужили примерами разных силуэтов и стадий атаки. Четыре босса Pew Paws, их пиксельные рисунки, замахи и зоны поражения созданы для этой игры.
+
+При проектировании использовались открытые рекомендации по [пиксельной графике](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/pixel-game/SKILL.md), [балансу](https://github.com/Yuki001/game-dev-skills/blob/main/skills/game-balance-analysis/SKILL.md), [интерфейсу](https://github.com/ProkStudio/skills/blob/main/skills/game/2d/game-ui-and-hud/SKILL.md) и [игровому звуку](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/build-game-audio-feedback/SKILL.md). Сторонние инструменты из этих репозиториев в игру не встроены.

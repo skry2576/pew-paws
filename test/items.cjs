@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const read=f=>fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8');
 const {Game,items,rollCost,interest,maxhp}=new Function('Math',read('data')+'\n'+read('game')+
  '\nreturn {Game,items,rollCost,interest,maxhp}')(Object.assign(Object.create(Math),{random:()=>.6}));
-assert.equal(items.length,120);
+assert.equal(items.length,275);
 assert.equal(new Set(items.map(a=>a[0])).size,items.length);
 assert.equal(items[26][0],'heal');assert.equal(items[35][0],'boom');
 const dt=1/60;
@@ -88,7 +88,11 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 }
 {
  for(let i=36;i<items.length;i++){
-  const [key,,,cost,max]=items[i];let [g,p]=start();
+  const [key,,,cost,max,,,{h=-1}={}]=items[i];let [g,p]=start({},h<0?3:h);
+  if(h>=0){
+   const [other,q]=start({},(h+1)%5);
+   assert(!other.pool(q).includes(i));other.addItem(q,i);assert.equal(q.it[key],0)
+  }
   assert(g.pool(p).includes(i));
   for(let rank=1;rank<=max;rank++){
    g.phase='shop';p.shop=[{key:i,cost}];p.coins=cost;g.action(0,'buy',0);

@@ -36,6 +36,7 @@ function hudExtras(p,boss){
   if(k===4){text=coursesFor(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
   if(k===5){text='Загадка · '+surpriseName(p.h,i);color=artifacts[15][3];icon=artifactIcons[15]}
   if(k===7){text=skillTrees[p.h][i][0]+' · '+numerals[r];color=tiers[r];icon=talentPins[p.h][i]}
+  if(k===8){text=gearList(p.h)[i][1]+' · спасение';color=tiers[3];icon=gearIcon(p.h,i)}
   if(k===6){text='Компенсация · +'+i;color=gold;icon=coinSprite}
  }else if(lab&&!lab.open&&game.wave===1&&time>5&&time<8){
   text='Подойди к домику со спиралью';color='#71ffc6';icon=labs[0]
@@ -105,7 +106,7 @@ const outfitView='<canvas id="outfit" width="640" height="296" aria-label="Об�
 function equipmentPanel(id=-1,stay=false){
  const p=game.ps[me],owned=wearIndex(p).flat(),ids=[...new Set([p.wearNow,...p.worn,...owned])].filter(i=>owned.includes(i));
  if(!ids.includes(id))id=ids[0]??-1;
- const heading=heroes[p.h][0]+' · '+(Wardrobe.names[p.h]?.[p.skin]||(p.h===3?'Бездна':'Классика'));
+ const heading=heroes[p.h][0]+' · '+suitName(p.h,p.skin);
  function details(i){
   if(i>=actionCount){
    const j=(i-actionCount)%3,[name,,effect]=skillTrees[p.h][j],rank=talent(p,j);
@@ -124,7 +125,7 @@ function equipmentPanel(id=-1,stay=false){
  }
  html+='</div>';
  if(id>=0){
-  html+='<p class="kitTip">На герое видны все находки и их копии. Нажми на значок, чтобы подсветить вещь.</p><div class="kitList">'+ids.map(i=>{
+  html+='<p class="kitTip">Нажми на находку, чтобы подсветить её. Повторы добавляют отделку и чешую на плаще.</p><div class="kitList">'+ids.map(i=>{
    const [name,,icon,col]=details(i);
    return '<button aria-label="'+name+'" data-go="inspectOne" data-n="'+i+'" class="'+(i===id?'on':'')+'" style="--tone:'+col+'">'+img(icon)+'</button>'
   }).join('')+'</div>'
@@ -211,9 +212,11 @@ function storeTools(p){
 function rememberItem(){
  if(!game||!game.ps[me])return;
  const current=game.ps[me].legacy;
- if(validGift(current)&&cfg.legacy!==current){cfg.legacy=current;persist()}
+ if(validGift(current)&&!lastChance(current)&&cfg.legacy!==current){cfg.legacy=current;persist()}
 }
 function specialBack(){
+ if(screenName==='paths'){closePath();return true}
+ if(screenName==='rebirth'){showPath();return true}
  if(screenName==='tactics'){closeField();return true}
  if(screenName==='setup'&&setupType==='heroes'){
   if(styleBack==='home')home();else setup(styleBack);return true

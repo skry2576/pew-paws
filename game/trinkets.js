@@ -1,6 +1,202 @@
 // Every item has its own 24px inventory illustration. The bright ridge and
 // reflected edge stay inside the silhouette, including on the smaller shop tiles.
-const itemSprites=items.map(([key])=>pixels(24,24,(R,E,L,P,S)=>{
+// Each form has a dedicated pixel silhouette. Accent, clasp and metal trim
+// distinguish the five schools without adding a separate rarity badge.
+function enamelOf(i){
+ const meta=items[i][7],tone=meta.s>=0?schools[meta.s][1]:meta.h>=0?heroes[meta.h][4]:tiers[items[i][5]];
+ const shade=['#ad3548','#507530','#26699a','#783da5','#ae396d'][meta.s]||['#753983','#3e7131','#275c8e','#a23640','#99601f'][meta.h]||'#ad3246';
+ const trim=['#ffd575','#95efc4','#f3afa9','#81dbeb','#efb36c'][meta.h]||['#c5fcff','#ffb753','#ed90fc','#f9ee8b'][i%4];
+ return [tone,shade,trim]
+}
+function drawRelic(i,R,E,L,P,S){
+ const row=items[i],{form,h,s}=row[7],key=row[0];
+ const [a,b,m]=enamelOf(i),d='#281833',v='#fff5d6',u='#696082',g='#c7b6ba',k='#764247';
+ function jewel(x,y,r=3){
+  P(b,x-r,y,x,y-r,x+r,y,x,y+r+1);P(a,x-r+1,y,x,y-r+1,x+r-1,y,x,y+r-1);
+  R(x-1,y-1,2,2,v)
+ }
+ function orb(x,y,r=7){
+  E(x,y,r,r,b);E(x,y-1,r-1,r-1,a);S(m,x-r+2,y-1,x-2,y-r+1,x+2,y-r+1);
+  R(x-3,y-4,2,2,v);R(x+1,y-3,1,1,v)
+ }
+ function buckle(x,y){
+  R(x-3,y-2,7,5,k);R(x-2,y-2,5,4,m);R(x-1,y-1,3,2,b);R(x,y-1,2,1,v)
+ }
+ if(key==='hourglass'){
+  R(5,2,14,3,k);R(5,2,14,1,m);R(5,19,14,3,k);R(5,19,14,1,m);
+  for(let x of [6,17])R(x,4,1,15,m);
+  P(g,7,5,16,5,15,9,12,12,16,18,7,18,11,12,8,9);
+  P(a,8,7,15,7,12,11,11,11);P(a,8,18,11,15,13,15,15,18);
+  R(11,10,1,7,m);R(8,5,2,2,v);R(13,15,1,2,v);return
+ }
+ switch(form){
+ case 'feather': case 'tail': case 'ear':
+  P(b,3,20,5,11,9,6,18,2,21,5,18,12,14,15,9,15,10,17);
+  P(a,6,15,9,8,19,3,18,9,14,13);
+  S(m,3,21,11,11,16,7);L(12,10,13,7,v);L(10,12,15,12,b);
+  if(form==='feather'){E(16,7,3,3,m);E(16,7,2,2,b);R(15,6,2,2,v)}
+  if(form==='ear'){L(8,11,11,9,d,2);R(6,17,6,2,m)}
+  break;
+ case 'stove': case 'chest': case 'tank': case 'pot': case 'drum':
+  if(form==='stove'){R(5,2,5,10,k);R(4,2,7,2,m)}
+  if(form==='tank'){R(9,2,5,4,u);R(10,2,3,2,a)}
+  E(12,13,9,8,d);R(4,7,16,12,b);E(12,7,8,3,a);R(5,9,14,8,b);
+  E(12,7,7,2,form==='pot'?d:m);R(6,10,2,6,a);R(4,17,16,2,m);
+  if(form==='drum'){
+   for(let x=5;x<18;x+=5)S(m,x,10,x+2,16,x+5,10);
+   L(3,2,12,7,k,2);L(4,2,13,7,v)
+  }else if(form==='stove'||form==='pot'){E(12,14,4,4,d);P(a,9,16,11,12,12,14,14,11,15,16);R(11,15,2,2,m)}
+  else buckle(13,13);
+  break;
+ case 'mask':case 'shield':case 'scale':
+  P(b,3,4,10,5,12,2,15,5,21,4,19,15,12,21,5,15);
+  P(a,5,6,11,7,12,4,15,7,19,6,17,14,12,18,7,14);
+  S(m,5,8,7,14,12,18,17,14,19,8);
+  if(form==='mask'){
+   for(let j of [-1,1]){L(12+j*6,8,12+j*2,11,d,2);R(12+j*4,11,2,1,v)}
+   R(10,14,5,2,d);R(11,14,1,1,v);R(13,14,1,1,v)
+  }else{if(form==='scale')for(let j=0;j<3;j++)S(b,7,7+j*3,12,10+j*3,17,7+j*3);else jewel(12,10,4)}
+  break;
+ case 'glove':
+  P(b,5,17,2,10,4,8,7,10,7,5,9,3,12,4,13,2,16,3,17,5,20,5,21,10,19,14,16,17,16,21,5,21);
+  R(8,5,10,8,a);E(13,12,6,5,a);R(4,10,3,5,a);
+  for(let x of [10,14,18]){R(x,5,2,4,m);R(x,4,2,2,v);R(x-1,9,3,2,b)}
+  R(5,16,13,4,b);R(5,16,13,1,m);buckle(11,18);break;
+ case 'staff':case 'brush':case 'flute':case 'drill':case 'bolt':
+  L(3,18,17,4,k,4);L(3,18,17,4,m,2);L(5,19,17,7,b);
+  for(let x of [5,9,13])L(x,19-x,x+3,22-x,b,2);
+  if(form==='staff'){
+   E(16,7,6,6,b);E(16,6,5,5,d);jewel(16,6,4);
+   S(a,12,10,10,9,11,4,14,2);L(15,12,20,9,m)
+  }else if(form==='flute'){for(let x of [9,12,15])R(x,21-x,2,2,d);R(3,16,4,4,a)}
+  else if(form==='brush'){P(a,12,9,15,3,21,1,20,8,15,12);L(15,7,19,3,v)}
+  else if(form==='bolt'){R(12,5,8,7,u);L(12,3,19,10,g,3);L(13,3,20,10,v)}
+  else{P(u,7,11,21,2,13,17);for(let x=8;x<17;x+=4)L(x,15-Math.floor(x/2),x+4,18-Math.floor(x/2),a,2)}
+  break;
+ case 'bottle':case 'flask':case 'lantern':case 'chimney':
+  if(form==='lantern'){E(12,7,5,5,m);E(12,7,4,4,d)}
+  else{R(9,2,6,6,k);R(10,2,4,2,m);R(8,5,8,2,g)}
+  if(form==='chimney'){R(7,7,10,14,u);R(8,7,3,14,g);S(a,7,17,12,14,10,11,16,9);R(5,18,14,3,d);break}
+  E(12,14,8,7,u);R(8,6,8,5,g);E(12,14,7,6,g);
+  P(b,5,13,10,11,17,12,19,16,16,19,9,20,6,17);
+  E(12,15,6,3,a);R(7,11,2,5,v);R(9,9,2,2,v);R(14,14,2,2,m);
+  if(form==='lantern'){R(4,8,16,2,k);R(4,18,16,3,k);R(11,11,2,5,v);R(5,19,14,1,m)}
+  if(form==='flask')buckle(13,15);break;
+ case 'fruit':case 'bud':case 'cap':case 'bell':
+  if(form==='cap'){
+   R(9,11,7,10,k);R(10,12,4,8,v);E(12,11,10,5,b);E(12,9,9,6,a);
+   R(4,11,16,3,b);R(7,5,4,3,v);R(14,8,3,2,m);R(5,9,2,2,m);break
+  }
+  if(form==='bell'){
+   E(12,5,3,3,k);E(12,5,1,1,m);E(12,19,3,2,b);E(12,11,7,7,b);
+   P(a,4,17,7,7,15,6,20,17);R(3,16,18,3,m);R(8,8,2,6,v);break
+  }
+  E(9,13,7,7,b);E(14,13,7,7,a);E(9,12,5,5,a);
+  L(11,8,14,2,k,2);E(8,5,4,2,m);R(5,10,3,3,v);R(8,9,2,1,v);break;
+ case 'crown':case 'horn':
+  if(form==='horn'){
+   P(b,3,3,7,4,11,11,19,12,21,20,14,21,7,18,4,12);
+   P(a,5,5,10,13,18,14,18,18,11,18,6,13);
+   L(13,12,12,19,m,2);L(18,11,19,20,m,2);L(5,5,8,11,v);break
+  }
+  P(b,2,4,8,10,12,2,16,10,22,4,19,19,5,19);
+  P(a,4,8,9,13,12,5,15,13,20,8,18,16,6,16);
+  R(5,16,15,2,m);jewel(12,13);R(11,2,3,3,v);break;
+ case 'crystal': case 'tooth':
+  if(form==='tooth'){
+   P(b,4,4,8,2,18,5,19,12,16,18,6,22,11,14,9,10,4,9);
+   P(v,5,5,16,6,18,12,14,17,9,20,13,13,10,9,6,9);
+   R(5,5,13,3,a);L(12,9,13,13,m);break
+  }
+  P(b,2,8,8,3,17,3,21,9,13,21,10,21);
+  P(a,3,8,9,4,16,4,20,9,12,19);S(m,8,4,6,9,12,18,15,9,13,4);
+  R(4,8,16,1,v);R(7,5,3,2,v);break;
+ case 'boots':
+  P(b,6,3,20,3,18,16,21,20,3,20,2,16,4,13,8,12);
+  P(a,8,5,19,5,16,13,17,17,4,17,6,14,10,13);
+  R(6,3,15,4,m);R(6,3,11,1,v);R(3,18,18,3,d);R(4,18,16,1,m);
+  L(8,12,14,15,b,2);L(5,15,8,14,v);buckle(15,10);break;
+ case 'belt':case 'scarf':case 'cape':case 'rope':
+  if(form==='cape'){
+   P(b,2,20,6,7,10,3,17,4,22,21,15,18,11,22,8,17);
+   P(a,4,18,9,6,15,6,19,17,14,14,11,19,8,14);
+   E(12,6,6,4,m);E(12,5,5,3,d);jewel(12,10,3);break
+  }
+  if(form==='scarf'){P(b,12,9,3,18,9,17,7,22,19,11);R(11,12,5,9,a);R(11,17,5,2,m)}
+  if(form==='rope'){
+   for(let j=0;j<3;j++){E(11+j,11+j,9-j,8-j,b);E(11+j,11+j,8-j,7-j,a);E(11+j,11+j,7-j,6-j,d)}
+   L(10,15,19,21,m,2);break
+  }
+  E(12,11,10,6,b);R(2,10,21,5,a);E(12,8,9,3,d);
+  S(m,3,13,10,16,18,15,21,13);buckle(14,14);break;
+ case 'flame':
+  P(b,4,18,3,9,8,12,10,2,16,11,19,6,21,16,15,21,9,21);
+  P(a,6,17,9,14,11,7,15,15,18,12,17,18,12,20);
+  P(m,9,19,12,12,15,19);R(11,17,2,3,v);break;
+ case 'branch':
+  S(k,4,21,10,16,13,5,18,2);L(5,21,15,6,k,2);
+  for(const [x,y,j] of [[6,10,1],[14,4,-1],[18,12,-1],[7,15,1]]){
+   P(b,x+j*5,y+4,x-j*3,y,x-j*2,y-4,x+j*3,y-2);
+   P(a,x+j*4,y+2,x-j*2,y-1,x-j*2,y-3,x+j*2,y-1);L(x,y-1,x+j*3,y+2,m)
+  }
+  R(11,14,3,3,v);break;
+ case 'hook':case 'anchor':case 'key':
+  if(form==='key'){
+   L(3,18,16,5,k,4);L(3,18,16,5,m,2);orb(16,7,5);E(16,7,2,2,d);
+   L(5,17,8,20,a,2);L(8,14,10,16,a,2);break
+  }
+  E(12,5,4,4,b);E(12,5,2,2,d);R(10,8,5,12,b);R(11,8,3,12,g);R(11,8,1,9,v);
+  const sides=form==='hook'?[1]:[-1,1];
+  for(let j of sides){
+   P(u,12,21,12+j*8,16,12+j*9,10,12+j*4,13,12+j*6,14,12,17);
+   L(12,19,12+j*6,15,a,2);R(12+j*8,11,2,2,m)
+  }
+  R(5,8,15,3,a);R(6,8,11,1,v);break;
+ case 'coil':case 'valve':case 'dish':
+  if(form==='coil'){
+   R(9,3,7,17,u);R(10,3,2,14,g);R(6,18,12,3,b);
+   for(let j=0;j<4;j++){L(5,6+j*3,17,4+j*3,b,3);L(5,6+j*3,17,4+j*3,a,2);R(6,6+j*3,3,1,v)}
+   R(11,1,3,3,m)
+  }else if(form==='dish'){
+   R(10,13,4,7,u);R(6,19,13,3,g);E(11,12,8,6,b);
+   P(a,2,6,7,13,14,16,19,19,10,18,5,15);
+   L(3,5,19,17,v,2);L(11,11,16,5,g,2);E(17,5,3,3,m);R(17,4,2,2,v)
+  }else{
+   E(12,12,10,10,b);E(12,12,9,9,a);E(12,12,6,6,d);
+   for(let j=0;j<6;j++){const t=j*TAU/6;L(11,11,11+Math.round(cos(t)*7),11+Math.round(sin(t)*7),g,2)}
+   jewel(12,12,4);S(v,4,10,6,6,10,4)
+  }
+  break;
+ case 'seal':case 'badge':case 'buoy':case 'mirror':case 'eye':case 'clock':case 'orb':case 'locket':case 'gauge':
+  if(form==='badge'||form==='seal'){
+   P(b,12,1,15,8,22,9,17,14,18,21,12,18,5,21,7,14,2,9,9,8);
+   P(m,12,3,14,10,20,10,15,14,16,19,12,16,8,19,9,14,4,10,10,10);
+   jewel(12,12,4);break
+  }
+  if(form==='locket'){P(k,4,2,9,2,15,11,10,12);P(m,19,2,14,2,9,11,14,12);orb(12,14);jewel(12,14);break}
+  if(form==='mirror'){L(5,20,15,9,k,3);L(5,20,15,9,m);orb(14,9,8);E(14,9,5,6,g);L(10,9,15,4,v,2);L(14,12,18,8,v);break}
+  orb(12,12,9);
+  if(form==='eye'){E(12,12,7,5,v);E(12,12,4,5,b);R(11,8,3,8,d);R(10,9,2,2,v)}
+  if(form==='orb'){L(6,16,17,7,m);jewel(12,12,4)}
+  if(form==='buoy'){
+   R(10,3,5,18,v);R(3,10,18,5,v);E(12,12,5,5,b);E(12,12,4,4,d);R(7,6,2,2,m)
+  }
+  if(form==='clock'||form==='gauge'){
+   E(12,12,6,6,d);
+   for(const [x,y] of [[12,7],[7,12],[17,12],[12,17]])R(x,y,1,1,v);
+   L(12,12,16,8,a,2);if(form==='clock')L(12,12,9,9,m,2);E(12,12,1,1,v)
+  }
+  break;
+ default:throw Error('Missing relic form '+form)
+ }
+ // Small inlaid enamel pins keep differently crafted members of a family distinct.
+ const n=(i-120)%9;
+ const x=6+n,y=9+(i*7%5);
+ if(h>=0){R(x,y,2,2,b);R(x,y,1,1,m)}
+ if(s>=0&&h<0){R(7+s*2,12,2,2,b);R(7+s*2,12,1,1,v)}
+}
+const itemSprites=items.map(([key],i)=>pixels(24,24,(R,E,L,P,S)=>{
+ if(i>=oldItemCount)return drawRelic(i,R,E,L,P,S);
  const [dk,plum,violet,lilac,pink,rose,red,fire,peach,lemon,mint,teal,sea,sky,blue,ice,white]=
  ['#241433','#643471','#a75bdd','#dd9cff','#ff97bf','#ed4568','#ac2d46','#ff752b','#ffbc77','#fff583','#9aff9b','#32d4a6','#167987','#55d8ff','#3870c1','#acfaff','#fff7de'];
  const [metal,steel,silver]=iron.slice(2,5);

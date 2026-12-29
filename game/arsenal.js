@@ -248,7 +248,84 @@ const modulesArt=machines.map(({key,color})=>pixels(38,29,(R,E,L,P,S)=>{
  }
 }));
 
-const dojoIcons=dojoArt.map((img,i)=>{
+// All variants retain their family's collision origin, guard and animation.
+// Additions are stamped on the native pixel grid, before zoom and recoil.
+function forge(base,h,g){
+ if(g<10)return base;
+ const w=base.width,height=base.height,im=sheet(w,height),c=im.getContext('2d');
+ const d=designDepth(g),s=schoolOf(h,g),f=familyOf(g),hue=schools[s][1];
+ const low=['#ac344a','#437138','#255892','#653ca1','#ac275a'][s];
+ const trim=['#eb9efe','#d3f66c','#ffdf72','#78ffdd','#f4a144'][h];
+ const anchor=h===2?[20,19,25,27,18,18,17,24,21,29][f]:h===3?15:15;
+ const y=Math.floor(height/2);
+ const rear=pixels(w,height,(R,E,L,P,S)=>{
+  const x=anchor;
+  if(h===0){
+   P(low,3,y,2,2,6,4,10,2,12,y);S(hue,3,3,5,6,10,3,10,6);
+   if(d>=3)P(trim,3,y,2,height-3,11,y+2)
+  }
+  if(h===1){
+   for(let j=0;j<d;j++){
+    const a=4+j*4;P(low,a+3,y,a,2,a+3,3,a+7,y);L(a+1,3,a+4,6,hue)
+   }
+   P(trim,4,y,2,y+6,9,y)
+  }
+  if(h===4){
+   L(3,y-5,7,y+2,low,3);R(4,y-6,8,3,trim);R(7,y-7,3,4,hue);
+   if(d%2===0)for(let j=-1;j<=1;j++)L(17,y+1,12+5*j,y+6,low,2)
+  }
+  if(h===2||h===3){
+   const a=h===2?x:17;
+   for(const j of [-1,1]){
+    const cy=y+j*(6+d);
+    if(d===1||d===4){P(low,a-5,y,a-10,cy,a-4,cy,a+7,y);L(a-8,cy,a-2,cy-j*3,hue,2)}
+    if(d===2||d===4){P(low,a,y,a+8,cy+j,a+13,cy,a+5,y);L(a+4,cy-j*2,a+11,cy,trim,2)}
+    if(d===3){E(a+3,cy,4,3,low);E(a+3,cy-1,2,2,hue);R(a+2,cy-2,3,1,ivory)}
+    if(h===3){R(3,y-8,4,16,low);R(4,y-7,2,12,hue);R(5,cy-j*2,5,2,trim)}
+   }
+  }
+ });
+ c.drawImage(rear,0,0);c.drawImage(base,0,0);
+ const face=pixels(w,height,(R,E,L,P,S)=>{
+  const x=anchor;
+  if(h===2){
+   if(f===0||f===4){
+    for(let j=-1;j<2;j++){const v=y+j*5;P(low,25,v-2,28+d*2,v,25,v+2);L(26,v-1,28+d*2,v,hue)}
+   }else if(f===6||f===1){
+    for(const sign of [-1,1]){S(low,x+2,y,x+6,y+sign*7,x+12,y+sign*5);L(x+5,y+sign*7,x+12,y+sign*6,hue)}
+   }else{
+    const reach=f===5?37:f===8?31:36;
+    P(low,x,y+1,reach-7,y-2-d,reach,y-3,reach-5,y+1);
+    S(hue,x,y,reach-6,y-d-2,reach,y-3);L(x,y,reach-5,y-1,ivory)
+   }
+  }else if(h===3){
+   for(let j=0;j<d;j++)R(7+j*3,y+4,2,2,trim);
+   R(x+4,y-4,4+d,2,low);R(x+5,y-4,3+d,1,hue);
+   if([4,6,7,9].includes(f)){L(x-4,y+6,x+6,y+6,trim);R(x+1,y-8,3,3,hue)}
+   else{R(w-9,y-3,3,7,low);R(w-8,y-2,1,5,hue)}
+  }else{
+   R(6,y-2,17,4,low);R(7,y-2,15,2,hue);R(8,y-2,4,1,ivory);
+   if(d===1){R(17,y-5,8,2,low);R(19,y-5,5,1,hue)}
+   if(d===2){R(18,y+2,9,2,trim);R(24,y+2,6,2,hue)}
+   if(d===3){R(x-4,y-6,11,3,low);R(x-3,y-6,8,1,trim);R(x+4,y-5,2,2,ivory)}
+   if(d===4){P(low,19,y,24,y-6,29,y-5,25,y-1);S(hue,20,y-1,24,y-5,28,y-5);L(18,y+1,28,y+6,trim,2)}
+   R(8,y,3,2,trim);R(23,y-2,2,4,hue)
+  }
+  if(s===0)P(hue,x-3,y+1,x-1,y-4,x+1,y-2,x+3,y-5,x+4,y+1,x,y+3);
+  if(s===1){E(x,y,3,3,low);E(x,y,2,2,hue);R(x-2,y-4,3,3,hue)}
+  if(s===2){P(hue,x-4,y,x,y-4,x+5,y,x,y+4);R(x,y-2,1,5,ivory)}
+  if(s===3){E(x,y,4,3,hue);E(x,y,2,2,ink);L(x-4,y+1,x+3,y-1,trim)}
+  if(s===4)for(const [a,b] of [[-2,0],[1,-2],[2,2]])E(x+a,y+b,2,2,hue);
+  R(x-1,y-1,2,2,ivory)
+ });
+ c.drawImage(face,0,0);return im
+}
+const ordnance=heroes.map((_,h)=>specialRack(h)?[]:arsenal(h).map((v,g)=>forge(weaponSprites[familyOf(g)],h,g)));
+for(let i=10;i<armCount;i++){
+ dojoArt[i]=forge(dojoArt[i],2,i);modulesArt[i]=forge(modulesArt[i],3,i)
+}
+const dojoIcons=dojoArt.map((img,j)=>{
+ const i=familyOf(j);
  const out=sheet(46,40),c=out.getContext('2d');
  c.imageSmoothingEnabled=false;
  const stamp=(x,y,a,scale=1)=>{
@@ -264,7 +341,7 @@ const installationIcons=modulesArt.map(img=>{
  const out=sheet(44,40),c=out.getContext('2d');c.imageSmoothingEnabled=false;
  pic(c,turretBase,22,28,1.21);pic(c,img,22,15,1);return out
 });
-const armArt=(h,g)=>h===2?dojoIcons[g]:h===3?installationIcons[g]:weaponSprites[g];
+const armArt=(h,g)=>h===2?dojoIcons[g]:h===3?installationIcons[g]:ordnance[h][g];
 
 // Small carried items are still identifiable when copied onto the outfit.
 const dojoTokens={
@@ -352,7 +429,7 @@ const turnTo=(a,b,u)=>a+Math.atan2(sin(b-a),cos(b-a))*u;
 function clubPose(p,w,t){
  const u=w.span?(t-w.at)/w.span:1;
  const key=martial[w.g].key,side=guardSide(p,w,t);
- const [gx,gy,ga,scale,hx,hy,ha,span]=guards[w.g];
+ const [gx,gy,ga,scale,hx,hy,ha,span]=guards[familyOf(w.g)];
  const dual=key==='fists'||key==='claw'||key==='tonfa';
  const straight=key==='spear'||key==='guard'||key==='fists';
  const heavy=key==='fists'&&w.n%3===0;
@@ -469,6 +546,7 @@ function drawMelee(c,p,w,t){
  stamp(near,rig.cross);
  for(const [paw,j] of [[far,-lead],[near,lead]]){
   if(!worn)pic(c,wrappedPaw,paw.x,paw.y,1,j<0);
+  wristGear(c,p,paw.x,paw.y,j,worn,t);
   if(mutated(p,7))pic(c,anatomy[7],paw.x+4*j,paw.y+4,.43,j<0)
  }
  c.restore()
@@ -487,7 +565,7 @@ function drawModule(c,o,w,t,i=0,fixed=false){
   }
   pic(c,gunCradle,x,y+8,1.16);box(c,x-3,y+9,6,2,d.color)
  }
- const upright=[4,6,7,9].includes(w.g);
+ const upright=[4,6,7,9].includes(familyOf(w.g));
  c.save();c.translate(x,y-(fixed?1:0));
  if(upright){c.translate(0,-kick*3);if(dx<0)c.scale(-1,1)}
  else{c.rotate(a);if(dx<0)c.scale(1,-1);c.translate(-kick*3,0)}
@@ -506,11 +584,11 @@ function previewAttack(p,w,t,o,target){
   return {...f,k:'cut',b:meleeRange(p,w),side:w.n%2?1:-1,t:t+w.span*.36,heavy:w.n%3===0}
  }
  const x=o.x+cos(a)*14,y=o.y+sin(a)*14;
- if(w.g===5)return {...f,k:'flame',b:103};
- if(w.g===4)return {...f,x,y,k:'zap',r:target.x,b:target.y};
- if(w.g===7||w.g===9)return {...f,...target,k:w.g===7?'frost':'well',r:w.g===7?43:62};
- if(w.g===6)return {...f,...target,k:'plant',r:29};
- if(w.g===2||w.g===8)return {...f,x,y,k:'ray',r:target.x,b:target.y,size:w.g===2?4:2.5};
+ if(familyOf(w.g)===5)return {...f,k:'flame',b:103};
+ if(familyOf(w.g)===4)return {...f,x,y,k:'zap',r:target.x,b:target.y};
+ if(familyOf(w.g)===7||familyOf(w.g)===9)return {...f,...target,k:familyOf(w.g)===7?'frost':'well',r:familyOf(w.g)===7?43:62};
+ if(familyOf(w.g)===6)return {...f,...target,k:'plant',r:29};
+ if(familyOf(w.g)===2||familyOf(w.g)===8)return {...f,x,y,k:'ray',r:target.x,b:target.y,size:familyOf(w.g)===2?4:2.5};
  return {...f,x,y,travel:true}
 }
 function arcBand(c,x,y,r,start,end,color,w){
@@ -582,8 +660,8 @@ function classFx(c,f,t,full){
   }
   if(f.travel){
    c.translate(105*u,0);
-   if(b===1){c.rotate(12*u);pic(c,sawBlade,0,0)}
-   else if(b===3)for(const j of [-1,0,1])pic(c,missile,0,j*22*u);
+   if(familyOf(b)===1){c.rotate(12*u);pic(c,sawBlade,0,0)}
+   else if(familyOf(b)===3)for(const j of [-1,0,1])pic(c,missile,0,j*22*u);
    else for(const j of [-1,1])box(c,0,j*5,9,3,gold)
   }
  }else if(k==='ray'){

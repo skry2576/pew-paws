@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const read=k=>fs.readFileSync(path.join(__dirname,k),'utf8');
-const {Game,actionCount,visibleEnemy,visibleShot,extraOptions,netActions}=new Function(read('data.js')+'\n'+read('game.js')+'\nreturn {Game,actionCount,visibleEnemy,visibleShot,extraOptions,netActions};')();
+const {Game,actionCount,visibleEnemy,visibleShot,visiblePlayer,extraOptions,netActions}=new Function(read('data.js')+'\n'+read('game.js')+'\nreturn {Game,actionCount,visibleEnemy,visibleShot,visiblePlayer,extraOptions,netActions};')();
 const file=path.join(__dirname,'Pew-Paws.html');
 if(!fs.existsSync(file))require('./build.cjs');
 const rooms=new Map(),host=process.env.LAN==='1'?'0.0.0.0':'127.0.0.1',port=Number(process.env.PORT)||8174;
@@ -16,12 +16,12 @@ function allowedRate(ip,join){
 }
 function player(cfg){
  if(!cfg||!extraOptions(cfg))throw Error();
- for(const [k,max] of Object.entries({h:4,g:9,mount:2,mode:2,world:3}))if(!Number.isInteger(cfg[k])||cfg[k]<0||cfg[k]>max)throw Error();
- return {cfg:{h:cfg.h,g:cfg.g,mount:cfg.mount,mode:cfg.mode,difficulty:cfg.difficulty,world:cfg.world,looks:cfg.looks,rules:cfg.rules,legacy:cfg.legacy},token:crypto.randomBytes(20).toString('hex'),at:Date.now(),seq:0,joy:{x:0,y:0}}
+ for(const [k,max] of Object.entries({h:4,g:49,mount:2,mode:2,world:3}))if(!Number.isInteger(cfg[k])||cfg[k]<0||cfg[k]>max)throw Error();
+ return {cfg:{h:cfg.h,g:cfg.g,mount:cfg.mount,mode:cfg.mode,difficulty:cfg.difficulty,world:cfg.world,looks:cfg.looks,rules:cfg.rules,legacy:cfg.legacy,card:cfg.card},token:crypto.randomBytes(20).toString('hex'),at:Date.now(),seq:0,joy:{x:0,y:0}}
 }
 function snapshot(g,last){
  const {blasts,echoes,...rest}=g;
- return {...rest,fx:g.fx.filter(x=>x.id>last),shots:g.shots.map(visibleShot),en:g.en.map(visibleEnemy)}
+ return {...rest,ps:g.ps.map(visiblePlayer),fx:g.fx.filter(x=>x.id>last),shots:g.shots.map(visibleShot),en:g.en.map(visibleEnemy)}
 }
 const allowed=new Set(netActions);
 const server=http.createServer((req,res)=>{

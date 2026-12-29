@@ -162,10 +162,15 @@ const flyingEars=[castHead(1,false,-1),faceSprites[1],castHead(1,false,1)];
 
 // The floor is row 56 and the aiming pivot is (32,44). Offset the upper
 // body during a gait, keeping the support foot in contact with the ground.
+function classicJoints(h){
+ const joints={feet:[],hands:[]};
+ joints.put=(part,x,y,angle=0)=>joints[part].push({x:(x-(h===2?36:32))*1.25,y:(y-(h===2?38:32))*1.25-(h===2?23:15),angle});
+ return joints
+}
 function castFrame(h,pose,holding,form){
  if(h===2)return sumoFrame(pose,holding,form);
  if(h!==0)return trackFrame(h,pose,holding);
- const state=Wardrobe.gait(h,pose),step=sin(state.phase),lift=-state.lift;
+ const joints=classicJoints(h),state=Wardrobe.gait(h,pose),step=sin(state.phase),lift=-state.lift;
  const swing=Math.round(step*3),y=43-lift,idle=pose===Wardrobe.rest+1?1:0;
  const {coal,shadow,fur,glint,pink,light,cream,shade,toe,violet,iris,edge,grape,navy,blue,periwinkle,lime,lemon}=furColors;
  const base=pixels(64,64,(R,E,L,P,S)=>{
@@ -184,6 +189,7 @@ function castFrame(h,pose,holding,form){
   }
   for(const j of [-1,1]){
    const leg=state.leg(j),x=32+j*6+leg.dx,heel=54+leg.dy;
+   joints.put('feet',x+1,heel,leg.angle);
    L(32+j*4,y+3,x,heel-3,shadow,6);
    E(x,heel-3,4,5,coal);E(x+1,heel,4,2,coal);
    R(x-2,heel-2,6,3,fur);R(x-1,heel-2,3,1,glint)
@@ -199,6 +205,7 @@ function castFrame(h,pose,holding,form){
  if(!holding)c.drawImage(pixels(64,64,(R,E,L,P,S)=>{
   for(const j of [-1,1]){
    const arm=state.leg(j).arm,x=32+j*10+Math.round(arm*5),v=y-Math.round(4*arm);
+   joints.put('hands',x+2,v+2);
    L(32+9*j,y-4,x,v-2,coal,8);L(32+9*j,y-4,x,v-2,grape,6);
    E(x,v-2,5,5,coal);E(x,v-3,4,4,grape);
    S(iris,x-3,v-4,x-3,v-2,x-1,v);
@@ -206,10 +213,10 @@ function castFrame(h,pose,holding,form){
    R(x,v,2,1,glint)
   }
  }),0,0);
- return base
+ base.joints=joints;return base
 }
 function trackFrame(h,pose,holding){
- const state=Wardrobe.gait(h,pose),move=state.running,t=state.phase,up=-state.lift;
+ const joints=classicJoints(h),state=Wardrobe.gait(h,pose),move=state.running,t=state.phase,up=-state.lift;
  const rabbit=h===1,y=43-up,sky='#443962',deep='#271637';
  const {pink,cream,navy,blue,periwinkle,lemon}=furColors,green='#c6f136',ivory='#fff4ef';
  const frame=pixels(64,64,(R,E,L,P,S)=>{
@@ -222,6 +229,7 @@ function trackFrame(h,pose,holding){
   }
   for(let j of [1,-1]){
    const leg=state.leg(j),stride=leg.dx,heel=55+leg.dy;
+   joints.put('feet',32+j*(rabbit&&!move?10:9)+stride,heel-1,leg.angle);
    if(rabbit){
     let x=32+j*(move?9:10)+stride,knee=33+j*6+Math.round(stride*.5);
     L(29+j*4,y,knee-3,heel-8,deep,7);L(knee-3,heel-8,x-3,heel-4,deep,7);
@@ -262,6 +270,7 @@ function trackFrame(h,pose,holding){
  if(!holding)c.drawImage(pixels(64,64,(R,E,L,P,S)=>{
   for(let j of [1,-1]){
    const arm=state.leg(j).arm,x=32+j*(rabbit?9:12)+Math.round(arm*(rabbit?5:4)),v=y-Math.round(arm*4);
+   joints.put('hands',x+3,v+1);
    L(32+j*8,y-4,x,v-2,deep,8);L(32+j*8,y-4,x,v-2,rabbit?sky:blue,6);
    E(x,v-2,5,5,deep);E(x,v-2,4,4,rabbit?sky:blue);
    if(rabbit){
@@ -274,14 +283,15 @@ function trackFrame(h,pose,holding){
    E(x+3,v+1,4,4,deep);E(x+3,v+1,3,3,'#eabab2');E(x+4,v,3,3,ivory)
   }
  }),0,0);
- return frame
+ frame.joints=joints;return frame
 }
 function sumoFrame(pose,holding,form=0){
- const state=Wardrobe.gait(2,pose),shift=Math.round(sin(state.phase)*2);
+ const joints=classicJoints(2),state=Wardrobe.gait(2,pose),shift=Math.round(sin(state.phase)*2);
  const y=3+state.lift,k='#281932',m='#41314b',s='#594461',w='#fff4f5',shade='#ebdaef',p='#ff92ac';
  const base=pixels(72,76,(R,E,L,P,S)=>{
   for(const j of [-1,1]){
    const leg=state.leg(j),step=Wardrobe.foothold(form,j,state.running),x=36+j*14+leg.dx+step.x,v=66+leg.dy+step.y;
+   joints.put('feet',x+j,v,leg.angle);
    E(x,v-10,6,7,k);E(x,v-10,5,6,shade);R(x-4,v-11,8,4,w);
    E(x,v-5,6,6,k);E(x,v-5,5,5,m);E(x+j,v,5,3,k);E(x+j,v-1,4,2,m);
    for(const a of [-3,0,3]){
@@ -323,19 +333,21 @@ function sumoFrame(pose,holding,form=0){
  if(!holding)c.drawImage(pixels(72,76,(R,E,L,P,S)=>{
   if(state.running)for(const j of [-1,1]){
    const arm=state.leg(j).arm,a=36+j*15+Math.round(arm*5),b=y+36-Math.round(arm*5);
+   joints.put('hands',a,b);
    L(36+14*j,y+29,a,b,k,12);L(36+14*j,y+29,a,b,m,10);
    E(a,b,6,6,k);E(a,b,5,5,m);E(a,b-1,3,2,s)
   }
   if(state.running)return;
   const x=17+shift,v=y+28+shift;
-  E(x+1,v+1,8,8,k);E(x,v,7,7,m);
+  joints.put('hands',x,v);
+   E(x+1,v+1,8,8,k);E(x,v,7,7,m);
   for(const [a,b] of [[-6,-2],[-3,-5],[1,-6],[5,-4]]){
    E(x+a,v+b,2,3,k);E(x+a,v+b,1,2,p);R(x+a-1,v+b-1,2,2,'#ffacbb')
   }
   E(x,v+2,4,3,p);E(x,v+1,3,2,'#ffa1b5');R(x-2,v,2,1,'#ffc3cf');
   S(s,x-4,v+6,x,v+7,x+4,v+6)
  }),0,0);
- return base
+ base.joints=joints;return base
 }
 const castCache=new Map();
 function castPose(h,pose,holding,form=0){
@@ -345,12 +357,15 @@ function castPose(h,pose,holding,form=0){
 }
 const runPose=p=>Math.floor(mod(p.walk,TAU)*Wardrobe.runFrames/TAU);
 function drawActor(c,p,t,holding=false,lean=0){
- const form=holding&&p.h===2&&p.ws?.length?p.ws[0].g+1+lean*10:0;
+ const form=holding&&p.h===2&&p.ws?.length?p.ws[0].g%10+1+lean*10:0;
  const moving=p.motion>.1,phase=moving?runPose(p):mod(Math.floor(t*5),8);
  if(p.h===3){
-  pic(c,dredger[Number(moving)][phase],-3,-4,1.25);return
+  const sprite=leviathanFrame(p.skin,moving,phase);
+  pic(c,sprite,-3,-4,1.25);return sprite.joints
  }
  const pose=moving?phase:Wardrobe.rest+(mod(t+p.id,4.3)>4.16?2:Number(sin(t*3)>0));
- if(Wardrobe.names[p.h]?.[p.skin])return pic(c,Wardrobe.frame(p.h,p.skin,pose,holding,form),0,-25,1.25);
- pic(c,castPose(p.h,pose,holding,form),0,p.h===2?-23:-15,1.25)
+ const standard=Wardrobe.names[p.h]?.[p.skin];
+ const sprite=standard?Wardrobe.frame(p.h,p.skin,pose,holding,form):castPose(p.h,pose,holding,form);
+ pic(c,sprite,0,standard?-25:p.h===2?-23:-15,1.25);
+ return sprite.joints
 }

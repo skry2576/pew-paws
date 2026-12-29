@@ -31,8 +31,27 @@ function bolt(R,E,x,y){
 // Leviathan has the same pixel pitch and upper-left key light as the other
 // four. On the portrait, the angled lamp, yellow eyes and two different jaws
 // form three separate shapes, even in the tiny HUD.
-function dredgerIcon(R,E,L,P,S){
- const [dark,low,mid,red,rim,hot]=rust;
+const hullNames=['Медный краб','Полярная станция','Нефритовый риф','Морской призрак','Чёрный курильщик','Царский наутилус'];
+const hullPalette=[rust,
+ ['#171c41','#253766','#2c5394','#4586bd','#7ddaff','#ccf6ff','#ebfff4'],
+ ['#102a40','#155059','#217b71','#27aa79','#4cdd9f','#aff9b7','#f8ffe2'],
+ ['#261138','#472050','#773881','#ad47b8','#e072f2','#ffb9ff','#fff0db'],
+ ['#180f27','#302641','#43344a','#574054','#ff592b','#ffaa4b','#ffed95'],
+ ['#4a1933','#89333b','#b95634','#e08131','#ffbb40','#ffda96','#ffffc1']];
+function hullCrest(v,R,E,L,P,S,x,y){
+ if(!v)return;
+ const [,lo,,mid,hi,lit]=hullPalette[v];
+ for(const j of [-1,1]){
+  const a=x+j*7;
+  if(v===1){P(lo,a-j*3,y+3,a+j*2,y-4,a+j*4,y+2,a+j*1,y+5);L(a+j,y-1,a,y+3,lit);R(a+2*j,y+1,1,1,ivory)}
+  if(v===2){L(a,y+4,a+j*4,y-1,mid,2);S(hi,a,y+4,a+j*2,y,a,y-3);E(a+j*4,y-2,2,2,hi);R(a+j*4,y-3,1,2,lit)}
+  if(v===3){P(mid,a-j*3,y+2,a+j*6,y-2,a+j*3,y+2,a+j*5,y+4,a-j,y+4);L(a,y+1,a+4*j,y,lit)}
+  if(v===4){R(a-1,y-2,4,7,lo);R(a,y-1,2,4,mid);R(a-1,y-2,4,2,hi);R(a,y-3,2,1,lit)}
+  if(v===5){P(mid,a-j*5,y+1,a+j*4,y-4,a+j*3,y+4,a-j*2,y+5);L(a,y+1,a+j*3,y-2,lit);R(a,y+2,3,2,'#ff677a')}
+ }
+}
+function dredgerIcon(R,E,L,P,S,variant=0){
+ const [dark,low,mid,red,rim,hot]=hullPalette[variant];
  E(20,17,12,8,dark);E(19,16,12,8,low);
  for(const j of [-1,1]){
   let x=n=>20+j*n;
@@ -44,6 +63,7 @@ function dredgerIcon(R,E,L,P,S){
   P(brass[2],x(2),18,x(8),16,x(7),19,x(4),20);
   S('#ffef61',x(3),18,x(7),17,x(5),19);R(x(6),17,1,2,'#fffadc')
  }
+ hullCrest(variant,R,E,L,P,S,20,6);
  // Raised brass sight.
  R(14,4,9,6,iron[0]);R(15,4,5,5,brass[1]);R(15,4,5,3,brass[3]);R(16,5,2,2,brass[0]);
  E(22,6,4,4,iron[0]);E(22,6,3,3,iron[2]);E(22,6,2,2,gold);R(21,5,2,2,'#fffbcb');
@@ -61,10 +81,11 @@ function dredgerIcon(R,E,L,P,S){
  S(rim,33,16,36,19,36,23,33,25);R(34,18,2,2,hot);
  S(iron[3],16,22,17,24,17,26);S(iron[3],24,22,23,24,23,26)
 }
-function dredgerFrame(frame,idle){
+function dredgerFrame(frame,idle,variant=0){
  const t=TAU*frame/(idle?8:16),bob=Math.round(sin(idle?t:t*2)*(idle?.55:.8));
- const [dark,low,mid,red,rim,hot]=rust;
- return pixels(76,44,(R,E,L,P,S)=>{
+ const [dark,low,mid,red,rim,hot]=hullPalette[variant];
+ const joints={feet:[],hands:[]};
+ const cv=pixels(76,44,(R,E,L,P,S)=>{
   // Tail fan trails two steps behind the thorax.
   const sway=i=>Math.round(sin(t-2.4+i*.34)*(idle?1:2)),u=sway(0);
   for(let [i,x,y] of [[-1,2,10],[1,16,5],[0,8,4]]){
@@ -94,11 +115,13 @@ function dredgerFrame(frame,idle){
    const tip=x-8+Math.round(push*3),foot=30+i-Math.round(rise*3);
    const joint=x-5+Math.round(push*1.5),knee=Math.round((y+foot)*.5-rise*2);
    L(x,y,joint,knee,dark,3);L(joint,knee,tip,foot-2,dark,2);
+   joints.feet.push({x:(tip-38)*1.25-3,y:(foot-22)*1.25-4,angle:0});
    S(dark,tip,foot-2,tip,foot,tip+1,foot+1);
    L(x,y,joint,knee,mid,2);S(rim,x,y,joint,knee,tip,foot-2);R(joint-1,knee,2,1,hot)
   }
   // Far claw and fine feelers rise above the face.
   const f=bob+Math.round(sin(t+.3)*(idle?.6:2)),tip=Math.round(sin(t+.4)*2);
+  joints.hands.push({x:31,y:f*1.25-4,angle:0});
   L(49,22,59,17+f,dark,4);L(50,22,59,17+f,mid,3);L(51,22,59,17+f,rim);
   P(low,57,21+f,60,16+f,63,15+f,62,17+f,67,17+f,72,21+f,74,26+f,73,32+f,70,26+f,66,23+f,64,24+f,64,22+f,61,23+f,59,25+f);
   P(mid,58,21+f,61,17+f,67,18+f,72,22+f,73,29+f,70,24+f,65,21+f,60,22+f);
@@ -120,6 +143,7 @@ function dredgerFrame(frame,idle){
   for(let j=0;j<3;j++)R(33+j*3,y+(j?7:5),1,1,ivory);
   R(34,y-1,11,6,iron[0]);R(35,y+1,9,3,brass[1]);R(35,y+1,8,1,brass[4]);R(36,y+2,5,1,brass[2]);
   R(37,y-5,5,6,iron[1]);R(38,y-5,1,5,iron[3]);
+  hullCrest(variant,R,E,L,P,S,39,y-8);
   R(32,y-9,15,7,iron[0]);R(33,y-8,13,5,iron[2]);R(33,y-8,13,1,iron[4]);
   R(35,y-10,7,9,brass[0]);R(35,y-9,6,7,brass[2]);R(35,y-9,6,1,brass[4]);
   R(36,y-7,3,3,brass[0]);R(37,y-7,1,2,gold);
@@ -137,6 +161,7 @@ function dredgerFrame(frame,idle){
   S(rim,57,y+10,62,y+6,65,y+1,65+tip,y-5,62+tip,y-8);
   // Hydraulic claw with an actual open jaw, linked to the walking gait.
   const x=45+Math.round(sin(t)*(idle?.55:2)),a=32+bob,gap=2+Math.round(cos(t)*1.1);
+  joints.hands.push({x:(x-36)*1.25-3,y:(a-22)*1.25-4,angle:0});
   L(39,23+bob,x-1,a-1,iron[0],5);L(39,24+bob,x-1,a-1,iron[2],3);
   L(40,24+bob,x,a,brass[2],2);L(40,24+bob,x,a,brass[4]);
   P(iron[0],x,a,x+6,a-3,x+11,a-3-gap,x+16,a-2-gap,x+21,a+4-gap,x+15,a+1-gap,x+11,a+1-gap,x+9,a+3-gap,x+6,a+2);
@@ -147,7 +172,8 @@ function dredgerFrame(frame,idle){
   S(iron[4],x+5,a,x+12,a+4,x+18,a+5,x+21,a+3);
   for(let i=0;i<3;i++)L(x+7+i*3,a+1+i,x+4+i*3,a+4+i,brass[3],2);
   E(x,a,4,4,iron[0]);E(x,a,3,3,iron[3]);E(x,a+1,3,2,iron[1]);bolt(R,E,x,a)
- })
+ });
+ cv.joints=joints;return cv
 }
 const dredger=[true,false].map(idle=>Array.from({length:idle?8:16},(_,i)=>dredgerFrame(i,idle)));
 
@@ -177,6 +203,14 @@ const missile=pixels(17,9,(R,E,L,P,S)=>{
  P('#ef3538',10,2,12,2,15,4,12,6,10,6);
  R(10,2,1,5,ivory);R(11,3,2,1,'#ffbc62')
 });
+const hullIcons=hullNames.map((_,i)=>pixels(39,32,(...args)=>dredgerIcon(...args,i)));
+const hullFrames=new Map();
+function leviathanFrame(variant,moving,phase){
+ if(!variant)return dredger[Number(moving)][phase];
+ const id=variant*32+Number(moving)*16+phase;
+ if(!hullFrames.has(id))hullFrames.set(id,dredgerFrame(phase,!moving,variant));
+ return hullFrames.get(id)
+}
 // Shared grip and metal ramp, with a different silhouette for each weapon.
 const weaponSprites=guns.map((def,g)=>g===3?rocketLauncher:pixels(32,18,(R,E,L,P,S)=>{
  const [d,low,mid,hi,edge]=iron,glow=def[7],wood='#914134',oak='#da7845',shine='#ffad5d';

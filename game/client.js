@@ -13,6 +13,19 @@ function audioStart(){
  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})
  }catch{}
 }
+let lastTreasure=-1;
+function chime(r){
+ if(!cfg.sound||!audioCtx)return;
+ const t=audioCtx.currentTime;
+ if(t-lastTreasure<.34)return;
+ lastTreasure=t;
+ const o=audioCtx.createOscillator(),v=audioCtx.createGain(),pitch=[595,682,786,938][r];
+ o.type='sine';o.frequency.setValueAtTime(pitch*.7,t);
+ o.frequency.exponentialRampToValueAtTime(pitch,t+.045);
+ v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(.046,t+.01);
+ v.gain.exponentialRampToValueAtTime(.0001,t+.25);
+ o.connect(v);v.connect(audioCtx.destination);o.start(t);o.stop(t+.26)
+}
 function sound(kind){
  if(!cfg.sound||!audioCtx)return;
  const t=audioCtx.currentTime,attack=['fire','cut','pulse','ray','flame','well','frost'].includes(kind);
@@ -90,6 +103,7 @@ function displayState(){
  return {...game,ps:game.ps.map(p=>lerp(p,'p'+p.id)),en:game.en.map(e=>lerp(e,e.id))}
 }
 function doClick(act,n){
+ if(pathActions.has(act))return pathTap(act,n);
  switch(act){
   case 'check':case 'toggle':case 'install':if(nativeApp)tell(act);return;
   case 'home':return home();
@@ -112,7 +126,7 @@ function doClick(act,n){
   case 'sealTier':sealTier=n;return artifactShelf(game.ps[me],true);
   case 'testArm':galleryPose=2;styleBack=setupType;return setup('heroes');
   case 'dress':styleBack=setupType;return setup('heroes');
-  case 'look':cfg.looks[cfg.h]=n;persist();return gallery(true);
+  case 'look':if(!ownedLook(account,cfg.h,n))return openPath(3,n);cfg.looks[cfg.h]=n;persist();return gallery(true);
   case 'heroes':styleBack='home';return setup(act);
   case 'solo':case 'host':case 'join':return setup(act);
   case 'pose':galleryPose=n;return gallery(true);
@@ -144,10 +158,8 @@ function doClick(act,n){
   case 'sound':cfg.sound=!cfg.sound;persist();audioStart();return settings();
   case 'hero':case 'mount':case 'mode':case 'world':case 'difficulty':case 'gun':{
    if(act==='mount')cfg.styles[cfg.h]=n;
-   else if(act==='hero'){
-    cfg.byRack[rackType(cfg.h)]=cfg.g;
-    cfg.h=n;cfg.g=cfg.byRack[rackType(n)]
-   }else if(act==='gun')cfg.byRack[rackType(cfg.h)]=cfg.g=n;
+   else if(act==='hero')selectHero(n);
+   else if(act==='gun'){if(!currentArm(cfg.h,n))return openPath(1,n)}
    else cfg[act]=n;
    persist();return setup(setupType,true)
   }
@@ -156,7 +168,7 @@ function doClick(act,n){
    if(setupType!=='solo')return connect();
    if(saved())return show('replace','<div class="modal"><h2>Начать новый забег?</h2><p>Это заменит сохранение предыдущего забега.</p>'+btn('replace','Начать заново')+btn('continue','Продолжить сохранённый','gold')+btn('home','Назад')+'</div>','overlay');
    return local();
-  case 'exit':return show('exit','<div class="modal"><h2>Закончить забег?</h2><p>Прогресс этого забега будет потерян.</p>'+btn('abandon','Завершить забег')+btn('backPause','Остаться','gold')+'</div>','overlay');
+  case 'exit':return show('exit','<div class="modal"><h2>Закончить забег?</h2><p>Забег завершится. Заработанные Искры сохранятся.</p>'+btn('abandon','Завершить забег')+btn('backPause','Остаться','gold')+'</div>','overlay');
   case 'pauseShop':return show('leaveShop','<div class="modal">'+btn('returnShop','Вернуться в магазин','gold')+btn('home',!net&&saved()?'Сохранить и выйти':'Завершить забег')+'</div>','overlay');
   case 'returnShop':return syncUI(true);
   case 'selectGun':inventory=inventory===n?-1:n;return syncUI(true);
@@ -224,6 +236,8 @@ function frame(tm){
   let played=0;
   for(let f of game.fx)if(f.id>lastEffect){
    lastEffect=f.id;
+   if(f.k==='treasure'){chime(f.r);continue}
+   if(f.k==='spark'||f.k==='omen')continue;
    if(f.k==='boom'||f.k==='ouch'||f.k==='ring')shake=Math.max(shake,f.k==='ring'?1:3.6);
    if(f.k!=='hit'&&f.k!=='float'&&f.k!=='pop'&&played++<4)sound(f.k)
   }

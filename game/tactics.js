@@ -6,14 +6,14 @@ cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.
 function currentPlan(h){return loadoutPlans[h]?.[cfg.plans[h]]}
 const enemyRoles=[
  ['Толпа','Обходит с флангов. Оставь себе просвет. Пробивай ряды насквозь или бей по площади.'],
- ['Бегун','С первой волны ищи стрелки над головой. Этот бегун живучее обычного. Перед рывком он выбирает направление. Шагни поперёк жёлтой дорожки.'],
- ['Громила','Бьёт по красному кругу. Замедляй его и меняй позицию после замаха.'],
- ['Стрелок','Заходит на дистанцию выстрела. Двигайся поперёк огня или подойди с щитом.']
+ ['Бегун','С шестой волны ищи стрелки над головой. Этот бегун живучее обычного. Перед рывком он выбирает направление. Шагни поперёк жёлтой дорожки.'],
+ ['Громила','Первые пять волн медленно сближается и бьёт при касании. С шестой готовит удар по кругу. Отойди после замаха.'],
+ ['Стрелок','С шестой волны пускает снаряды. При гибели стрелка его атаки исчезают.']
 ];
 const bossWays=[
- 'Выходит на ближнюю дистанцию. Уходи между пулями и возвращайся после удара по земле.',
- 'Пускает снаряды по спирали. Иди вдоль промежутка между лучами.',
- 'После удара зовёт шестерых бегунов. Оставь атаку по площади до их появления.',
+ 'Выставляет три костяных пика поперёк пути. Выйди из ряда до удара.',
+ 'Пускает снаряды по спирали. В центре леденцового обруча есть безопасное место.',
+ 'Опускает две кувалды и зовёт шестерых бегунов. Оставь атаку по площади до их появления.',
  'Бьёт крестом через центр метки. Уходи по диагонали сразу за обе линии.'
 ];
 function fieldOpen(tab=0){
@@ -37,8 +37,7 @@ function trackPlan(i){
  }
  cfg.plans[h]=i;
  if(!game){
-  cfg.byRack[rackType(cfg.h)]=cfg.g;
-  cfg.h=h;cfg.byRack[rackType(h)]=cfg.g=plan.g;
+  selectHero(h);currentArm(h,plan.g);armPage=-1;
   if(h===2)cfg.styles[h]=i
  }
  persist();
@@ -49,6 +48,7 @@ function trackPlan(i){
 function itemSignal(p,i){
  const plan=currentPlan(p.h);
  if(completesBond(p,i))return '<small class="pairBonus">Соберёт «'+bondFor[i].name+'»</small>';
+ if(p.style>=0&&items[i][7]?.s===planBranch(p.style))return '<small class="pairBonus">Стиль · '+styleNames[p.h][p.style]+'</small>';
  if(plan&&(plan.extra===i||bonds[plan.pair].ids.includes(i))&&!p.it[items[i][0]])
   return '<small class="pairBonus">Для сборки «'+plan.name+'»</small>';
  return ''
@@ -76,7 +76,9 @@ function planPage(p){
    '<p>'+tint(a.tip)+'</p><div class="lastPart"><span>Дальше</span>'+pairArt(h,a.extra,p)+'</div>'+
    btn('trackPlan',p?(track?'✓ Снять отметку':'Отмечать в магазине'):(track&&cfg.h===h&&cfg.g===a.g?'✓ Выбрано':'Выбрать оружие и сборку'),track?'on':'',i)+'</article>'
  }).join('');
- return picks+'<div class="row fieldTitle"><h2 style="color:'+hero[4]+'">'+hero[0]+'</h2><span>'+hero[1]+'</span></div>'+
+ const track=p?'<div class="panel route"><b>'+(p.style>=0?'Стиль · '+styleNames[h][p.style]:'Без постоянного стиля')+'</b>'+
+  (p.style>=0?'<p>'+styleTriggers[h][p.style%3]+'</p><div class="styleItems">'+coachItems(h,p.style)+'</div>':'<p>Выбери стиль в разделе «Развитие» перед следующим забегом.</p>')+'</div>':btn('trackSchool','15 стилей для героя · Развитие ›','fieldLink');
+ return picks+track+'<div class="row fieldTitle"><h2 style="color:'+hero[4]+'">'+hero[0]+'</h2><span>'+hero[1]+'</span></div>'+
   '<p>'+(p?'Отметь сборку, чтобы видеть подсказки при покупке и прокачке.':'Выбери сборку. В бою прокачай указанный талант, а в магазине ищи отмеченные вещи.')+'</p>'+guide
 }
 function enemyPage(){
@@ -84,29 +86,31 @@ function enemyPage(){
  const row=(icon,name,desc,color)=>'<div class="legendLine">'+img(icon)+'<div><b style="color:'+color+'">'+name+'</b><p>'+desc+'</p></div></div>';
  const w=fieldWorld,all=enemyRoles.map(([name,desc],i)=>row(foes[w][i],name,desc,i===1?gold:ivory)).join('');
  return tabs+'<div class="panel bookEnemies">'+
-  row(batterySight,'Наводчик','Сиреневая линия показывает, куда полетит выстрел. Сделай шаг вбок. Огонь на земле не останется.','#dfadff')+
+  row(batterySight,'Наводчик','Появляется с 6-й волны. Уйди с сиреневой линии или убей стрелка. Его прицел, снаряды и огонь исчезнут.','#dfadff')+
   row(gearIcon(0,26),'Элитный миномётчик','С 11-й волны ищи корону и прицел. После взрыва красный круг горит 3,64 с. Внутри нельзя лечиться. На «Прогулке» вместо огня узкий голубой луч. Он бьёт 5,4 с и не мешает лечению.','#ffab73')+
   row(gearIcon(0,items.findIndex(it=>it[0]==='ember')),'Перегрев','После 1,7 с в огне или под лучом попадания усиливаются. Уклонение от них не сработает, защита поможет вполовину. Шаг в сторону сразу сбрасывает перегрев.','#ff756a')+
   row(powderKeg,'Огонь на опережение','Фиолетовая полоса отрезает путь. Сверни или задержись между полосой и кругом, пока не упал снаряд.','#d7abff')+
   row(crest,'Вожак','Крупная корона и полоска здоровья. Он быстрее и сильнее. За победу даёт 5 опыта и 6 монет.','#ffc557')+
-  all+row(foes[w][4],worlds[w][2],bossWays[w]+' При половине здоровья ускоряется. Босс приходит на каждой пятой волне.',worlds[w][3])+'</div>'+
-  '<h2>Волны</h2><div class="panel rotation">'+formations.map(([title,desc],i)=>{
-   const n=Array.from({length:10},(_,k)=>k+1).filter(k=>formationFor(k)===i).join(' / ');
+  all+species.slice(1).map(([title,kind,band,hp,speed,tone,tip],i)=>row(wildSheets[w][i+1][0],title,tip,tone)).join('')+
+  '<h3>Элита · с 11-й волны</h3>'+traits.slice(1).map(([title,tone,tip])=>row(crest,title,tip,tone)).join('')+
+  row(titanSheets[w][0][1],worlds[w][2]+' · '+bossCueNames[w],bossWays[w]+' При половине здоровья ускоряется. Босс приходит на каждой пятой волне.',worlds[w][3])+'</div>'+
+  '<h2>Волны</h2><p>Первые 5 волн враги атакуют вблизи. Первым стреляет босс на 5-й волне. С 6-й действует обычный цикл.</p><div class="panel rotation">'+formations.map(([title,desc],i)=>{
+   const n=Array.from({length:10},(_,k)=>k+1).filter(k=>formationFor(k+10)===i).join(' / ');
    return '<div><b>'+title+' · '+n+'</b><p>'+desc+'</p></div>'
-  }).join('')+'<p>Цикл повторяется каждые 10 волн. Состав меняют артефакты и сложность.</p></div>'
+  }).join('')+'<p>Цикл повторяется каждые 10 волн. В движении оружие и установки ищут ближайшего врага в секторе 120° по ходу бега. Если впереди пусто или ты стоишь, они целятся в ближайшего вокруг.</p></div>'
 }
 function riskPage(p){
  const value=game?.difficulty??cfg.difficulty,pc=n=>Math.round(n*100)+'%';
  const details=[
   'Дольше видно прицел. В конце волны достанется вся валюта и опыт.',
   'Стартовый баланс. Есть время среагировать на прицел и сменить позицию.',
-  'Громилы и стрелки приходят со второй волны. Вожаки появляются чаще.',
-  'С первой волны есть рывки, громилы и стрелки. Самое короткое предупреждение.'
+  'Громилы крепче, а вожаки появляются чаще.',
+  'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
  ];
  return '<p>Показатели врагов по сравнению с «Охотой». Выбор действует до конца забега. Вдвоём сложность задаёт хозяин комнаты.</p>'+
   difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за волну':'')+'</strong></div>'+
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
-   '<p>'+details[i]+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' '+waves(cfg.records[i])+'</small>':'')+
+   '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+sparkRate(i)+' · '+waveSparks(20,i)+' за 20 волн</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' '+waves(cfg.records[i])+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
   '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. На 11-м уровне новые враги получают в 2,2 раза больше здоровья, чем на первом при той же волне. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>После 20-й волны враги с каждой волной быстрее атакуют и больнее бьют. При смене мира сила врагов сохраняется. Время от прицела до взрыва зависит только от сложности.</p><p>С 25-й волны первые 3 с голубой щит защищает половину здоровья босса. Если время вышло, босс продолжит стрелять, а твои атаки будут бить всё сильнее.</p><p>В конце волны ты получишь все предметы, но лишь половину несобранных монет и опыта, кроме «Прогулки». Временные усиления надо подобрать в бою.</p></div>'
 }
@@ -121,14 +125,16 @@ function fieldPage(tab){
 }
 function pickDanger(){
  const choice=difficulties.map((v,i)=>'<button class="'+(cfg.difficulty===i?'chosenRisk':'')+'" data-go="difficulty" data-n="'+i+'" aria-pressed="'+(cfg.difficulty===i)+'" style="--risk:'+v.color+'">'+v.name+'</button>').join('');
- return '<div class="row riskLabel">'+btn('fieldOpen','Сложность ›','learnClass',3)+btn('fieldOpen',img(itemSprites[8])+' Сборки и враги ›','learnClass',0)+'</div><div class="bar riskPick">'+choice+'</div>'
+ return '<div class="row riskLabel">'+btn('fieldOpen','Сложность ›','learnClass',3)+btn('fieldOpen',img(itemSprites[8])+' Сборки и враги ›','learnClass',0)+'</div><div class="bar riskPick">'+choice+'</div><div class="yieldLine">'+sparkArt()+' Искры · '+sparkRate(cfg.difficulty)+'</div>'
 }
 function shopForecast(p){
  const next=game.wave+1,style=formationFor(next),info=formations[style];
  const d=difficulties[game.difficulty],plan=currentPlan(p.h);
  const world=game.mode===0?game.world:mod(game.start+Math.floor(game.wave/10),worlds.length);
  const depth=endlessDepth(game.mode,next);
- const tip=next===eliteWave?(game.difficulty?'Элитный миномётчик оставляет огонь. Выйди за красный круг':'Появится элита. Сойди с голубой линии луча'):
+ const tip=next===5?'Первый босс стреляет. Его снаряды исчезнут при победе':
+  next===rangedWave?'Появятся стрелки. Устрани их, чтобы погасить снаряды':
+  next===eliteWave?(game.difficulty?'Элитный миномётчик оставляет огонь. Выйди за красный круг':'Появится элита. Сойди с голубой линии луча'):
   depth>0&&style===4?'Голубой щит защищает половину здоровья босса первые 3 с':
   depth>0&&style===0&&next%10===1?'Бесконечный режим · урон +'+Math.round(depth*10)+'%, темп атак +'+Math.round(depth*12)+'%':info[1];
  const icon=style===2?batterySight:foes[world][[0,1,3,2,4][style]];

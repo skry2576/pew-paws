@@ -38,9 +38,9 @@ world.phase='upgrade';guest.lv=25;guest.spare=1;guest.coins=100;world.choose(gue
 assert.equal(b.game().ps[1].choices.length,5);
 b.wifiAction('reroll',0);a.sendWifi();
 const choice=b.game().ps[1].choices[0];
-assert(choice>=120&&choice<136);
+assert(choice>=275&&choice<291);
 assert.equal(guest.coins,95);assert.equal(guest.grades[choice],3);
-b.wifiAction('choose',136);assert.equal(guest.spare,1);
+b.wifiAction('choose',291);assert.equal(guest.spare,1);
 b.wifiAction('choose',choice);a.sendWifi();
 assert.equal(b.game().phase,'play');assert.equal(Object.keys(b.game().ps[1].up).length,1);
 for(const n of [70,71,100,115,116])world.addItem(guest,n);
@@ -56,7 +56,7 @@ a.sendWifi();assert(bytes<280000);assert.equal(b.game().en.length,388);
 assert.equal(b.game().en[0].mark,1);assert(!Object.hasOwn(b.game().en[0],'tick'));
 assert.deepEqual(b.game().traps.map(t=>t.k),[0,1]);
 assert.deepEqual(b.game().pets.map(z=>z.k),[2,3,4]);
-const wrong=structuredClone(b.game());wrong.ps[1].choices=[136];
+const wrong=structuredClone(b.game());wrong.ps[1].choices=[291];
 assert.throws(()=>b.receiveWifi(JSON.stringify({state:wrong})));
 console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemies and 380 shots in '+bytes+' bytes.');
 // A second room uses the new actions across the actual in-memory Wi-Fi bridge.
@@ -85,7 +85,7 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  assert.equal(j.game().ps[1].it.power,1);assert.equal(second.seals[0],0);assert.equal(first.mutations.length,1);
  h.wifiAction('ready',0);j.wifiAction('ready',0);h.sendWifi();assert.equal(j.game().wave,2);
  assert.equal(j.game().ps[1].mutations[0],guestPick);assert.equal(j.game().ps[0].spare,2);
- for(const [k,v] of [['mutations',[12]],['mutations',[0,0]],['worn',[136]],['seals',[1,2]],['labMenu',[999]],['skin',7],['found',{k:1,r:0,i:120}]]){
+ for(const [k,v] of [['mutations',[30]],['mutations',[0,0]],['worn',[291]],['seals',[1,2]],['labMenu',[999]],['skin',7],['found',{k:1,r:0,i:275}]]){
   const invalid=structuredClone(j.game());invalid.ps[1][k]=v;
   assert.throws(()=>j.receiveWifi(JSON.stringify({state:invalid})))
  }
@@ -114,7 +114,7 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  assert.deepEqual(guest.game().pets.map(fields),[[0,7,2,18],...Array(3).fill([1,3,3,21])]);
  for(let i=0;i<60;i++)host.step();
  host.sendWifi();assert.equal(guest.game().pets[1].life,20);
- for(const [k,v] of [['talents',[1,5,0]],['talents',[0,0]],['talents',[.5,1,0]],['wearNow',153]]){
+ for(const [k,v] of [['talents',[1,5,0]],['talents',[0,0]],['talents',[.5,1,0]],['wearNow',306]]){
   const bad=structuredClone(guest.game());bad.ps[1][k]=v;
   assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})))
  }
@@ -145,7 +145,7 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
   assert(shots.every(s=>s.device===gId&&s.hits===undefined&&s.seek===undefined));
  }
  for(const f of [
-  s=>{s.fx.find(o=>o.k==='cut').g=10},
+  s=>{s.fx.find(o=>o.k==='cut').g=50},
   s=>{s.traps[0].r=null},
   s=>{s.shots=[{g:0,device:15,x:0,y:0}]}
  ]){

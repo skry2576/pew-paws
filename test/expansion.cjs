@@ -79,21 +79,21 @@ assert.equal(new Set(netActions).size,netActions.length);
 }
 {
  const [g,p]=start();fakeStore(g);g.lab.open=true;
- assert.equal(mutations.length,12);
+ assert.equal(mutations.length,30);p.coins=3000;
  for(let i=0;i<mutations.length;i++){
   p.labUsed=false;p.labMenu=[i];const spent=mutationCost(p),prev=p.coins;
   if(spent){p.coins=spent-1;g.action(0,'mutate',i);assert(!p.labUsed);p.coins=prev}
   g.action(0,'mutate',i);assert(p.labUsed);assert.equal(p.coins,prev-spent)
  }
- assert.equal(p.mutations.length,12);assert.equal(maxhp(p),135);assert.equal(attr(p,'regen'),2);
+ assert.equal(p.mutations.length,30);assert.equal(maxhp(p),191);assert.equal(attr(p,'regen'),3);
  assert.equal(attr(p,'armor'),12);assert.equal(attr(p,'haste'),30);assert.equal(attr(p,'mech'),24);
- assert.equal(attr(p,'dmg'),12);assert.equal(attr(p,'crit'),16);assert.equal(attr(p,'luck'),40);assert.equal(cool(p),10);
+ assert.equal(attr(p,'dmg'),12);assert.equal(attr(p,'crit'),16);assert.equal(attr(p,'luck'),40);assert.equal(cool(p),12/1.3);
  g.action(0,'ready');empty(g);const z=g.spawn(0,20,0);z.hp=z.max=10000;
  p.thorns=p.arc=p.splinters=0;g.grow(p,dt);assert(z.hp<z.max);assert.equal(g.shots.length,9);
  for(let i=0;i<3;i++)g.launch(p,z,0,0,4,false);
  g.bullets(dt);assert(z.poison>0)
 }
-console.log('Banked points, deferred choices, 8 boosts, real kill drops, 12 mutations, shared lab and individual purchases OK');
+console.log('Banked points, deferred choices, 8 boosts, real kill drops, 30 mutations, shared lab and individual purchases OK');
 // Test each rule in isolation. The final block checks stacked rules.
 {
  const [g,p]=start(Rule.command);const key=id('life');g.take(p,{item:key});assert.equal(p.it.life,0);assert.equal(p.seals[0],1);
@@ -147,7 +147,7 @@ console.log('Banked points, deferred choices, 8 boosts, real kill drops, 12 muta
  assert.equal(z.hp,before-2)
 }
 {
- const [g,p]=start(Rule.frailty);empty(g);p.inv=0;
+ const [g,p]=start(Rule.frailty);empty(g);g.wave=6;p.inv=0;
  const z=g.spawn(1,200,2);z.target={x:p.x,y:p.y,r:48,t:.005};
  g.updateEnemy(z,dt);assert.equal(p.hp,60)
 }
