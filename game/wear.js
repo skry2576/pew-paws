@@ -63,6 +63,38 @@ const artifactIcons=artifacts.map(([,name,,a],i)=>pixels(22,22,(R,E,L,P,S)=>{
   case 19:E(11,11,8,8,a);E(11,11,6,6,d);R(1,4,8,6,ink);P(v,3,3,3,10,10,10);gem(11,12,3);break
  }
 }));
+// Each talent has a 24 px pin used in the class tab and on the harness.
+const talentPins=skillTrees.map((tree,h)=>tree.map((_,j)=>pixels(24,24,(R,E,L,P,S)=>{
+ const a=heroes[h][4],v='#fff4db',d='#534275',f='#ff5c76',b='#4b9bda';
+ function spark(x,y){R(x-3,y,7,1,v);R(x,y-3,1,7,v);R(x-1,y-1,3,3,gold)}
+ function paw(x,y,r){
+  E(x,y,r,r-1,a);E(x,y-1,r-2,r-3,v);
+  for(let i=-1;i<=1;i++)E(x+i*5,y-9+Math.abs(i)*2,2,3,a)
+ }
+ function tower(x,y){
+  R(x-4,y-1,9,5,d);R(x-5,y+3,11,2,'#9487b3');R(x-2,y-6,4,6,'#d29e69');
+  R(x-4,y-9,9,6,a);R(x-3,y-9,5,2,'#ffdc85');R(x+3,y-8,5,3,'#847c99');R(x+7,y-9,2,5,v);R(x-3,y,5,1,cy)
+ }
+ switch(h*3+j){
+  case 0:for(let i of [0,1,2]){
+   let x=4+i*7;P(a,x-2,18,x-2,9,x+3,3,x+2,16,x,20);L(x-1,13,x+1,7,v);R(x-2,16,4,2,'#8559bd')
+  }break;
+  case 1:P(a,2,19,6,10,21,2,15,16,5,21);S(v,5,18,16,8,20,4);R(3,11,5,5,d);spark(17,16);break;
+  case 2:E(11,12,9,9,a);E(15,9,7,7,d);spark(17,7);R(7,16,4,2,v);break;
+  case 3:for(let i=0;i<3;i++){const y=12-i*4,x=3+i*7;P(i===2?v:a,x,y+8,x+1,y-2,x+5,y+2,x+5,y+6,x+3,y+4)}break;
+  case 4:P(a,3,19,10,3,18,3,13,10,21,10,8,21,11,13,4,13);L(10,9,14,5,v);R(3,5,5,2,'#5ddb9b');break;
+  case 5:E(12,16,10,4,a);E(12,15,8,3,d);P(a,5,14,3,6,10,10,13,2,15,10,21,7,18,15);spark(12,13);break;
+  case 6:for(let r of [9,6,3]){E(12,12,r,r,a);E(12,12,r-2,r-2,d)}spark(12,12);break;
+  case 7:paw(12,15,7);R(4,18,15,3,'#ef536c');R(9,18,5,3,gold);break;
+  case 8:P(a,3,5,12,2,21,5,19,15,12,21,5,15);P(b,12,4,19,6,17,14,12,18);R(10,6,4,11,v);R(6,10,12,3,v);break;
+  case 9:tower(7,12);tower(14,17);break;
+  case 10:P(a,3,16,6,11,13,7,17,5,20,10,8,20);L(4,18,17,8,v,2);L(12,6,19,14,d,3);spark(18,5);break;
+  case 11:R(6,3,12,18,d);R(8,5,8,14,'#32283b');R(9,2,6,2,v);for(let r of [6,10,14])R(9,r,6,3,r===6?a:gold);break;
+  case 12:paw(11,16,6);spark(18,6);break;
+  case 13:P(a,3,6,10,9,17,6,21,11,16,18,12,20,6,18);P(f,6,10,11,12,19,9,15,16,11,17);R(4,5,2,5,v);L(15,3,20,5,v,2);break;
+  case 14:P(f,3,9,4,5,8,4,12,7,16,4,20,5,21,11,12,21,3,12);R(7,10,11,3,v);R(11,7,3,10,v);break
+ }
+})));
 function drawLab(c,g,p,z,width,height,full){
  const a=g.lab;if(!a)return;
  const t=g.t,v=a.open?'#ffdf78':'#63ffcf',distX=a.x-p.x,distY=a.y-p.y,ax=width*.42/z,ay=height*.31/z;
@@ -164,7 +196,7 @@ const headHeights=[
 ];
 // Highest opaque pixel across all walking and idle frames.
 const roofFor=p=>p.skin===5?[50,62,68,30,52][p.h]:[
- [55,55,54,55,57],[67,47,69,58,69],[58,69,63,65,62],[30],[53,62,52,62,64]
+ [57,57,55,57,58],[68,48,70,60,70],[59,70,64,67,63],[30],[54,63,53,63,55]
 ][p.h][p.skin]||65;
 function attachment(p){
  const floor=headHeights[p.h][p.skin]||51;
@@ -175,40 +207,63 @@ function attachment(p){
  return {floor,eyes,chin,w:p.h===2?23:p.h===3?26:16}
 }
 function gaitOffset(p){
- if(p.h===3||p.skin===5||!(p.motion>.1))return 0;
- const phase=Math.floor(mod(p.walk,TAU)*8/TAU);
- return -Math.round(Math.abs(sin(phase*Math.PI/4))*(p.h===2?1.35:2))*1.25
+ if(p.h===3||!(p.motion>.1))return 0;
+ return Wardrobe.gait(p.h,runPose(p)).lift*1.25
 }
+function weightShift(p){
+ return p.h!==3&&p.skin!==5&&p.motion>.1?Wardrobe.gait(p.h,runPose(p)).turn*1.25:0
+}
+function equipmentBounds(p){
+ const {w,eyes,floor}=attachment(p),back=p.h===3?31:w;
+ const brow=p.h===1?Math.min(floor,eyes+19):p.h===2?Math.min(floor,eyes+16):floor;
+ // Raise headgear enough to leave the third eye open, including on the sumo skins.
+ const shelf=mutated(p,3)&&(p.it?.crown||mutated(p,6))?Math.max(brow,p.h===3?31:eyes+22):brow;
+ const crown=p.it?.crown?shelf+8:0;
+ const peak=Math.max(roofFor(p),crown,mutated(p,1)?eyes+26:0,mutated(p,6)?shelf+(crown?19:12):0,mutated(p,9)?shelf+18:0);
+ const top=peak+(mutated(p,11)?24:0);
+ const left=back+Math.max(p.h===3?19:12,mutated(p,4)?40:0,mutated(p,0)?36:0,mutated(p,5)?25:0,mutated(p,2)?23:0,mutated(p,8)?13:0);
+ const right=back+Math.max(p.h===3?19:12,mutated(p,0)?36:0,mutated(p,10)?31:0,mutated(p,8)?13:0);
+ return {w,eyes,floor,shelf,top,peak,left,right,back}
+}
+// Draw in anatomical depth order, independent of purchase order. The
+// reactor is below the right wing and the tail curls outside the shell.
 function genome(c,p,t,front){
  if(!p.mutations?.length)return;
- const {floor,eyes,chin,w}=attachment(p),beat=Math.round(2*sin(t*5)),low=p.h===3?5:p.h===2?-10:0;
- const lift=gaitOffset(p),stamp=(i,x,y,s=1,flip=false)=>pic(c,anatomy[i],x,y+lift,s,flip);
- const height=p.h===3?25:eyes+11;
- const base=p.h===1&&[0,2,3,4].includes(p.skin)?Math.min(floor,eyes+20):p.h===2?Math.min(floor,eyes+17):floor;
- for(const i of p.mutations){
-  if(!front){
-   if(i===0)for(const j of [-1,1])stamp(i,j*(w+9+beat),-13+beat+low,1.23,j<0);
-   if(i===2)stamp(2,-w-3,-6+low,1.34,true);
-   if(i===4)stamp(4,-w-16,1+low+beat,1.27,true);
-   if(i===5)stamp(5,-w-6,-24+low,1.1,true);
-   if(i===10)stamp(10,-w-9,-15+beat+low,1.18,true);
-   continue
+ const {w,eyes,shelf,peak,back}=equipmentBounds(p),beat=Math.round(1.6*sin(t*5));
+ const low=p.h===3?-4:p.h===2?-9:0,head=p.h===3?20:eyes+11;
+ const lift=gaitOffset(p),shift=weightShift(p),has=i=>mutated(p,i);
+ const stamp=(i,x,y,s,flip=false)=>pic(c,anatomy[i],x+shift,y+lift,s,flip);
+ if(!front){
+  if(has(0))for(const j of [-1,1]){
+   stamp(0,j*(back+14+beat),-16+beat+low-(has(10)||has(4)?7:0),1.32,j<0)
   }
-  switch(i){
-   case 1:for(const j of [-1,1])stamp(i,j*(p.h===3?15:13),-height-3,.66,j<0);break;
-   case 2:stamp(2,-w+1,-7+low,.6,true);break;
-   case 3:stamp(3,p.h===3?7:p.h===1?6:3,-height+1,.52);break;
-   case 6:stamp(6,-8,-base+2,.76);break;
-   case 7:{
-    for(const j of [-1,1]){
-     const raised=p.h===2&&(p.skin===1||p.skin===5)&&j<0;
-     stamp(7,j*w,(raised?-27:low+2)+Math.round(j*sin(p.walk)*p.motion*3),.55,j<0)
-    }
-    break
-   }
-   case 8:for(const j of [-1,1])stamp(8,j*(p.h===2?18:w+4),-eyes+10,.65,j<0);break;
-   case 9:for(const j of [-1,1])stamp(9,j*(11+beat),-base-1,.78,j<0);break;
-   case 11:stamp(11,1,-floor-11+beat,.92);break
+  if(has(4)){
+   const base=-back-(has(2)?26:18);
+   line(c,-w,low+5+lift,base,low+11+lift,'#272038',7);
+   line(c,-w,low+4+lift,base,low+10+lift,'#8baf63',3);
+   stamp(4,base,low+4+beat,1.11,true)
+  }
+  if(has(10))stamp(10,back+18,low-5+beat,1.16);
+  if(has(5))stamp(5,-back-9,-30+low-(has(0)?4:0),1,true);
+  if(has(2))stamp(2,-back-4,-7+low,1.16,true);
+  return
+ }
+ if(has(2))stamp(2,-w,-6+low,.56,true);
+ if(has(8))for(const j of [-1,1])stamp(8,j*(p.h===2?18:w+4),-eyes+9,.59,j<0);
+ if(has(1))for(const j of [-1,1])stamp(1,j*(p.h===3?16:14),-head-3,.69,j<0);
+ if(has(9))for(const j of [-1,1]){
+  const wide=has(6)||p.it?.crown?15:12;
+  stamp(9,j*(wide+beat),-shelf-6,.73,j<0)
+ }
+ if(has(6))stamp(6,0,-shelf-(p.it?.crown?10:2),.72);
+ if(has(3))stamp(3,p.h===3?9:p.h===1?6:3,-head+1,.48);
+ if(has(11))stamp(11,0,-peak-11+beat,.88);
+ if(has(7)&&!(p.mount===0&&p.ws.length&&p.h!==3)){
+  for(const j of [-1,1]){
+   const running=p.motion>.1,arm=running?Wardrobe.gait(p.h,runPose(p)).leg(j).arm:0;
+   const raised=p.h===2&&!running&&(p.skin===1||p.skin===5)&&j<0;
+   const x=p.h===3?j*28:j*(w-2)+arm*(p.h===2?7:5);
+   stamp(7,x,raised?-25:low+4-5*arm,.47,j<0)
   }
  }
 }
@@ -226,13 +281,13 @@ const sockets=[
 ].map(s=>new Set(s.split(' ')));
 const places=items.map(([key],i)=>{const a=sockets.findIndex(s=>s.has(key));return a>=0?a:i%8});
 const trainingSocket=[2,7,4,1,4,1,4,1,0,5,0,2,3,3,6,6];
-function socketPos(p,{w,chin,floor,eyes}){
- if(p.h===3)return [[-18,-24],[29,6],[-10,1],[-12,14],[4,-3],[29,-15],[-29,6],[-30,-10]];
- const panda=p.h===2;
- const hat=-Math.min(floor-5,eyes+14);
- return [[-11,hat],[w+2,6],[-w+1,-chin+6],[-(panda?17:9),12],[3,-chin+3],
-   [panda?20:19,-eyes-8],[-w-1,6],[-w-6,-eyes+3]]
+function socketPos(p,{w,eyes,shelf}){
+ if(p.h===3)return [[-14,-21],[24,6],[-11,-4],[-8,9],[5,0],[28,-16],[-27,7],[-30,-9]];
+ const base=p.h===2?-7:0;
+ return [[-11,-Math.min(shelf-4,eyes+12)],[w+1,4+base],[-w+3,-7+base],[-9,12],
+  [0,-3+base],[w+2,-eyes-6],[-w-6,7+base],[-w-3,-eyes+1]]
 }
+const wearKeys=Object.fromEntries(items.map(([k],i)=>[k,i]));
 function wearIndex(p){
  const seen=new Set(),slots=Array.from({length:8},()=>[]);
  function mount(id){
@@ -242,24 +297,61 @@ function wearIndex(p){
   else if(!training[j]||!p.up[training[j][0]])return;
   seen.add(id);slots[j<0?places[id]:trainingSocket[j]].push(id)
  }
- for(const id of p.worn||[])mount(id);
- // Older saves, gifts and automatic stat gains are also represented.
+ // Preserve older equipment on its preferred body part. A full slot
+ // extends onto the harness. Nothing is removed to highlight a pickup.
+ for(let i=(p.worn?.length||0)-1;i>=0;i--)mount(p.worn[i]);
  for(const key in p.it)if(p.it[key]>0)mount(wearKeys[key]);
  training.forEach(([k],j)=>{if(p.up[k])mount(items.length+j)});
- // Give conflicting pieces an empty clip before cycling any full one.
+ for(const [key,j] of [['crown',0],['ribbon',4],['speed',3]]){
+  const slot=slots[j],i=slot.indexOf(wearKeys[key]);
+  if(i>0)slot.unshift(...slot.splice(i,1))
+ }
+ for(let j=0;j<3;j++)if(talent(p,j))slots[[5,2,7][j]].push(actionCount+p.h*3+j);
  for(let j of [6,2,5,7,4,0,3,1])if(!slots[j].length){
   const donor=slots.reduce((a,b)=>b.length>a.length?b:a,[]);
   if(donor.length>1)slots[j].push(donor.pop())
  }
  return slots
 }
-const wearKeys=Object.fromEntries(items.map(([k],i)=>[k,i]));
+// Distribute each owned copy, including duplicates, exactly once. The
+// two straps taper toward the hips and expand by columns in long runs.
+function rackPlan(p){
+ const bySlot=wearIndex(p),torso=[],spare=[],duplicates=[];
+ for(let j=0;j<bySlot.length;j++)for(let k=0;k<bySlot[j].length;k++){
+  const id=bySlot[j][k];
+  if(!k)torso.push({id,j});else spare.push(id);
+  if(id<items.length){
+   const it=items[id],count=Math.min(it[4],p.it[it[0]]);
+   for(let n=1;n<count;n++)duplicates.push(id)
+  }
+ }
+ const extra=spare.concat(duplicates),points=[],shape=equipmentBounds(p);
+ const n=extra.length,s=n<=10?10:n<=24?9:n<=42?8:n<=72?7:n<=128?6:n<=200?5:4;
+ const rows=Math.min(Math.ceil(n/2),Math.floor(65/s)),anchors=socketPos(p,shape);
+ let width=Math.max(40,shape.left,shape.right),top=shape.top;
+ for(let i=0;i<n;i++){
+  const j=i%2?1:-1,col=Math.floor(i/(2*rows)),row=Math.floor(i/2)%rows;
+  const pad=Math.max(0,Math.min(rows,Math.ceil((n-col*2*rows)/2))-1);
+  // The first few charms hug the shoulders. On a long run the outer
+  // tassels fan out behind the wing tips, leaving the mutations visible.
+  const drop=Math.round(Math.min(11,pad*s*.5-12)-row*s);
+  const left=j<0,tip=(left?shape.left:shape.right)-shape.back;
+  const bend=Math.round(3*Math.cos((drop+6)/15));
+  const space=col?Math.max(0,tip-16-s):0;
+  const x=j*(shape.back+Math.max(16,15+bend)+col*(s+1)+space);
+  const y=drop-Math.min(9,col)+(col%2?1:0);
+  points.push({x,y,j,col,row,id:extra[i]});
+  width=Math.max(width,Math.abs(x)+s*.5+2);top=Math.max(top,-y+s*.5+2)
+ }
+ return {torso,points,s,anchors,shape,width,top}
+}
 const mounted=new WeakMap();
-function wearSlots(p){
- const old=mounted.get(p);
- if(old&&old.worn===p.worn&&old.revision===p.wearVersion)return old.slots;
- const slots=wearIndex(p);
- mounted.set(p,{worn:p.worn,revision:p.wearVersion,slots});return slots
+function kitPlan(p){
+ const key=p.worn||p,entry=mounted.get(key),revision=p.wearVersion||0;
+ const bits=(p.mutations||[]).reduce((m,i)=>m|1<<i,0);
+ if(entry&&entry.h===p.h&&entry.skin===p.skin&&entry.bits===bits&&entry.revision===revision)return entry.plan;
+ const plan=rackPlan(p);
+ mounted.set(key,{h:p.h,skin:p.skin,bits,revision,plan});return plan
 }
 const wearShapes={
  crown:pixels(20,15,(R,E,L,P)=>{
@@ -280,44 +372,104 @@ const wearShapes={
   P('#663b47',1,2,8,4,17,2,16,6,11,8,5,7,1,5);L(3,3,6,4,gold);L(13,4,16,3,gold)
  })
 };
-function wear(c,p,t,focus=-1){
- if(!p.worn)return;
- const data=attachment(p),a=socketPos(p,data),gear=wearSlots(p),lift=gaitOffset(p);
- for(let j=0;j<gear.length;j++){
-  const slot=gear[j];if(!slot.length)continue;
-  const n=slot.includes(focus)?focus:slot[Math.floor(Math.max(0,t-(p.wearAt||0))/2.4)%slot.length];
-  const stat=n>=items.length,id=stat?training[n-items.length][4]:n,key=items[id][0];
-  const col=stat?powerColors[training[n-items.length][6]]:tiers[items[n][5]];
-  const stride=Math.round(sin(p.walk)*p.motion*(p.h===1?7:4));
-  let dx=a[j][0],dy=a[j][1]+lift;
-  if(j===3){dx-=stride;dy-=Math.max(0,-stride*.68)}
-  const selected=focus===n,fresh=selected||n===p.worn[0]&&t-p.wearAt<1.75;
-  const size=selected?.66:fresh?.55:.45;
-  if(fresh)light(c,dx,dy,selected?16:10,col,selected?.85:.49);
-  if(!stat&&j===0&&key==='crown'){
-   pic(c,wearShapes.crown,0,-data.floor+1+lift,1.08);continue
+function gearArt(id){
+ if(id>=actionCount){
+  const h=Math.floor((id-actionCount)/3),j=(id-actionCount)%3;
+  return {icon:talentPins[h][j],col:heroes[h][4],stat:true}
+ }
+ const stat=id>=items.length,t=stat?training[id-items.length]:null;
+ return {icon:itemSprites[stat?t[4]:id],col:stat?powerColors[t[6]]:tiers[items[id][5]],stat}
+}
+function charm(c,id,x,y,size){
+ const {icon,col,stat}=gearArt(id);
+ if(stat){
+  oval(c,x,y,size*.51,size*.51,ink);ring(c,x,y,size*.46,col,Math.max(.75,size*.1))
+ }
+ c.drawImage(icon,x-size*.5,y-size*.5,size,size)
+}
+function pinFocus(c,x,y,s,col){
+ const a=Math.ceil(s*.5),b=Math.max(2,Math.ceil(s*.28));
+ for(const i of [-1,1])for(const j of [-1,1]){
+  const u=x+i*a,v=y+j*a;
+  box(c,u-(i>0?b-1:0),v,b,1,col);box(c,u,v-(j>0?b-1:0),1,b,col)
+ }
+}
+// Bake the straps once per inventory revision at the arena's 2x resolution.
+// They stay attached to the shoulder as a single animated layer.
+function shoulderRack(plan,tone){
+ const {s,points,width}=plan,H=94,X=Math.ceil(width);
+ const plate=sheet(X*4,H*2),c=plate.getContext('2d');
+ c.imageSmoothingEnabled=false;c.setTransform(2,0,0,2,2*X,138);
+ // Join the closest stud of every column, including short end straps.
+ const links=[[],[]];
+ for(const pin of points){
+  const side=links[pin.j<0?0:1],prev=side[pin.col];
+  if(!prev||Math.abs(pin.y+9)<Math.abs(prev.y+9))side[pin.col]=pin
+ }
+ for(const side of links)for(let i=0;i<side.length;i++){
+  const {x,y,j}=side[i],prev=side[i-1];
+  const ox=prev?.x??j*(plan.shape.back+2),oy=prev?.y??-5;
+  line(c,ox,oy,x,y,ink,4);line(c,ox,oy,x,y,tone,1.5)
+ }
+ for(let i=0;i<points.length;i++){
+  const {row,x,y}=points[i];
+  if(row){
+   const from=points[i-2];
+   line(c,from.x,from.y,x,y,ink,s*.86);
+   line(c,from.x,from.y,x,y,'#694459',s*.55)
   }
-  if(!stat&&j===3&&['speed','skates','runner','boot','comet','sock'].includes(key)&&p.h!==3){
-   for(const v of [-1,1]){
-    const x=v<0?dx:-dx,foot=12+lift-Math.max(0,v*stride*.68);
-    pic(c,wearShapes.shoe,x,foot,.87);
-    if(key==='skates'||key==='comet')for(const off of [-3,3])box(c,x+off-1,foot+4,3,2,key==='skates'?hot:cy)
-   }
-   if(selected)pic(c,itemSprites[id],dx-5,dy-2,size);
+  if(s>5){box(c,x-s*.4,y-s*.4,s*.8,s*.8,ink);box(c,x-s*.28,y-s*.28,s*.56,s*.56,'#584066')}
+ }
+ for(let a of points)charm(c,a.id,a.x,a.y,s);
+ return plate
+}
+function wear(c,p,t,focus=-1){
+ const plan=kitPlan(p),{s,shape,torso,anchors,points}=plan;
+ const lift=gaitOffset(p),shift=weightShift(p),tone=heroes[p.h][4];
+ const newest=t-p.wearAt<1.75?(p.wearNow??p.worn[0]):-1;
+ const hot=focus>=0?focus:newest;
+ c.save();c.translate(Math.round(shift),Math.round(lift));
+ if(points.length){
+  const plate=plan.plate||(plan.plate=shoulderRack(plan,tone));
+  c.drawImage(plate,-plate.width/4,-69,plate.width/2,plate.height/2);
+  if(hot>=0)for(const q of points)if(q.id===hot)pinFocus(c,q.x,q.y,s,gold)
+ }
+ for(const {id,j} of torso){
+  const {col,stat}=gearArt(id),key=stat?null:items[id][0];
+  const [x,y]=anchors[j],selected=hot===id;
+  if(selected)light(c,x,y,10,col,.47);
+  if(key==='crown'){
+   const cy=-shape.shelf+1;pic(c,wearShapes.crown,0,cy,.97);
+   if(selected)pinFocus(c,0,cy,18,gold);
    continue
   }
-  if(!stat&&j===4&&key==='ribbon'){pic(c,wearShapes.scarf,dx-4,dy,.79);continue}
-  if(j===0){box(c,dx-3,dy,10,3,ink);box(c,dx+1,dy,5,1,col)}
-  if(j===1||j===2){box(c,dx-5,dy-3,10,6,ink);box(c,dx-6,dy,12,2,col)}
-  if(j===3){box(c,dx-4,dy,11,5,ink);box(c,dx-5,dy+2,12,2,col)}
-  if(j===4){pic(c,wearShapes.band,dx-2,dy-2,.97)}
-  if(j===5){line(c,dx-5,dy+6,dx,dy,ink,3);line(c,dx-4,dy+5,dx,dy,col)}
-  if(j===7||j===6){pic(c,wearShapes.pack,dx,dy,.85)}
-  if(stat){oval(c,dx,dy,5,5,ink);ring(c,dx,dy,4.5,col,1.4)}
-  pic(c,itemSprites[id],dx,dy,size);
-  const count=stat?0:Math.min(4,p.it[items[id][0]]);
-  if(count>1)for(let k=0;k<count;k++)box(c,dx-count*1.5+k*3,dy+4,2,2,col)
+  if(j===3&&['speed','skates','runner','boot','comet','sock'].includes(key)&&p.h!==3){
+   const gait=Wardrobe.gait(p.h,p.motion>.1?runPose(p):Wardrobe.rest);
+   const wide=p.h===2?p.skin===0?20:17:p.h===1&&p.skin===3?12:9;
+   const offset=p.h===1&&p.skin===3?-4:0;
+   for(const v of [-1,1]){
+    const q=gait.leg(v),fx=Math.round(offset+v*wide+q.dx*1.25-shift),fy=Math.round(12+q.dy*1.25-lift);
+    c.save();c.translate(fx,fy);c.rotate(q.angle);
+    pic(c,wearShapes.shoe,0,0,p.h===2?1:.85);
+    if(key==='skates'||key==='comet')for(const off of [-3,3])box(c,off-1,4,3,2,key==='skates'?'#ff706d':cy);
+    if(selected)pinFocus(c,0,0,12,gold);c.restore()
+   }
+   continue
+  }
+  if(key==='ribbon'&&j===4){
+   pic(c,wearShapes.scarf,x-4,y-3,.72);
+   if(selected)pinFocus(c,x-4,y-3,16,gold);continue
+  }
+  if(j===0||j===1||j===2||j===3){
+   box(c,x-5,y-2,10,5,ink);box(c,x-5,y,10,1,col)
+  }
+  if(j===4)pic(c,wearShapes.band,x-2,y-2,.83);
+  if(j===5){line(c,x-4,y+5,x,y,ink,3);line(c,x-4,y+5,x,y,col,1)}
+  if(j===7||j===6)pic(c,wearShapes.pack,x,y,.75);
+  charm(c,id,x,y,10);
+  if(selected)pinFocus(c,x,y,11,gold)
  }
+ c.restore()
 }
 function timedWear(c,p,t){
  const {w}=attachment(p),x=p.x,y=p.y-hopHeight(p),s=p.face;

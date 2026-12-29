@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),el=$('#view'),hud=$('#hud'),shell=$('#shell'),canvas=$('#play'),ctx=canvas.getContext('2d',{alpha:false});
-let cfg={h:0,g:0,world:0,mode:0,styles:[0,1,0,2,2],zoom:1,full:true,sound:true,best:0};
+let cfg={h:0,g:0,world:0,mode:0,styles:[0,1,0,0,2],zoom:1,full:true,sound:true,best:0};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('pewpaws:settings:1')||'{}'))}catch{}
 cfg.looks=looksFor(cfg.looks);cfg.rules=ruleBits(cfg.rules);if(!validGift(cfg.legacy))cfg.legacy=-1;
 function persist(){try{localStorage.setItem('pewpaws:settings:1',JSON.stringify(cfg))}catch{}}
@@ -241,18 +241,18 @@ function heroPicks(){
 function gallery(stay=false){
  const a=heroes[cfg.h],armed=galleryPose===2,running=galleryPose===1;
  const tabs=(names,act,value)=>'<div class="bar">'+names.map((label,i)=>btn(act,label,value===i?'on':'',i)).join('')+'</div>';
- let html=top('Герои',styleBack==='solo'?'home':styleBack)+heroPicks()+'<div class="galleryCard panel"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2><b>'+a[1]+'</b></div>'+
+ let html=top('Герои',styleBack==='solo'?'home':styleBack)+heroPicks()+'<div class="galleryCard panel"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2>'+btn('classHelp',a[1]+' ›','learnClass')+'</div>'+
   '<canvas id="heroStage" width="320" height="196" aria-label="'+a[0]+(armed?' · Выстрелить':'')+'"'+(armed?' tabindex="0" role="button"':'')+'></canvas>'+
   (armed?'<div class="targetTip">'+img(weaponSprites[cfg.g])+'Нажми на сцену, чтобы выстрелить</div>':'')+'</div>'+
   lookTabs()+tabs(['Покой','Бег','С оружием'],'pose',galleryPose);
- if(armed)html+=tabs(mounts,'mount',cfg.styles[cfg.h]);
+ if(armed)html+=tabs(mountNames(cfg.h),'mount',cfg.styles[cfg.h]);
  html+='<div class="panel bio"><div class="row"><strong>'+a[2]+' · '+a[8]+' с</strong><b>'+img(itemSprites[5])+a[6]+'</b></div><p>'+heroText(a)+'</p></div>'+
   '<div class="bottom">'+btn(styleBack,'Выбрать оружие','gold cta')+'</div>';
  show('setup',html,'loadout gallery',stay);
  const cv=$('#heroStage'),d=cv.getContext('2d'),p=hero(config(),0);
  d.imageSmoothingEnabled=false;
  p.motion=running?1:0;p.ws[0].a=.01;
- const rig=armed&&p.mount!==0,big=p.h===2;
+ const rig=armed&&!handHeld(p,0),big=p.h===2;
  const center=rig?109:big?143:armed?134:roofFor(p)>60?142:138;
  const scale=Math.min(rig?1.45:big?(armed?1.86:2.03):armed?2.02:2.4,(center-6)/roofFor(p));
  // Paint the static backdrop once. It does not run the combat simulation.
@@ -283,7 +283,7 @@ function gallery(stay=false){
    if(running)for(let j=0;j<5;j++){
     let v=mod(t*1.9+j*.2,1);box(d,88-45*v,foot-8+sin(j*23)*6,7-5*v,2,tone)
    }
-   p.walk=t*(p.h===1?10:p.h===2?6:8);
+   p.walk=t*[8.75,10.5,7.4,8,8.4][p.h];
    d.save();d.translate(160,center);d.scale(scale,scale);
    if(armed){
     w.k=shot&&!reduced?clamp(1-(t-shot.t)*7,0,1):0;
@@ -296,7 +296,7 @@ function gallery(stay=false){
  function paint(ms){
   if(!cv.isConnected)return;
   // The first animation timestamp can precede the click handler in this frame.
-  if(ms-last>55){last=ms;draw(Math.max(0,ms-start)/1000)}
+  if(ms-last>(running?22:50)){last=ms;draw(Math.max(0,ms-start)/1000)}
   requestAnimationFrame(paint)
  }
  function tryShot(e){
@@ -326,10 +326,10 @@ function setup(type,stay=false){
  setupType=type;if(type==='heroes')return gallery(stay);
  let H=heroes[cfg.h],driver=type!=='join';
  let html=top(type==='solo'?'Перед боем':'Кооператив')+heroPicks()+
- '<div class="panel champ"><button class="dress" data-go="dress" aria-label="Выбрать облик"><canvas id="heroPic" width="112" height="110"></canvas><small>Облик ›</small></button><div><h2 style="color:'+H[4]+'">'+H[0]+' <small>'+H[1]+'</small></h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+heroText(H)+'</p></div></div>'+
- '<div class="bar">'+mounts.map((a,i)=>btn('mount',a,cfg.styles[cfg.h]===i?'on':'',i)).join('')+'</div>';
+ '<div class="panel champ"><button class="dress" data-go="dress" aria-label="Выбрать облик"><canvas id="heroPic" width="112" height="110"></canvas><small>Облик ›</small></button><div><h2 style="color:'+H[4]+'">'+H[0]+' '+btn('classHelp',H[1]+' ›','learnClass')+'</h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+heroText(H)+'</p></div></div>'+
+ '<div class="bar">'+mountNames(cfg.h).map((a,i)=>btn('mount',a,cfg.styles[cfg.h]===i?'on':'',i)).join('')+'</div>';
 
-  html+='<div class="picks">'+guns.map((a,i)=>btn('gun',img(weaponSprites[i])+tierCorner(0),tierCss(0)+(i===cfg.g?' on':''),i)).join('')+'</div><div class="gdesc"><span>'+guns[cfg.g][0]+' · '+guns[cfg.g][1]+(guns[cfg.g][3]>1?' × '+guns[cfg.g][3]:'')+' урона</span> '+tierChip(0)+'<p>'+tint(guns[cfg.g][8])+'</p></div>';
+  html+='<div class="picks">'+guns.map((a,i)=>btn('gun',img(weaponSprites[i])+tierCorner(0),tierCss(0)+(i===cfg.g?' on':''),i)).join('')+'</div><div class="gdesc"><span>'+(cfg.h===3?'Турель · ':'')+guns[cfg.g][0]+' · '+numText(guns[cfg.g][1]*(cfg.h===3?1.3:1))+(guns[cfg.g][3]>1?' × '+guns[cfg.g][3]:'')+' урона</span> '+tierChip(0)+'<p>'+tint(guns[cfg.g][8])+'</p></div>';
   if(driver){
    html+='<div class="bar">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="center">'+['20 волн в одном мире','40 волн · по 10 на каждый мир','Без лимита · смена мира каждые 10 волн'][cfg.mode]+'</p>';
    if(cfg.mode!==1)html+='<div class="label">Стартовый мир · '+worlds[cfg.world][1]+'</div><div class="grid">'+worlds.map((a,i)=>btn('world',a[0],cfg.world===i?'on':'',i)).join('')+'</div>'
@@ -340,7 +340,7 @@ function setup(type,stay=false){
  show('setup',html,'loadout',stay);
  const cv=$('#heroPic'),d=cv.getContext('2d');d.imageSmoothingEnabled=false;
  const p=hero(config(),0);p.x=56;p.y=66;p.ws[0].a=.03;
- const zoom=Math.min(p.mount===0?(p.h===2?.87:p.h===3?1:1.08):.82,52/Math.max(1,roofFor(p)-11));
+ const zoom=Math.min(p.h===3?.76:p.mount===0?(p.h===2?.87:1.08):.82,52/Math.max(1,roofFor(p)-11));
  d.translate(56,55);d.scale(zoom,zoom);d.translate(-56,-55);
  let last=-200;
  function preview(ms){
@@ -387,7 +387,7 @@ function buildStats(p,open=false){
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+btn('inspect','Облик и снаряжение')+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+worlds[game.world][0]+' · Волна '+game.wave+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+btn('inspect','Облик и снаряжение')+talentsPanel(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+collection(p)+btn('settings','Настройки')+btn('exit','Завершить забег')+'</div>','overlay')
 }
 function shop(p,keep){
  let w=p.ws[inventory],title='Магазин';
@@ -399,27 +399,52 @@ function shop(p,keep){
  h+=storeTools(p);
  if(p.it.vault)h+='<p class="interest">Золотой краб · в начале волны +'+money(interest(p))+'</p>';
  if(p.it.locker)h+='<p class="interest">Копировальная лапа готова · ищи ×2</p>';
- h+='<div class="label">Оружие · '+p.ws.length+' / '+p.slots+'</div><div class="wrap racks">'+p.ws.map((a,i)=>btn('selectGun',img(weaponSprites[a.g])+tierCorner(a.r),tierCss(a.r)+(i===inventory?' on':''),i)).join('')+'</div>';
+ h+='<div class="label">'+(p.h===3?'Мобильные турели':'Оружие')+' · '+p.ws.length+' / '+p.slots+'</div><div class="wrap racks">'+p.ws.map((a,i)=>btn('selectGun',img(weaponSprites[a.g])+tierCorner(a.r),tierCss(a.r)+(i===inventory?' on':''),i)).join('')+'</div>';
  if(w){
   const fusion=w.r<6&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
   const next=fusion?' → '+tierChip(w.r+1)+(p.it.tongs?' +'+money(8*p.it.tongs):''):'';
-  h+='<div class="panel fuse">'+guns[w.g][0]+' · '+tierChip(w.r)+next+'<div class="bar">'+btn('main','В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
+  h+='<div class="panel fuse">'+guns[w.g][0]+' · '+tierChip(w.r)+next+'<div class="bar">'+btn('main',p.h===3?'Главная':'В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
  }
- h+='<div class="bar">'+btn('style',mounts[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div><div class="stack">';
+ h+='<div class="bar">'+btn('style',mountNames(p.h)[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div><div class="stack">';
  p.shop.forEach((a,i)=>{
   if(!a)return;
   const isGun=a.g!==undefined,full=p.ws.length>=p.slots,match=isGun&&p.ws.some(w=>w.g===a.g&&w.r===a.r&&w.r<6);
   const r=isGun?a.r:items[a.key][5];
   let text;
   if(isGun){
-   const gun=guns[a.g],damage=Math.round(gun[1]*gpower(r))+(gun[3]>1?' × '+gun[3]:'')+' урона';
+   const gun=guns[a.g],damage=numText(gun[1]*gpower(r)*(p.h===3?engineering(p)*sentryPower(p):1))+(gun[3]>1?' × '+gun[3]:'')+' урона';
    const hint=match?(full?'Слияние сразу → '+rankLabel(r+1):'Есть пара'):full?'Нужен слот':gun[8];
-   text=thumb(weaponSprites[a.g],r)+'<div><b>'+gun[0]+'</b><p>'+tint(damage)+' · '+(match?tone('money',hint):tint(hint))+'</p></div>'
+   text=thumb(weaponSprites[a.g],r)+'<div><b>'+(p.h===3?'Турель · ':'')+gun[0]+'</b><p>'+tint(damage)+' · '+(match?tone('money',hint):tint(hint))+'</p></div>'
   }else text=itemInfo(a.key,canCopy(p,a.key));
   h+=btn('buy',text+money(a.cost),'item '+tierCss(r),i,p.coins<a.cost||isGun&&full&&!match||a.key===26&&p.hp>=maxhp(p))
  });
- h+='</div>'+btn('inspect','Облик и снаряжение','kitOpen')+buildStats(p,keep&&$('.buildStats')?.open)+'<div class="label">Предметы</div>'+collection(p)+'<div class="bottom">'+btn('ready',net?'ГОТОВ':'ВОЛНА '+(game.wave+1)+' ►','gold cta')+'</div>';
+ h+='</div>'+btn('inspect','Облик и снаряжение','kitOpen')+talentsPanel(p)+buildStats(p,keep&&$('.buildStats')?.open)+'<div class="label">Предметы</div>'+collection(p)+'<div class="bottom">'+btn('ready',net?'ГОТОВ':'ВОЛНА '+(game.wave+1)+' ►','gold cta')+'</div>';
  show('shop',h,'shop',keep)
+}
+let personalTab=false;
+function skillList(p,level){
+ const h=p.h,accent=heroes[h][4];
+ return '<div class="talentList" style="--classInk:'+accent+'">'+skillTrees[h].map(([name,help,effect],i)=>{
+  const rank=talent(p,i),cap=rank===talentMax,value=level&&!cap?rank+1:rank;
+  const bars=tiers.map((c,n)=>'<i style="--stripe:'+c+'" class="'+(n<rank?'earned':level&&n===rank?'next':'')+'"></i>').join('');
+  const valueLine='<em style="color:'+(value?tiers[value-1]:accent)+'">'+effect(value)+'</em>';
+  const card='<div class="tapPin">'+img(talentPins[h][i])+'<div>'+bars+'</div></div><div>'+
+   '<div class="skillName"><b>'+name+'</b><small>'+rank+' / '+talentMax+'</small></div>'+
+   '<p>'+help+'</p>'+valueLine+'</div>';
+  return level?btn('talent',card+'<span class="learn" aria-label="'+(cap?'Максимум':'Один ранг')+'">'+(cap?'✓':'+')+'</span>','classCard'+(cap?' capped':''),i,cap):'<div class="classCard info">'+card+'</div>'
+ }).join('')+'</div>'
+}
+function talentsPanel(p){
+ const points=p.talents.reduce((a,b)=>a+b,0);
+ return '<details class="panel talentSummary"><summary>'+heroes[p.h][1]+' · Таланты '+points+' / '+(talentMax*p.talents.length)+'</summary>'+skillList(p,false)+'</details>'
+}
+function classHelp(preview=1,stay=false){
+ const q=hero(config(),0),a=heroes[q.h];
+ let extra=q.h===3?'<p>Новая пушка добавляет мобильную турель. При активации умения стационарные турели копируют пушки по порядку, начиная с первой. Они наследуют слияния и наносят 72% урона мобильных.</p>':'';
+ show('classHelp',top(a[1],'closeClass')+'<div class="panel bio"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2><b>'+a[2]+' · '+a[8]+' с</b></div><p>'+heroText(a)+'</p>'+extra+'</div>'+
+  '<div class="label">Таланты класса</div><p>В бою открой «Усилить» → «'+a[1]+'». Один ранг стоит одно очко уровня.</p>'+
+  '<div class="bar rankPreview" aria-label="Предпросмотр ранга">'+tiers.map((col,j)=>btn('previewRank','Ранг '+numerals[j],preview===j+1?'on':'',j+1)).join('')+'</div>'+
+  skillList({...q,talents:[preview,preview,preview]},false)+'<div class="bottom">'+btn('closeClass','Назад','gold cta')+'</div>','classHelp',stay)
 }
 function levelScreen(p){
  if(game.learner!=null&&game.learner!==p.id)return show('upgrade','<div class="modal center"><h2>Выбор усиления</h2><p>Напарник тратит очки. Бой продолжится после его выбора.</p></div>','overlay level');
@@ -431,7 +456,11 @@ function levelScreen(p){
  }).join('');
  const reroll=btn('reroll','Другой выбор '+money(respecPrice(p)),'',0,p.coins<respecPrice(p));
  const content=choices?'<div class="row"><span>Выбери одно улучшение</span>'+money(p.coins)+btn('guide','Цвета','levelGuide')+'</div>'+choices+reroll:'<p class="center">Напарник выбирает улучшение</p>';
- show('upgrade','<div class="modal"><h1>Уровень '+p.lv+'</h1><p class="center">Доступно '+pointText(p.spare)+'</p>'+content+btn('later','Отложить','flat')+'</div>','overlay level')
+ const h=p.h;
+ const tabs='<div class="bar growthTabs">'+btn('growthTab','Общие',personalTab?'':'on',0)+
+   btn('growthTab',img(talentPins[h][0])+heroes[h][1],personalTab?'on':'',1)+'</div>';
+ const mode=personalTab?'<p class="center">Один ранг за очко · показан следующий бонус</p>'+skillList(p,true):content;
+ show('upgrade','<div class="modal"><h1>Уровень '+p.lv+'</h1><p class="center">Доступно '+pointText(p.spare)+'</p>'+tabs+mode+btn('later','Отложить','flat')+'</div>','overlay level')
 }
 function syncUI(force=false){
  if(!game)return;
@@ -440,6 +469,7 @@ function syncUI(force=false){
  if(phase==='play'&&screenName==='play'&&lastPhase===key)return;
  if(!force&&key===lastPhase)return;
  let keep=screenName==='shop'&&phase==='shop';lastPhase=key;
+ if(phase!=='upgrade')personalTab=false;
  if(phase==='play'){show('play','');bind='';return}
  if(phase==='pause'){pauseScreen();return}
  if(phase==='shop'){if(!keep)inventory=-1;checkpoint();shop(p,keep);return}

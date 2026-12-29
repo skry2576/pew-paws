@@ -99,6 +99,10 @@ function doClick(act,n){
   case 'rule':cfg.rules^=Rule[artifacts[n][0]];persist();return ruleScreen(true);
   case 'clearRules':cfg.rules=0;persist();return ruleScreen(true);
   case 'rulesDone':return setup(setupType);
+  case 'classHelp':return classHelp();
+  case 'previewRank':return classHelp(n,true);
+  case 'closeClass':return setup(setupType);
+  case 'growthTab':personalTab=n===1;return levelScreen(game.ps[me]);
   case 'inspect':return equipmentPanel();
   case 'inspectOne':return equipmentPanel(n,true);
   case 'inspectDone':return syncUI(true);

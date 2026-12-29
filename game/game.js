@@ -4,23 +4,31 @@ function weapon(g,r=0){return {g,r,cd:0,a:0,k:0,n:0}}
 function hero(config,id){
  const h=config.h,it=Object.fromEntries(items.map(t=>[t[0],0]));
  const looks=looksFor(config.looks);
- return {id,h,looks,skin:looks[h],boosts:boosts.map(()=>0),seals:[0,0,0,0],mutations:[],followers:[],worn:[],legacy:-1,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
+ return {id,h,looks,skin:looks[h],boosts:boosts.map(()=>0),seals:[0,0,0,0],mutations:[],talents:[0,0,0],followers:[],worn:[],legacy:-1,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
 }
 function hopHeight(p){
  return p.h===1&&p.special>0?Math.abs(sin(p.special*Math.PI*4))*22:0
 }
 function grip(p,i,t){
  const y=p.y-hopHeight(p);
- let a=p.ws[i].a,hand=p.mount===0&&!i;
+ if(p.h===3&&p.mount===0){
+  const row=Math.floor(i/2),side=i%2?1:-1;
+  const escort=[[-44,41],[6,69],[-80,26],[38,32]][row];
+  return {x:p.x+side*escort[1]-p.dx*p.motion*5,y:y+escort[0]+sin(t*3+i)*2}
+ }
+ let a=p.ws[i].a,hand=handHeld(p,i);
  if(hand){
   const w=p.ws[0],bearing=w.bearing??a,dx=cos(bearing),dy=sin(bearing);
   const side=w.side||(Math.abs(dx)<.15?p.face:Math.sign(dx));
-  const rise=Math.abs(sin(p.walk))*p.motion*2;
+  const rise=(1.25+1.75*(.5-.5*cos(2*p.walk-1.15)))*p.motion;
   // Move the grip to the shoulder as the barrel aims up. The same position
   // drives both the illustrated paws and the projectile origin.
-  if(p.h===3)return {x:p.x+dx*15+side*31*Math.max(0,-dy)**3,y:y+12+dy*8-rise};
-  const gripX=[16,15,27,0,15][p.h],gripY=p.skin<5?(p.h===2?-10:-4):p.h===2?-13:1;
-  return {x:p.x+dx*gripX+side*(p.h===0?22:29)*Math.max(0,-dy)**3,y:y+gripY+dy*10-rise}
+  const gripX=[15,14,20,0,15][p.h],gripY=p.skin<5?(p.h===2?(p.skin===0?-5:-11):-3):p.h===2?-13:1;
+  // Stay on the current shoulder through a vertical shot and carry the
+  // stock across the chest when the target moves to the opposite side.
+  const carry=w.carry??side;
+  return {x:p.x+dx*gripX+carry*(p.h===0?21:p.h===2?28:24)*Math.max(0,-dy)**3,
+   y:y+gripY+dy*9-rise+Math.max(0,-dy)*(1-Math.abs(carry))*10}
  }
  let order=p.mount===0?i-1:i,count=p.ws.length-(p.mount===0?1:0);
  if(p.mount===1||p.mount===0){let an=t*.94+order*TAU/count;return {x:p.x+cos(an)*46,y:y+sin(an)*41-5}}
@@ -33,16 +41,21 @@ function grip(p,i,t){
 function poseWeapon(p,i,t,bearing,target){
  const w=p.ws[i];
  w.a=bearing;
- if(p.mount===0&&i===0){
+ if(handHeld(p,i)){
   w.bearing=bearing;
   const dx=cos(bearing);
   if(Math.abs(dx)>.3||!w.side)w.side=Math.abs(dx)<.15?p.face:Math.sign(dx);
+  w.carry=w.carry===undefined||sin(bearing)>-.3?w.side:w.carry+clamp(w.side-w.carry,-.22,.22);
   if(target)w.a=angle(grip(p,i,t),target)
- }else{delete w.bearing;delete w.side}
+ }else{delete w.bearing;delete w.side;delete w.carry}
 }
 function muzzle(p,i,t){
- const w=p.ws[i],o=grip(p,i,t),length=w.g===3?21:17;
- return {x:o.x+cos(w.a)*length,y:o.y+sin(w.a)*length}
+ const w=p.ws[i];
+ return barrel(grip(p,i,t),w.a,w.g)
+}
+function barrel(o,a,g){
+ const length=g===3?21:17;
+ return {x:o.x+cos(a)*length,y:o.y+sin(a)*length}
 }
 // Omit simulation-only timers and ownership tables from each LAN snapshot.
 function visibleEnemy({id,x,y,rad,hp,max,kind,boss,phase,face,hit,ice,fire,poison,stasis,target,mark,elite,biome,soul,copy,skin,gun,warden}){
@@ -118,10 +131,12 @@ class Game{
  }
  sign(p,k,i,r=0){
   p.lootAt=this.t;p.found={k,i,r};
-  // Prioritise a newly equipped piece over older pieces in the same slot.
-  if(k===1||k===4){
-   const id=k===1?i:items.length+i;
-   p.wearAt=this.t;p.worn=[id,...p.worn.filter(x=>x!==id)]
+  // The latest pickup can glow without displacing an older item.
+  if(k===1||k===4||k===7){
+   const id=k===1?i:k===4?items.length+i:actionCount+3*p.h+i;
+   p.wearAt=this.t;p.wearNow=id;
+   if(k!==7&&!p.worn.includes(id))p.worn.unshift(id);
+   p.wearVersion=(p.wearVersion||0)+1
   }
  }
  treasure(p,l,e){
@@ -254,6 +269,7 @@ class Game{
   this.d=this.wave+(this.mode===0?this.start*2:0);this.prepareWave();
   for(const p of this.ps){
    p.x=320+p.id*55;p.y=320;p.ready=false;p.cd=p.special=p.jump=0;p.inv=1;p.guard=0;p.planted=0;p.compass=8;
+   p.afters=0;p.bladeAt=0;p.quarry=-1;p.huntUntil=0;
    // Per-wave relics use one timer per owner, including in local co-op.
    p.drops??=0;p.waveDrops=0;p.nextDrop=1;p.ribbonAt=0;
    p.mine=1.2;p.tide=5;p.trail=0;p.claws=.35;p.drainCD=0;
@@ -450,54 +466,118 @@ class Game{
   }
   if(p.hp<=0&&p.it.heart){p.it.heart=0;p.wearVersion=(p.wearVersion||0)+1;p.hp=Math.ceil(maxhp(p)*.5);p.inv=3;this.effect('ring',p.x,p.y,'#ffff9b',130)}
  }
+ deploy(p,count,life,start=0,aux=false){
+  // A battery inherits the actual gun, fusion rank and firing pattern.
+  // Spread overlapping deployments while keeping the engineer's path clear.
+  const placed=this.pets.filter(o=>o.k===0&&o.life>0);
+  const near=this.ps.filter(q=>q.hp>0),pods=[];
+  for(const q of near)if(q.h===3)q.ws.forEach((_,i)=>pods.push(grip(q,i,this.t)));
+  const turn=placed.length*2.4+(aux?1.4:0);
+  for(let j=0;j<count;j++){
+   const startAngle=TAU*j/count+(count===1?2.44:count===2?.66:Math.PI/2)+turn;
+   // Try the intended formation first, then fill gaps in nearby rings.
+   let x,y,a,best=-1;
+   const rings=[74,97,122,146,165,184];
+   for(let k=0;k<24*rings.length;k++){
+    const r=Math.floor(k/24);
+    const dir=startAngle+((k%2?1:-1)*Math.ceil((k%24)/2)+(r%2)*.5)*TAU/24;
+    const u=p.x+cos(dir)*rings[r],v=p.y+sin(dir)*rings[r]*.94;
+    let room=1;
+    for(const q of near)room=Math.min(room,((u-q.x)**2+(v-q.y)**2)/61**2);
+    for(const pod of pods)room=Math.min(room,((u-pod.x)**2+(v-pod.y)**2)/43**2);
+    for(const o of placed)room=Math.min(room,((u-o.x)**2+(v-o.y)**2)/48**2);
+    if(room>best){x=u;y=v;a=dir;best=room}
+    if(best>=1)break
+   }
+   const w=p.ws[(j+start)%p.ws.length];
+   const o={owner:p.id,k:0,x,y,a,life,duration:life,cd:0};
+   if(p.h===3)Object.assign(o,{g:w.g,r:w.r,n:0,kick:0});
+   placed.push(o);this.pets.push(o);this.effect('ring',x,y,powerColors.mech,22)
+  }
+ }
  skill(p){
   if(p.cd>0||p.hp<=0||this.phase!=='play')return;
   p.cd=cool(p);this.ruleSkill(p);this.effect('ring',p.x,p.y,heroes[p.h][4],104);
   if(p.it.stasis)this.freeze(p,205,2);
-  for(let i=0;i<p.it.sentry;i++)this.pets.push({owner:p.id,k:0,x:p.x+(i?35:-35),y:p.y-14,a:0,life:7,cd:0});
-  if(p.h===0)p.special=p.inv=3;
-  if(p.h===1){p.jump=3;p.special=.75;p.inv=1}
-  if(p.h===2){p.special=p.inv=3;this.bomb(p,p.x,p.y,148,140*(1+p.it.power*.18),'#ffd461',535)}
-  if(p.h===3)this.pets.push({owner:p.id,k:0,x:p.x,y:p.y+12,a:0,life:18,cd:0});
-  if(p.h===4)for(let i=0;i<3;i++)this.pets.push({owner:p.id,k:1,x:p.x+18*(i-1),y:p.y+25,a:0,life:16,cd:0});
+  if(p.h===0)p.special=p.inv=3+.5*talent(p,2);
+  if(p.h===1){p.jump=3+talent(p,0);p.special=.25*p.jump;p.inv=p.special+.25}
+  if(p.h===2){
+   p.special=p.inv=3+.5*talent(p,2);
+   p.afters=talent(p,0);p.afterCD=.6;
+   this.bomb(p,p.x,p.y,148,140*(1+p.it.power*.18),'#ffd461',535)
+  }
+  if(p.h===3)this.deploy(p,batterySize(p),serviceLife(p));
+  if(p.it.sentry)this.deploy(p,p.it.sentry,7,p.h===3?batterySize(p):0,true);
+  if(p.h===4){
+   const count=kennelSize(p);
+   for(let i=0;i<count;i++){
+    const a=TAU*i/count;
+    this.pets.push({owner:p.id,k:1,x:p.x+cos(a)*38,y:p.y+sin(a)*34,a,life:16+talent(p,2)*2,cd:0})
+   }
+   if(talent(p,2))for(const q of this.ps)this.restore(q,8*talent(p,2))
+  }
+ }
+ classHit(p,e,s){
+  if(p.h===0&&!s.pet&&s.crit&&talent(p,0)&&this.t>=p.bladeAt){
+   // No recursive procs. Hit distinct neighbours of the original target.
+   const ids=[e.id];
+   for(let j=0;j<talent(p,0);j++){
+    const unit=this.nearest(e,this.en,ids,142);
+    if(!unit)break;
+    p.bladeAt=this.t+.35;ids.push(unit.id);
+    this.effect('zap',e.x,e.y,heroes[0][4],unit.x,unit.y);
+    this.hurt(p,unit,s.n*.35,false,'melee')
+   }
+  }
+  if(p.h===4&&!s.pet&&e.hp>0){
+   p.quarry=e.id;p.huntUntil=this.t+1.7
+  }
  }
  launch(p,o,a,g,n,crit,boost=false,pet=false,chill=false){
   if(this.shots.length>=380)return;
   let def=guns[g],speed=def[4]*(1+p.it.shell*.22);
-  this.shots.push({x:o.x,y:o.y,a,g,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:(g===1?.48:1.45)+Math.max(0,attr(p,'range'))/speed,hits:[],owner:p.id,pet,pierce:def[5]+(pet?0:p.it.pierce)+(crit?p.it.nail:0),blast:boost?62:def[6]})
+  this.shots.push({x:o.x,y:o.y,a,g,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:(g===1?.48:1.45)+Math.max(0,attr(p,'range'))/speed,hits:[],owner:p.id,pet:!!pet||p.h===3,pierce:def[5]+(pet?0:p.it.pierce)+(crit?p.it.nail:0),blast:boost?62:def[6]})
  }
- shoot(p,w,i,dt){
-  w.k=Math.max(0,w.k-dt*7);w.cd-=dt;
-  const o=p.mount===0&&i===0?p:grip(p,i,this.t);
-  const reach=Math.max(95,(w.g===1?155:w.g===2?232:182)+attr(p,'range'));
+ shoot(p,w,i,dt,station=false){
+  const hardware=p.h===3,hand=!station&&handHeld(p,i);
+  if(station)w.kick=Math.max(0,w.kick-dt*7);
+  else w.k=Math.max(0,w.k-dt*7);
+  w.cd-=dt;
+  const o=station?w:hand?p:grip(p,i,this.t),center=station?w:p;
+  const reach=Math.max(95,(w.g===1?155:w.g===2?232:182)+(station?(w.g===1?18:95):0)+attr(p,'range'));
   let e=null,best=Infinity;
   for(let unit of this.en){
-   let x=unit.x-p.x,y=unit.y-p.y;
-   if(unit.hp<=0||x*x+y*y*.57>reach*reach)continue;
-   let score=(unit.x-o.x)**2+(unit.y-o.y)**2;
+   const x=unit.x-center.x,y=unit.y-center.y;
+   if(unit.hp<=0||x*x+y*y*(station?1:.57)>reach*reach)continue;
+   const score=(unit.x-o.x)**2+(unit.y-o.y)**2;
    if(score<best){best=score;e=unit}
   }
-  const aim=e?angle(o,e):(p.face===1?0:Math.PI);
+  const aim=e?angle(o,e):station?w.a:(p.face===1?0:Math.PI);
   const g=w.g,def=guns[g],it=p.it;
-  const hand=p.mount===0&&i===0,from=hand?(w.bearing??w.a):w.a;
+  const from=hand?(w.bearing??w.a):w.a;
   const delta=Math.atan2(sin(aim-from),cos(aim-from)),locked=Math.abs(delta)<=dt*23;
   const bearing=mod(from+clamp(delta,-dt*23,dt*23)+Math.PI,TAU)-Math.PI;
   const close=e&&dist(o,e)<(hand?50:42);
-  poseWeapon(p,i,this.t,bearing,locked&&!close?e:null);
+  if(station)w.a=bearing;else poseWeapon(p,i,this.t,bearing,locked&&!close?e:null);
   if(!e||!locked){w.cd=Math.max(0,w.cd);return}
   if(w.cd>0||this.shots.length>210)return;
-  const haste=attr(p,'haste')*.01+it.rate*.15+(p.motion>.6?it.skates*.20:0)+p.near*.01+
+  const sprint=p.h===1?.12*talent(p,1):0;
+  const haste=attr(p,'haste')*.01+it.rate*.15+(p.motion>.6?it.skates*.20+sprint:0)+p.near*.01+
    (it.clock?Math.min(.6,p.unhurt*.03):0)+(it.shelling?new Set(p.ws.map(x=>x.g)).size*.12:0);
-  w.n++;w.cd=Math.max(0,w.cd)+def[2]/Math.max(.4,1+haste);w.k=1;
-  const a=w.a,tip=muzzle(p,i,this.t);
+  w.n++;w.cd=Math.max(0,w.cd)+def[2]/Math.max(.4,1+haste);
+  if(station)w.kick=1;else w.k=1;
+  const a=w.a,tip=station?barrel(o,a,g):muzzle(p,i,this.t);
   this.effect('fire',tip.x,tip.y,def[7],a,g);
-  let count=def[3]+it.multi+(w.r>=5?1:0)+(it.salvo&&w.n%5===0?4:0);
+  const count=def[3]+it.multi+(w.r>=5?1:0)+(it.salvo&&w.n%5===0?4:0);
   const chill=it.quartz&&w.n%5===0,echo=it.echo&&w.n%4===0;
   const boost=it.star>0&&w.n%Math.max(2,9-it.star)===0;
+  const bonus=hardware?engineering(p)*sentryPower(p)*(station?.72:1):1;
+  const damage=(def[1]*gpower(w.r)+attr(p,'ranged'))*bonus*
+   (1+it.power*.18+(it.runner?Math.max(0,pace(p))*.01:0)+(p.planted>=.6?it.anchor*.35:0)+(p.hp<maxhp(p)*.5?it.rage*.4:0));
   for(let j=0;j<count;j++){
-   const crit=(p.h===0&&p.special>0)||p.dark>0||Math.random()<critPct(p)*.01;
-   const dmg=(def[1]*gpower(w.r)+attr(p,'ranged'))*(1+it.power*.18+(it.runner?Math.max(0,pace(p))*.01:0)+(p.planted>=.6?it.anchor*.35:0)+(p.hp<maxhp(p)*.5?it.rage*.4:0))*(crit?2+it.force*.55:1);
-   let dir=a+(j-(count-1)/2)*(g===1?.112:.061)+(g===6?rand(-.074,.074):0);
+   const crit=(p.h===0&&p.special>0)||p.dark>0||(!station||it.gyro>0)&&Math.random()<critPct(p)*.01;
+   const dmg=damage*(crit?2+it.force*.55+(p.h===0?talent(p,1)*.35:0):1);
+   const dir=a+(j-(count-1)/2)*(g===1?.112:.061)+(g===6?rand(-.074,.074):0);
    const origin=close?o:tip;
    this.launch(p,origin,dir,g,dmg,crit,boost,false,chill);
    if(echo&&this.echoes.length<48)this.echoes.push({owner:p.id,x:origin.x,y:origin.y,a:dir,g,n:dmg*.5*it.echo,crit,boost,chill,at:this.t+.18})
@@ -539,7 +619,9 @@ class Game{
     if(it.venom&&Math.random()<it.venom*.25)this.poison(p,e,Math.max(2,s.n*.08));
     if(Math.random()<it.fire*.19)this.ignite(p,e,s.n*.23);
     const type=s.g===7?'ice':s.g===4?'shock':s.g===5?'plasma':s.pet?'mech':'normal';
-    this.hurt(p,e,s.n,s.crit,type);
+    const brawler=p.h===2&&!s.pet&&dist(p,e)<=95?1+.2*talent(p,1):1;
+    this.hurt(p,e,s.n*brawler,s.crit,type);
+    if(p.h===0||p.h===4)this.classHit(p,e,s);
     if(firstCold&&it.relay)this.hurt(p,e,10*it.relay,false,'ice');
     if(p.drainCD<=0&&attr(p,'drain')>0&&p.hp<maxhp(p)&&Math.random()<attr(p,'drain')*.01){
      this.restore(p,1);p.drainCD=1/6
@@ -603,8 +685,18 @@ class Game{
   this.equipment(p,dt);this.grow(p,dt);
   const speed=heroes[p.h][7]*Math.max(.4,1+pace(p)*.01+(p.escape>0?p.it.rush*.25:0));
   let step=dt*speed*p.motion;
-  if(p.h===1&&p.special>0){step=dt*410;if(p.special-dt<=(p.jump-1)*.25){p.jump--;this.bomb(p,p.x,p.y,82,89*(1+p.it.power*.18),'#c5ff54',125)}}
-  p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=step*.085;this.discover(p);
+  if(p.h===1&&p.special>0){
+   step=dt*410;
+   if(p.jump>0&&p.special-dt<=(p.jump-1)*.25+1e-9){
+    p.jump--;const r=talent(p,2);
+    this.bomb(p,p.x,p.y,82+r*12,89*(1+.25*r)*(1+p.it.power*.18),'#c5ff54',125)
+   }
+  }
+  if(p.h===2&&p.afters>0&&(p.afterCD-=dt)<=1e-9){
+   p.afters--;p.afterCD+=.6;
+   this.bomb(p,p.x,p.y,148,70*(1+p.it.power*.18),heroes[2][4],265,'melee')
+  }
+  p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=Math.min(dt*15.4,step*(p.h===2?.054:.062));this.discover(p);
   p.inv-=dt;p.cd=Math.max(0,p.cd-dt);p.special=Math.max(0,p.special-dt);p.guard-=dt;
   let heal=p.it.regen*.5+(p.h===4?2/3:0)+attr(p,'regen')+(p.planted>=.6?p.it.coral*2:0);
   if(p.it.patch&&p.hp<maxhp(p)*.5)heal*=2;
@@ -670,8 +762,10 @@ class Game{
  }
  updatePets(dt){
   for(let o of this.pets){
-   o.life-=dt;o.cd-=dt;
+   o.life-=dt;if(o.life<=0)continue;
    const p=this.ps[o.owner],it=p.it;
+   if(o.k===0&&o.g!==undefined){this.shoot(p,o,0,dt,true);continue}
+   o.cd-=dt;
    if(o.k===5){
     let a=this.t*1.5+TAU*o.i/p.followers.length;
     o.x=p.x+cos(a)*58;o.y=p.y+sin(a)*46-5;
@@ -688,12 +782,15 @@ class Game{
     continue
    }
    if(o.k===3){o.x=p.x+cos(this.t*1.5)*58;o.y=p.y-26+sin(this.t*1.5)*47}
-   let e=this.nearest(o,this.en,null,365),to=e||p;o.a=angle(o,to);
-   if(o.k===1&&dist(o,to)>19){o.x+=cos(o.a)*dt*195;o.y+=sin(o.a)*dt*195}
+   const hunt=o.k===1&&p.huntUntil>this.t?this.en.find(e=>e.id===p.quarry&&e.hp>0&&dist(o,e)<365):null;
+   let e=hunt||this.nearest(o,this.en,null,365),to=e||p;o.a=angle(o,to);
+   if(o.k===1&&dist(o,to)>19){
+    const step=dt*195*(1+.1*talent(p,1));o.x+=cos(o.a)*step;o.y+=sin(o.a)*step
+   }
    if(!e||o.cd>0)continue;
    const crit=it.gyro>0&&Math.random()<critPct(p)/100,mul=machine(p)*(crit?2+it.force*.55:1);
    if(o.k===0){this.launch(p,o,o.a,0,22*mul,crit,false,true);o.cd=.21;this.effect('fire',o.x,o.y,'#ffd259',o.a,0)}
-   if(o.k===1&&dist(o,e)<33){this.hurt(p,e,27*mul,crit,'melee');o.cd=.32}
+   if(o.k===1&&dist(o,e)<33){this.hurt(p,e,27*mul*(1+.25*talent(p,1)),crit,'melee');o.cd=.32}
    if(o.k===2){
     o.cd=1.3;this.effect('zap',o.x,o.y,powerColors.shock,e.x,e.y);
     this.hurt(p,e,48*mul,crit,'shock');this.lightning(p,e,42*mul,3)
@@ -847,9 +944,18 @@ class Game{
   if(act==='reroll'&&this.phase==='upgrade'&&p.spare>0&&p.coins>=respecPrice(p)){
    p.coins-=respecPrice(p);p.rerolls++;this.choose(p);return
   }
-  if(act==='choose'&&this.phase==='upgrade'&&p.spare>0&&p.choices.includes(n)){
-   const gift=n<items.length;
-   if(gift)this.addItem(p,n);else this.train(p,n);
+  if((act==='choose'||act==='talent')&&this.phase==='upgrade'&&p.spare>0){
+   const personal=act==='talent',gift=!personal&&n<items.length;
+   if(personal){
+    if(!Number.isInteger(n)||n<0||n>=skillTrees[p.h].length||talent(p,n)>=talentMax)return;
+    const before=maxhp(p);
+    p.talents[n]++;
+    this.sign(p,7,n,talent(p,n)-1);
+    if(p.hp>0)p.hp+=maxhp(p)-before
+   }else{
+    if(!p.choices.includes(n))return;
+    if(gift)this.addItem(p,n);else this.train(p,n)
+   }
    p.rerolls=0;p.spare--;this.choose(p);
    if(gift&&this.after==='shop'&&p.it[items[n][0]]>=items[n][4])p.shop=p.shop.map(a=>a?.key===n?null:a);
    if(gift&&this.after==='shop'&&items[n][0]==='fare')this.updatePrices(p);
@@ -890,4 +996,5 @@ function satellite(p,i,t,isDrone=false){
  let a=(isDrone?-1.7:3.35)*t+i*TAU/(isDrone?p.it.drone:p.it.orbit),r=isDrone?42:64;
  return {x:p.x+cos(a)*r,y:p.y+sin(a)*r-(isDrone?22:0)}
 }
-function machine(p){return (p.h===3?1.3:1)*(1+p.it.mech*.3+attr(p,'mech')*.01+(p.it.scale?attr(p,'elem')*.005:0))*(1+p.it.power*.18)}
+function engineering(p){return (p.h===3?1.3:1)*(1+p.it.mech*.3+attr(p,'mech')*.01+(p.it.scale?attr(p,'elem')*.005:0))}
+function machine(p){return engineering(p)*(1+p.it.power*.18)}

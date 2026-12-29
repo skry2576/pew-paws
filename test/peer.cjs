@@ -90,3 +90,34 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  }
  console.log('Wi-Fi rules, personal outfits, points, lab, seals, boost timers, next wave and packet bounds OK.');
 }
+
+// Each engineer controls their own talent budget and battery. Both clients
+// see the same gun order, ranks, positions and remaining deployment times.
+{
+ let host,guest;
+ host=create(true,x=>guest.receiveWifi(x.slice(7)),{h:3,g:7});
+ guest=create(false,x=>host.receiveWifi(x.slice(7)),{h:3,g:3});
+ guest.join();const g=host.game(),[p,q]=g.ps;
+ p.spare=1;q.spare=3;host.sendWifi();
+ guest.wifiAction('points',0);host.sendWifi();host.wifiAction('talent',1);
+ assert.deepEqual(p.talents,[0,0,0]);assert.equal(p.spare,1);
+ for(const j of [0,0,2]){guest.wifiAction('talent',j);host.sendWifi()}
+ const seen=guest.game().ps[1];
+ assert.equal(seen.spare,0);assert.deepEqual(seen.talents,[2,0,1]);
+ assert.equal(seen.found.k,7);assert.equal(g.phase,'play');
+ host.wifiAction('points',0);host.wifiAction('talent',1);host.sendWifi();
+ assert.deepEqual(guest.game().ps[0].talents,[0,1,0]);
+ p.ws[0].r=2;q.ws[0].r=3;
+ host.wifiAction('skill',0);guest.wifiAction('skill',0);host.sendWifi();
+ const fields=({owner,g,r,life})=>[owner,g,r,life];
+ assert.deepEqual(guest.game().pets.map(fields),[[0,7,2,18],...Array(3).fill([1,3,3,21])]);
+ for(let i=0;i<60;i++)host.step();
+ host.sendWifi();assert.equal(guest.game().pets[1].life,20);
+ for(const [k,v] of [['talents',[1,5,0]],['talents',[0,0]],['talents',[.5,1,0]],['wearNow',153]]){
+  const bad=structuredClone(guest.game());bad.ps[1][k]=v;
+  assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})))
+ }
+ const bad=structuredClone(guest.game());bad.pets[1].r=7;
+ assert.throws(()=>guest.receiveWifi(JSON.stringify({state:bad})));
+ console.log('Two engineers. Separate point budgets and matching turret loadouts OK.');
+}

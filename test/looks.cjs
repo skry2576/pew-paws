@@ -16,7 +16,7 @@ for(const h of [0,1,2,4]){
   const cap=roofFor({h,skin:v});
   for(const armed of [false,true]){
    const gait=new Set();
-   for(let pose=0;pose<=10;pose++){
+   for(let pose=0;pose<Wardrobe.runFrames+3;pose++){
     const frame=Wardrobe.frame(h,v,pose,armed),data=frame.read();count++;
     assert.equal(frame,Wardrobe.frame(h,v,pose,armed));
     assert.equal(frame.width,80);assert.equal(frame.height,80);
@@ -29,10 +29,10 @@ for(const h of [0,1,2,4]){
     }
     assert(painted>500);
     const rendered=Buffer.from(data).toString('base64');
-    if(pose<8)gait.add(rendered);
-    if(pose===8)unique.add(rendered)
+    if(pose<Wardrobe.runFrames)gait.add(rendered);
+    if(pose===Wardrobe.rest)unique.add(rendered)
    }
-   assert(gait.size>=4,'static run cycle')
+   assert(gait.size>=14,'static run cycle')
   }
  }
 }

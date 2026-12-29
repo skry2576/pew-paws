@@ -106,7 +106,7 @@ function pen(b,x0=0,y0=0,unit=8,bx=b.w/2,by=b.h-8){
 }
 
 // Coordinates use the original character turnaround sheets as drawing units.
-// Eight poses share a planted sole at row 72. The gun and front paw are separate.
+// The sole lands on row 72. The two gun grips are drawn in the arena.
 const LOOKS={
  0:['Алый шарф','Полумесяц','Тигрица','Авиатор','Киберкошка'],
  1:['Молния','Механик','Звёздочка','Ночной спринт','Бит'],
@@ -154,13 +154,73 @@ function details(d,m){
  }
  return {eye,cheek,smile,mouth,star,lens,paw,stripe}
 }
-function model(h,v,pose=8,armed=false){
+// One stride comprises two footfalls. The numbers describe one side in
+// contact, compression, push-off, heel recovery and forward reach. The
+// other side starts halfway through the cycle. Positions are in pixels.
+const runFrames=16,rest=runFrames;
+const travel=[6,4,2,0,-2,-4,-6,-7,-7,-6,-5,-3,-1,2,5,7];
+const clearance=[0,0,0,0,0,0,1,2,4,5,6,6,5,4,3,1];
+const roll=[0,0,0,0,.03,.11,.24,.37,.46,.48,.40,.28,.11,-.09,-.20,-.16];
+const reach=[-5,-6,-6,-5,-3,-1,2,4,5,6,6,5,3,1,-2,-4];
+const bounce=[1,0,0,1,2,3,3,2];
+const gaitFrames=new Map();
+function gait(h,pose){
+ const id=h*(runFrames+3)+pose;
+ if(gaitFrames.has(id))return gaitFrames.get(id);
+ const running=pose<runFrames,phase=running?pose*Math.PI/8:0;
+ const stride=[.55,.88,.67,.7,.62][h],power=[.72,.92,.62,.6,.68][h];
+ const lift=running?-Math.round(1+bounce[pose%8]*power*.8):pose===rest+1?-1:0;
+ const lag=running?Math.round(-1.55*Math.cos(phase*2-.7)):pose===rest+1?-1:0;
+ const turn=running?Math.round(Math.cos(phase-.8)):0;
+ function limb(j){
+  const f=(pose+(j===1?0:8))%16;
+  if(!running)return {dx:0,dy:0,angle:0,arm:0,sweep:0,heel:0};
+  const arm=reach[f]/6,heel=clearance[f]/6;
+  // A three-quarter view foreshortens the far foot on its way back.
+  const depth=travel[f]*(travel[f]*j<0?.46:1);
+  return {dx:Math.round(stride*depth+j*heel*2),dy:-Math.round(clearance[f]*power),
+   angle:roll[f]*power,arm,sweep:Math.cos((f-1)*Math.PI/8),heel:clearance[f]/6}
+ }
+ const far=limb(1),near=limb(-1);
+ const state={running,phase,lift,lag,turn,leg:j=>j>0?far:near};
+ gaitFrames.set(id,state);return state
+}
+// A bent upper arm drives a shorter forearm. Both end in a solid cuff,
+// even at the rear extreme. The wrist leads the elbow on the return.
+function runningPaws(d,m,b,center,style){
+ const {band,l,line,e,o}=d;
+ const {h,v,leg}=m,big=h===2;
+ const [base,lit,trim,tip]=wool[h][v];
+ const {shoulder,span,y,reach,radius,bend}=style;
+ for(const j of [1,-1]){
+  const {arm,sweep}=leg(j),x=center+j*span;
+  const a=x+j*13-Math.round(sweep*reach*.32);
+  const bY=y+Math.round((1-sweep*sweep)*13-sweep*7);
+  const px=x+Math.round((arm*(j<0?.92:.6)+.17)*reach);
+  const py=y+Math.round((.54-arm*1.15-arm*arm*.28)*bend);
+  const width=radius*1.84;
+  const linework=[x,shoulder,a,bY,px,py];
+  band(base,width,linework,K,big?12:10);
+  l(lit,big?19:12,[x-4,shoulder+5,a-5,bY-7,px-4,py-10]);
+  if(!big){
+   // Trim lies perpendicular to the forearm, never across the face.
+   const dx=px-a,dy=py-bY,z=Math.max(1,Math.hypot(dx,dy));
+   const cx=px-dx*.45,cy=py-dy*.45,rx=dy*radius*.8/z,ry=-dx*radius*.8/z;
+   if(z>19)line(trim,10,cx-rx,cy-ry,cx+rx,cy+ry);
+   if(h===4&&v===0)line(gold,11,x-17,shoulder-6,x+18,shoulder-6)
+  }
+  b.paw(px,py,tip,radius,big?'#312237':tip===cream||tip===milk?pale:lit);
+  if(big){
+   for(let r of [-1,1])line(K,8,px+r*12,py+8,px+r*11,py+21);
+   if(v===1&&j<0){o('#fb92a6',px+11,py+4,17,12);o('#ffadb9',px+8,py-11,7,6)}
+  }else if(h===1||h===0)o(tip===cream?white:lit,px-6,py-10,9,4)
+ }
+}
+function model(h,v,pose=rest,armed=false){
  const out=raster(80,80),u=8,X=origins[h][v],Y=bases[h],d=pen(out,X,Y,u,40,72);
- const walking=pose<8,t=pose*Math.PI*.25,amp=walking?Math.sin(t):0;
- const lift=walking?-Math.round(Math.abs(amp)*(h===2?1.35:2))*u:pose===9?-u:0;
- const m={h,v,X,Y,pose,armed,walking,t,amp,up:lift,blink:pose===10,
-  swing:Math.round(amp*(h===1?6:h===2?2:4))*u,waft:walking?Math.round(Math.cos(t)*1.5)*u:pose===9?-u:0,
-  step:(j,amount=4)=>walking?-u*Math.round(Math.max(0,Math.sin(t)*j)*amount):0};
+ const state=gait(h,pose),{running:walking,phase:t,leg}=state;
+ const m={h,v,X,Y,pose,armed,walking,t,leg,up:u*state.lift,blink:pose===rest+2,
+  waft:state.lag*u,turn:state.turn*u};
  const b=details(d,m);
  if(h===0)catLook(d,m,b);
  else if(h===1)bunnyLook(d,m,b);
@@ -170,12 +230,12 @@ function model(h,v,pose=8,armed=false){
 }
 function catLook(d,m,b){
  const {s,f,e,o,l,line,dot,box,band,move}=d,{eye,cheek,smile,lens,paw}=b;
- const {v,X:x,up,swing,waft,walking,armed}=m,orange='#ffa34b',tan='#ac4a37',teal='#13bdba',mint='#60f2c3',
+ const {v,X:x,up,waft,walking,armed}=m,orange='#ffa34b',tan='#ac4a37',teal='#13bdba',mint='#60f2c3',
  grey='#59678f',hotpink='#fc6796',red='#ed2241',deep='#30243d',purple='#8536aa',violet='#ae48cd';
  const coats=[cream,deep,orange,cream,grey],sleeves=[cream,'#7c319a',orange,hotpink,'#393757'];
  const fore=[cream,'#362744',orange,cream,cream],toes=[cream,deep,milk,cream,cream];
  // Each tail has its own contour and offset from the supporting foot.
- move(0,up,()=>{
+ move(m.turn,up,()=>{
   if(v===0){
    band(cream,48,'221 569 Q131 609 114 540');band(deep,41,'116 550 L113 534',K,9);
    l('#f4dce8',9,'127 571 Q171 588 196 566');
@@ -204,12 +264,15 @@ function catLook(d,m,b){
   }
  },-.0024*waft,x-69,549);
  for(let j of [1,-1]){
-  const a=x+j*(48+swing),y=618+m.step(j);
-  band(coats[v],43,[x+j*40,562+up,a-7,y-16]);
+  const stride=m.leg(j),a=x+j*48+stride.dx*8,y=618+stride.dy*8;
+  const knee=x+j*40+Math.round(stride.dx*3+stride.heel*24);
+  band(coats[v],43,[x+j*40,555+up,knee,580+up-stride.heel*20,a-7,y-16]);
+  move(0,0,()=>{
   s(toes[v],[a-24,y-28,a+11,y-32,a+21,y-18,a+24,y-2,a+13,y+6,a-18,y+6,a-26,y-5]);
   line(v===1?'#4e355c':'#edd5df',8,a-14,y-3,a+11,y-3)
+  },stride.angle,a,y-8)
  }
- move(0,up,()=>{
+ move(m.turn,up,()=>{
   e(coats[v],x,516,88,85);
   if(v===0){
    s('#372139','179 449 Q169 486 195 527 L237 547 L309 528 L339 460 L316 436');
@@ -287,8 +350,9 @@ function catLook(d,m,b){
    line(K,9,1630,379,1655,385);line(K,9,1626,412,1653,406)
   }
   if(v===1){box(gold,637,446,34,29,K,8);dot(deep,653,461,2,1)}
-  if(!armed)for(const j of [1,-1]){
-   const a=x+j*78-swing*j,b=522+Math.round(swing*j*.57);
+  if(walking&&!armed)runningPaws(d,m,b,x,{shoulder:484,span:73,y:523,reach:40,radius:25,bend:26});
+  if(!walking&&!armed)for(const j of [1,-1]){
+   const a=x+j*78,b=522;
    band(sleeves[v],47,[x+j*55,471,a-10,b-16],K,11);
    if(v===2||v===4)line(v===2?teal:mint,13,a-29,b-17,a+1,b-26);
    else if(v===1||v===3)line(v===1?violet:'#fb9eb7',10,a-20,b-25,a-7,b-37);
@@ -298,10 +362,10 @@ function catLook(d,m,b){
 }
 function bunnyLook(d,m,b){
  const {s,f,e,o,l,line,dot,box,band,move}=d,{eye,cheek,smile,paw,lens,star}=b;
- const {v,up,swing,waft,armed,walking}=m,ink='#39345b',dark='#2b2445',lime='#c4ee24',aqua='#03b5bd',sea='#027887',
+ const {v,up,waft,armed,walking}=m,ink='#39345b',dark='#2b2445',lime='#c4ee24',aqua='#03b5bd',sea='#027887',
  cobalt='#1d55bd',sky='#30b3ff',ice='#d0dcff',coral='#fc4560',red='#e22245',pink='#ff9fc1',tangerine='#ff851a',hazel='#e88969';
  const x=m.X-(v===1?12:v===3?30:0),Y=m.Y,coats=[cream,milk,pink,ink,ice],trim=[tangerine,aqua,coral,lime,sky],kit=['#213160',gold,red,ink,sky];
- move(0,up,()=>{
+ move(m.turn,up,()=>{
   if(v===0)move(0,waft,()=>{
    s(tangerine,'157 369 Q97 347 44 334 L41 308 Q100 282 158 350');
    s(tangerine,'157 357 Q68 340 26 403 L62 421 Q101 378 148 378');line('#ffac25',10,46,402,63,388,98,373)
@@ -309,16 +373,18 @@ function bunnyLook(d,m,b){
   e(cream,x-(v===3?121:134),555+waft,38,41);l(pale,12,[x-(v===3?145:158),568+waft,x-(v===3?122:135),580+waft])
  });
  for(const j of [1,-1]){
-  let kick=v===2&&j===1&&!walking,a=x+j*((v===3?82:kick?85:54)+swing),y=Y-21+m.step(j,5)-(kick?41:0);
-  band(v===3?ink:coats[v],52,[x+j*39,541+up,a-10,y-12]);
-  if(v===3)line(lime,11,x+j*42,553+up,a-23,y-20);
+  const stride=m.leg(j),kick=v===2&&j===1&&!walking;
+  const a=x+j*(v===3?78:kick?85:54)+stride.dx*8,y=Y-22+stride.dy*8-(kick?41:0);
+  const knee=x+j*46+Math.round(stride.dx*3+stride.heel*27);
+  band(v===3?ink:coats[v],52,[x+j*39,541+up,knee,572+up-stride.heel*17,a-10,y-12]);
+  if(v===3)line(lime,11,x+j*42,553+up,knee-6,568+up-stride.heel*17,a-23,y-20);
   move(a,y,()=>{
    s(trim[v],'-47 9 Q-41 -27 -14 -24 L14 -24 Q39 -22 44 4 L44 15 Q38 23 -38 19 Q-48 17 -47 9',K,11);
    f(white,'-41 7 L38 4 L39 12 L-39 13');line(white,9,-21,-9,-5,-7,3,-15);
    if(v===4)s(white,'-19 -16 Q-46 -48 -55 -43 Q-57 -31 -46 -25 L-55 -24 Q-48 -7 -25 -2',K,8)
-  },kick?-.54:0)
+  },kick?-.54:stride.angle)
  }
- move(0,up,()=>{
+ move(m.turn,up,()=>{
   const dx=v===3?6:0;
   s(kit[v],[x-76,460,x+68,446,x+91,560,x+68,588,x-66,590,x-92+dx,555]);
   line(v===0?tangerine:v===1?amber:v===2?'#ff7a89':v===4?cobalt:dark,13,x-82,562,x,570,x+81,560);
@@ -399,8 +465,9 @@ function bunnyLook(d,m,b){
    s(coral,'-46 11 Q-40 -22 -12 -22 L15 -22 Q43 -21 42 13 L36 20 L-35 20 Q-49 19 -46 11');
    line(cream,10,-36,8,37,8);line(cream,8,-23,-10,-8,-8,6,-12)
   },-.47);
-  if(!armed)for(let j of [1,-1]){
-   let a=x+j*(80-swing*.84),y=531+j*swing*.42;
+  if(walking&&!armed)runningPaws(d,m,b,x,{shoulder:496,span:79,y:535,reach:52,radius:26,bend:31});
+  if(!walking&&!armed)for(let j of [1,-1]){
+   let a=x+j*80,y=531;
    band(v===0?cream:kit[v],53,[x+j*61,495,a,y-11],K,11);
    if(v!==0)for(let r=0;r<(v===3?1:2);r++)line(v===3?lime:v===1?amber:white,10,a-18,y-30+r*14,a-12,y-23+r*14,a+17,y-24+r*14);
    paw(a+6,y+11,v===3?cream:coats[v]===pink?milk:coats[v],26,pale)
@@ -409,7 +476,7 @@ function bunnyLook(d,m,b){
 }
 function sumoLook(d,m,b){
  const {s,f,e,o,l,line,dot,box,band,move}=d,{eye,cheek,smile,mouth}=b;
- const {v,X:x,up,waft,swing,armed,walking}=m,fur='#3a2a45',shade='#2e203b',hi='#493a52',pad='#fe8fa9',
+ const {v,X:x,up,waft,armed,walking}=m,fur='#3a2a45',shade='#2e203b',hi='#493a52',pad='#fe8fa9',
  whiteP='#fff4f6',low='#e7cfe3',red='#dd2734',navy='#272969',tang='#fe8b1c',jade='#17865d',pink='#f23b7a',spring='#a0d421';
  const cloth=[red,navy,tang,jade,pink][v],fold=['#9d182e','#181b44','#d4450a','#08634c','#b5275a'][v],kick=v===2&&!walking&&!armed;
  function padFoot(a,y,j){
@@ -444,18 +511,19 @@ function sumoLook(d,m,b){
  }
  for(let j of [1,-1]){
   if(kick&&j===1)continue;
-  let a=x+j*((v===0?131:111)+swing),y=642+m.step(j,5);
-  band(shade,93,[x+j*88,552+up,a,y-10],K,12);
-  e(fur,a-j*9,y-50,51,45);o(hi,a-j*17,y-65,29,18);
-  padFoot(a+j*3,y-4,j)
+  const stride=m.leg(j),a=x+j*(v===0?131:111)+stride.dx*8,y=642+stride.dy*8;
+  const knee=x+j*99+stride.dx*3+stride.heel*24;
+  band(shade,90,[x+j*88,552+up,knee,584+up,a,y-18],K,12);
+  e(fur,knee,y-50,51,45);o(hi,knee-j*8,y-65,29,18);
+  move(0,0,()=>padFoot(a+j*3,y-4,j),stride.angle,a,y-4)
  }
- move(0,up,()=>{
+ move(m.turn,up,()=>{
   if(v===2){
    move(0,waft,()=>{
     s(tang,'853 269 Q799 200 761 221 L746 254 L784 250 L855 285');
     s(tang,'852 273 Q798 258 757 289 L777 317 L848 282');line('#ffc128',9,770,292,821,276)
    });
-   if(!armed){band(shade,80,'1045 361 Q1113 315 1080 266');e(fur,1085,268,42,32);
+   if(!armed&&!walking){band(shade,80,'1045 361 Q1113 315 1080 266');e(fur,1085,268,42,32);
     l(K,8,'1071 247 L1063 269 L1073 279');l(K,8,'1090 259 L1085 273 L1094 283')}
   }
   const cy=[486,455,475,461,462][v],rx=[171,152,142,163,153][v],yy=[564,516,520,552,537][v];
@@ -486,15 +554,15 @@ function sumoLook(d,m,b){
     if(v===4)flower(x,yy+10,34,cream)
    }
   },kick?-.36:0,x,480);
-  if(!armed){
+  if(!armed&&!walking){
    if(v===0)for(let j of [1,-1]){
-    let a=x+j*88-swing*j,y=629+m.step(j,7);
+    let a=x+j*88,y=629;
     band(shade,91,[x+j*101,456,x+j*117,519,a,y-28]);band(fur,74,[x+j*99,452,x+j*108,524,a,y-44],null,0);
     e(fur,a,y,43,39);for(let i of [-1,1])line(K,8,a+13*i,y+13,a+11*i,y+28)
    }
    if(v===1||v===4)for(let j of [1,-1]){
     if(v===1&&j===-1)continue;
-    let a=x+j*130-j*swing,y=(v===1?433:452)+j*swing;
+    let a=x+j*130,y=v===1?433:452;
     band(shade,73,[x+j*91,385,x+j*145,414,a,y],K,12);
     l(fur,56,[x+j*119,395,x+j*145,415,a,y-5]);line(K,8,a-10,y+4,a+2,y+12)
    }
@@ -504,8 +572,8 @@ function sumoLook(d,m,b){
     if(kick){band(shade,96,'1029 507 L1081 461');l(fur,59,'1030 503 L1068 468');hand(1089,452,.39,.98)}
    }
   }
-  if(v===1){
-   let a=454+swing,y=359+waft;
+  if(v===1&&!walking&&!armed){
+   let a=454,y=359+waft;
    band(shade,83,[524,378,463,401,a,y]);line(fur,60,497,388,a,y);
   }
   let hx=[211,580,944,1330,1695][v],hy=[378,293,298,302,308][v],fw=[112,114,113,117,119][v];
@@ -549,16 +617,17 @@ function sumoLook(d,m,b){
     if(v===2||v===4)mouth(fx,fy+22,1.05);else smile(fx,fy+14)
    })
   },v===1?-.05:v===2?-.16:0,hx,hy);
-  if(v===3&&!armed)for(let j of [-1,1]){
+  if(v===3&&!armed&&!walking)for(let j of [-1,1]){
    band(shade,74,[x+j*106,400,x+j*80,423,x+j*31,416,x+j*26,393]);
    line(fur,55,x+j*113,400,x+j*75,411,x+j*34,402,x+j*26,390)
   }
-  if(v===1){hand(454+swing,359+waft,-.12)}
+  if(v===1&&!walking&&!armed)hand(454,359+waft,-.12);
+  if(walking&&!armed)runningPaws(d,m,b,x,{shoulder:cy-60,span:128,y:cy-8,reach:52,radius:43,bend:48})
  })
 }
 function dogLook(d,m,b){
  const {s,f,e,o,l,line,dot,box,band,move}=d,{eye,cheek,smile,mouth,star,paw}=b;
- const {v,X:x,up,swing,waft,armed}=m,navy='#29254f',blue='#3c3b70',khaki='#65643d',olive='#45432d',orange='#f96416',hot='#ff994a',
+ const {v,X:x,up,waft,armed,walking}=m,navy='#29254f',blue='#3c3b70',khaki='#65643d',olive='#45432d',orange='#f96416',hot='#ff994a',
  red='#dc2444',teal='#16b4bd',sea='#10769a',brown='#804334',straw='#ffbf71',bisque='#ffe7cf',spot='#49394e',rust='#ea965e',sable='#b35e45';
  const coat=[navy,khaki,orange,navy,brown][v],fur=[hot,straw,cream,rust,'#ffc780'][v],feet=[cream,straw,cream,bisque,bisque][v];
  function rank(a,y){
@@ -570,7 +639,7 @@ function dogLook(d,m,b){
  function happy(a,y){
   e(eyes,a,y,18,12,eyes,4);line(eyes,8,a,y+8,a,y+24);mouth(a-3,y+30,1.06)
  }
- move(0,up,()=>{
+ move(m.turn,up,()=>{
   move(0,0,()=>{
    if(v===0){
     band(hot,62,'193 543 Q79 609 110 530');s(cream,'119 504 Q71 493 78 564 L99 580 L100 548 L109 554 L109 532 L127 529',K,8);line(hot,14,122,538,115,551,115,577)
@@ -595,13 +664,16 @@ function dogLook(d,m,b){
   })
  });
  for(let j of [1,-1]){
-  let a=x+j*(62+swing),y=604+m.step(j,4);
-  band(fur,62,[x+j*54,548+up,a,y-4]);band(feet,56,[a-5,y,a+7,y],K,10);
+  const stride=m.leg(j),a=x+j*62+stride.dx*8,y=603+stride.dy*8;
+  const knee=x+j*56+stride.dx*4+stride.heel*18;
+  band(fur,56,[x+j*54,538+up,knee,571+up-stride.heel*13,a-2,y-10]);
+  move(0,0,()=>{band(feet,54,[a-5,y,a+7,y],K,10);
   if(v!==2)o(fur,a,y-18,31,14);
   if(v===2)o(spot,a-j*5,y-1,13,9);
   if(v===3||v===4)for(let i of [-1,1])line(rust,7,a+11*i,y+12,a+11*i,y+20)
+  },stride.angle,a,y)
  }
- move(0,up,()=>{
+ move(m.turn,up,()=>{
   s(fur,[x-98,491,x+100,488,x+100,577,x+69,600,x-65,600,x-98,581]);
   if(v===0)o(cream,x-2,558,53,44);
   s(coat,[x-95,429,x+95,426,x+113,554,x+86,584,x-78,584,x-114,554]);
@@ -685,14 +757,16 @@ function dogLook(d,m,b){
    for(let j of [-1,1])move(1700,0,()=>{
     s(fur,[j*72,237,j*109,237,j*145,288,j*166,299,j*151,313,j*171,356,j*152,393,j*127,410,j*88,389,j*91,302,j*84,263],K,12);
     line(fur,17,j*88,245,j*100,267,j*79,303);line(rust,9,j*111,278,j*132,321,j*136,356)
-   },waft*.004,1700+j*95,251);
+   // The ear is drawn in head-local coordinates, so its hinge is local too.
+   },-j*waft*.004,j*95,251);
    o(bisque,1747,365,85,58);eye(1703,309);eye(1783,303);
    l(rust,10,'1684 268 Q1703 237 1724 263');l(rust,10,'1761 259 Q1775 239 1792 257');
    cheek(1679,343);cheek(1810,337);happy(1763,329);
    band(teal,31,'1633 425 Q1701 454 1794 431',K,11);l(sea,10,'1653 431 L1713 446 L1784 436');medal(1731,447)
   }
-  if(!armed)for(let j of [1,-1]){
-   let a=x+j*(99-swing*.9),y=525+j*swing*.45;
+  if(walking&&!armed)runningPaws(d,m,b,x,{shoulder:482,span:95,y:521,reach:47,radius:29,bend:32});
+  if(!walking&&!armed)for(let j of [1,-1]){
+   let a=x+j*99,y=525;
    band(coat,58,[x+j*83,482,a,y-13]);
    line(v===2?'#cbc2d6':v===4?straw:v===1?olive:gold,13,a-20,y-30,a+21,y-39);
    if(v===0){
@@ -711,8 +785,8 @@ function dogLook(d,m,b){
 // Convert packed RGBA to native bytes only on the first use of each pose.
 // All portraits, arm brushes and combat frames reuse their canvases.
 const frames=new Map(),faces=new Map(),brushes=new Map();
-function frame(h,v,pose=8,armed=false){
- const id=((h*5+v)*11+pose)*2+Number(armed);
+function frame(h,v,pose=rest,armed=false){
+ const id=((h*5+v)*(runFrames+3)+pose)*2+Number(armed);
  if(!frames.has(id)){
   const a=model(h,v,pose,armed),cv=sheet(a.w,a.h),c=cv.getContext('2d'),q=c.createImageData(a.w,a.h);
   for(let j=0;j<a.data.length;j++){
@@ -729,7 +803,7 @@ function portrait(h,v){
  if(!faces.has(key)){
   const size=h===1?50:h===2?42:44,q=sheet(size),c=q.getContext('2d'),bottom=[50,53,42,0,51][h];
   const shift=h===1&&v===3?-7:h===1&&v===1?-2:h===2&&v===1?-2:0;
-  c.drawImage(frame(h,v,8,true),size/2-40-shift,size-bottom);
+  c.drawImage(frame(h,v,rest,true),size/2-40-shift,size-bottom);
   faces.set(key,q)
  }
  return faces.get(key)
@@ -753,5 +827,5 @@ function hands(p){
  }
  return brushes.get(key)
 }
-return {frame,portrait,hands,names:LOOKS}
+return {frame,portrait,hands,names:LOOKS,gait,runFrames,rest}
 })();

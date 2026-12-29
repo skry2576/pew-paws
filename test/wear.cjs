@@ -1,0 +1,62 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const read=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
+const render=read('wear');
+const {hero,Game,items,training,heroes,mutations,kitPlan,actionCount,validGift,wearIndex,talentMax}=new Function(
+ read('data')+'\n'+read('game')+'\n'+render.slice(render.indexOf('const headHeights='),render.indexOf('const wearShapes='))+
+ '\nreturn {hero,Game,items,training,heroes,mutations,kitPlan,actionCount,validGift,wearIndex,talentMax}')();
+const ids=items.map((_,i)=>i).filter(validGift),full=mutations.map((_,i)=>i);
+const badges=training.map((_,j)=>items.length+j);
+const gear=p=>[...kitPlan(p).torso,...kitPlan(p).points].map(q=>q.id);
+const sorted=ids=>[...ids].sort((a,b)=>a-b);
+const check=plan=>{
+ const {points,s,anchors,width}=plan;
+ for(let i=0;i<points.length;i++){
+  const {x,y}=points[i];
+  assert(y-s*.5>=-69&&y+s*.5<=25&&Math.abs(x)+s*.5<=width);
+  for(let j=0;j<i;j++){
+   const b=points[j];
+   assert(Math.abs(x-b.x)>=s||Math.abs(y-b.y)>=s,'Two pins share a slot')
+  }
+  for(const [u,v] of anchors)assert(Math.max(Math.abs(x-u),Math.abs(y-v))>=5+s*.5)
+ }
+};
+let sets=0,total=0;
+for(let h=0;h<heroes.length;h++){
+ const cfg={h,g:0,mount:0,mode:0,world:0},g=new Game(cfg,[cfg]),p=g.ps[0];
+ const expected=[],talents=[0,1,2].map(j=>actionCount+h*3+j);
+ for(const id of ids){
+  const [key,,,,cap]=items[id];
+  for(let n=0;n<cap;n++){
+   g.addItem(p,id);expected.push(id);
+   assert.equal(kitPlan(p),kitPlan(p));
+   assert.deepEqual(sorted(gear(p)),sorted(expected));
+   if(n)assert.equal(p.it[key],n+1);
+   if(expected.length<=50||expected.length%20===0)check(kitPlan(p))
+  }
+ }
+ assert.equal(expected.length,408);
+ p.spare=3;
+ g.action(0,'points');
+ for(let j=0;j<3;j++){g.action(0,'talent',j);expected.push(talents[j])}
+ for(const id of badges){p.grades[id]=0;g.train(p,id);expected.push(id)}
+ assert.equal(new Set(wearIndex(p).flat()).size,ids.length+badges.length+talents.length);
+ assert.equal(gear(p).length,expected.length);
+ total=expected.length;
+ for(let v=0;v<(h===3?1:6);v++){
+  p.skin=v;
+  for(const m of [[],full,[0,5,6,10,11],[2,4,8]]){
+   p.mutations=[...m];const first=kitPlan(p);
+   p.mutations.reverse();
+   assert.equal(first,kitPlan(p));assert.deepEqual(sorted(gear(p)),sorted(expected));
+   check(first);
+   for(let t of [0,4,90,1e4]){g.t=t;assert.equal(first,kitPlan(p))}
+   sets++
+  }
+ }
+ // A consumed item must disappear even if it remains in pickup history.
+ const heart=items.findIndex(([key])=>key==='heart');
+ p.it.heart=0;p.wearVersion++;
+ assert(!gear(p).includes(heart));assert.equal(gear(p).length,total-1)
+}
+console.log(sets+' equipment sets, '+total+' simultaneous item copies and badges. Order, layout and removal OK.');

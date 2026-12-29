@@ -72,6 +72,7 @@ button.item b{font-size:3.9cqw}
 .buy{color:#ffe56f;font-size:3.6cqw;white-space:nowrap}
 .price{display:inline-flex;align-items:center;gap:.6cqw;font-size:3.8cqw;font-weight:900;white-space:nowrap}
 .price img{width:5.4cqw}
+button.gold .price,button.on .price{color:inherit;font-size:inherit}
 .modal{margin:auto 0;display:grid;gap:2.5cqw;padding:4cqw;background:linear-gradient(#46316b,#241733);border:.65cqw solid #9366c6;box-shadow:0 0 0 .85cqw var(--ink);border-radius:4cqw}
 .modal h1{text-align:center}
 .wrap{display:flex;gap:1cqw;flex-wrap:wrap}
@@ -333,3 +334,41 @@ button.pair{min-height:19cqw;padding:2cqw 2.5cqw}
  .level button.item{padding:1.65cqw}
 }
 @container (max-width:355px){.storeTools button{font-size:3.05cqw}.storeTools button img{width:5.4cqw}}
+
+/* Class skills share the same point wallet as general upgrades. */
+.learnClass{background:#211934;border:.4cqw solid #8f6eb0;box-shadow:none;min-height:0;vertical-align:middle;font-size:3.1cqw;line-height:1.3;padding:.55cqw 1.6cqw;color:#ffdf73;border-radius:2cqw}
+.growthTabs{display:grid;grid-template-columns:1fr 1.32fr;padding:0;margin:.7cqw 0}
+.growthTabs button{font-size:3.8cqw;min-height:10cqw;padding:1.3cqw}
+.growthTabs img{width:6.5cqw;height:6.5cqw}
+.talentList{display:grid;gap:2cqw;margin:1.5cqw 0}
+.classCard{min-width:0;display:grid;grid-template-columns:11cqw 1fr 6.2cqw;gap:2.2cqw;padding:2.4cqw 2cqw 2.65cqw;align-items:center;text-align:left;background:#2b2142;border:.5cqw solid #190e2d;box-shadow:inset 0 0 0 .45cqw #674792,inset 0 -1cqw #1e1437,0 .45cqw #150d25;border-radius:2.5cqw}
+.classCard.info{grid-template-columns:11cqw 1fr}
+.classCard .skillName{display:flex;align-items:center;justify-content:space-between;gap:.8cqw}
+.skillName b{color:var(--classInk);font-size:3.7cqw}
+.skillName small{white-space:nowrap;color:#decff7}
+.classCard p{margin:.75cqw 0;line-height:1.26;font-size:3.08cqw;color:#f3e9ff;text-shadow:none}
+.classCard em{font-size:3.1cqw;line-height:1.25;font-style:normal;display:block}
+.classCard .learn{display:grid;place-items:center;background:var(--yellow);color:#251635;font-size:5.1cqw;border-radius:1.3cqw;aspect-ratio:1;text-shadow:none;box-shadow:inset 0 -.75cqw #ff9534}
+.classCard.capped{opacity:.82}
+.classCard.capped .learn{background:#70fabb;box-shadow:none}
+.tapPin img{width:100%}
+.tapPin>div{display:flex;gap:.5cqw}
+.tapPin i{flex:1;height:1.5cqw;background:#5b4c79}
+.tapPin .earned{background:var(--stripe)}
+.tapPin .next{box-shadow:inset 0 0 0 .35cqw var(--stripe)}
+.talentSummary{margin-top:2cqw}
+.talentSummary summary{cursor:pointer;font-size:3.85cqw;color:#ffe484}
+.classHelp .bio p{margin-top:1.5cqw}
+.classHelp .talentList{margin-top:.5cqw}
+.rankPreview button{min-height:9cqw;font-size:3.35cqw}
+.champ h2{display:flex;align-items:center;gap:1.2cqw;flex-wrap:wrap;position:relative;min-height:8.5cqw}
+.champ .learnClass{position:static}
+.champ .learnClass::after{content:"";position:absolute;inset:0}
+.galleryCard .learnClass{min-height:8.5cqw;padding:1.4cqw 2cqw}
+@container (min-aspect-ratio:54/100){
+ .level .modal{gap:1.25cqw}
+ .level button.item{padding:1.45cqw;min-height:15.8cqw}
+ .level .modal>button:not(.item){padding:1.4cqw;min-height:9.5cqw}
+ .growthTabs{margin:.2cqw 0}
+ .learnClass{font-size:3cqw;padding:.15cqw 1.35cqw}
+}

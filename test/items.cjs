@@ -43,9 +43,9 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 {
  const [g,p]=start({anchor:2,skates:1});
  for(let i=0;i<42;i++)g.updateHero(p,{},dt);
- g.spawn(0,110,0);let w=p.ws[0];g.shoot(p,w,0,dt);close(g.shots[0].n,48*1.7);close(w.cd,.81);
+ g.spawn(0,110,0);let w=p.ws[0];g.shoot(p,w,0,dt);close(g.shots[0].n,48*1.7*1.3);close(w.cd,.81);
  for(let i=0;i<7;i++)g.updateHero(p,{x:1},dt);
- w.cd=0;g.shoot(p,w,0,dt);close(g.shots[1].n,48);close(w.cd,.81/1.2);
+ w.cd=0;g.shoot(p,w,0,dt);close(g.shots[1].n,48*1.3);close(w.cd,.81/1.2);
 }
 {
  const [g,p]=start({cracker:1,life:1,compass:1});
@@ -79,7 +79,7 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
  g.shoot(p,w,0,dt);assert.equal(g.shots.length,2);assert.equal(g.echoes.length,2);
  g.t=.16;g.hazards(dt);assert.equal(g.shots.length,2);
  g.t=.19;g.hazards(dt);assert.equal(g.shots.length,4);let s=g.shots[2];
- assert(s.g===3&&s.n===24&&s.blast===70);assert.equal(s.a,g.shots[0].a);
+ assert(s.g===3&&Math.abs(s.n-24*1.3)<1e-6&&s.blast===70);assert.equal(s.a,g.shots[0].a);
  w.cd=0;g.shoot(p,w,0,dt);assert(g.shots[4].chill);g.startWave();assert(!g.echoes.length&&!g.shots.length)
 }
 {

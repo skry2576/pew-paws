@@ -165,9 +165,8 @@ const flyingEars=[castHead(1,false,-1),faceSprites[1],castHead(1,false,1)];
 function castFrame(h,pose,holding){
  if(h===2)return sumoFrame(pose,holding);
  if(h!==0)return trackFrame(h,pose,holding);
- const move=pose<8,t=pose*TAU/8,step=move?sin(t):0;
- const lift=move?Math.round(Math.abs(step)*(h===2?1:2)):pose===9?1:0;
- const swing=Math.round(step*3),y=43-lift,idle=pose===9?1:0;
+ const state=Wardrobe.gait(h,pose),step=sin(state.phase),lift=-state.lift;
+ const swing=Math.round(step*3),y=43-lift,idle=pose===Wardrobe.rest+1?1:0;
  const {coal,shadow,fur,glint,pink,light,cream,shade,toe,violet,iris,edge,grape,navy,blue,periwinkle,lime,lemon}=furColors;
  const base=pixels(64,64,(R,E,L,P,S)=>{
   if(h===0){
@@ -184,7 +183,8 @@ function castFrame(h,pose,holding){
    S('#9e3db8',14,y+7+swing,21,y+5,28,y+7)
   }
   for(const j of [-1,1]){
-   const x=32+j*(6+swing),heel=54-Math.round(Math.max(0,step*j)*4);
+   const leg=state.leg(j),x=32+j*6+leg.dx,heel=54+leg.dy;
+   L(32+j*4,y+3,x,heel-3,shadow,6);
    E(x,heel-3,4,5,coal);E(x+1,heel,4,2,coal);
    R(x-2,heel-2,6,3,fur);R(x-1,heel-2,3,1,glint)
   }
@@ -193,12 +193,13 @@ function castFrame(h,pose,holding){
   S(iris,24,y-3,26,y+4,29,y+6);R(30,y+5,6,1,violet)
  });
  const c=base.getContext('2d');
- c.drawImage(pose===10?blinkFaces[h]:faceSprites[h],8,5-lift);
+ c.drawImage(pose===Wardrobe.rest+2?blinkFaces[h]:faceSprites[h],8,5-lift);
  box(c,24,y-5,17,3,coal);box(c,25,y-5,15,2,grape);box(c,26,y-5,13,1,iris);
  box(c,31,y-6,7,5,ink);box(c,32,y-5,5,3,gold);box(c,33,y-4,3,1,grape);
  if(!holding)c.drawImage(pixels(64,64,(R,E,L,P,S)=>{
   for(const j of [-1,1]){
-   const x=32+j*10+(j===-1?1:0)+Math.round(swing*j*.7),v=y+Math.round(swing*j*.68);
+   const arm=state.leg(j).arm,x=32+j*10+Math.round(arm*5),v=y-Math.round(4*arm);
+   L(32+9*j,y-4,x,v-2,coal,8);L(32+9*j,y-4,x,v-2,grape,6);
    E(x,v-2,5,5,coal);E(x,v-3,4,4,grape);
    S(iris,x-3,v-4,x-3,v-2,x-1,v);
    E(x+2,v+2,4,4,coal);E(x+2,v+2,3,3,shadow);E(x+2,v+1,3,3,fur);
@@ -208,8 +209,8 @@ function castFrame(h,pose,holding){
  return base
 }
 function trackFrame(h,pose,holding){
- const move=pose<8,t=pose*TAU/8,s=move?sin(t):0,up=pose===9?1:Math.round(Math.abs(s)*2);
- const rabbit=h===1,y=43-up,sw=Math.round(s*(rabbit?7:5)),sky='#443962',deep='#271637';
+ const state=Wardrobe.gait(h,pose),move=state.running,t=state.phase,up=-state.lift;
+ const rabbit=h===1,y=43-up,sky='#443962',deep='#271637';
  const {pink,cream,navy,blue,periwinkle,lemon}=furColors,green='#c6f136',ivory='#fff4ef';
  const frame=pixels(64,64,(R,E,L,P,S)=>{
   if(rabbit){
@@ -220,9 +221,9 @@ function trackFrame(h,pose,holding){
    E(20,y,4,4,navy)
   }
   for(let j of [1,-1]){
-   const stride=move?sw*j:0,heel=55-Math.round(Math.max(0,s*j)*(rabbit?7:4));
+   const leg=state.leg(j),stride=leg.dx,heel=55+leg.dy;
    if(rabbit){
-    let x=32+j*(move?7:10)+stride,knee=33+j*6+Math.round(stride*.5);
+    let x=32+j*(move?9:10)+stride,knee=33+j*6+Math.round(stride*.5);
     L(29+j*4,y,knee-3,heel-8,deep,7);L(knee-3,heel-8,x-3,heel-4,deep,7);
     L(30+j*4,y+1,knee-2,heel-7,sky,5);L(knee-2,heel-7,x-2,heel-4,sky,5);
     L(31+j*5,y+1,knee-2,heel-7,green,2);L(knee-2,heel-7,x-2,heel-4,green,2);
@@ -230,7 +231,7 @@ function trackFrame(h,pose,holding){
     R(x-4,heel-1,10,2,'#fff4e8');R(x-4,heel-2,9,2,'#90aa23');
     P(green,x-4,heel-1,x-1,heel-4,x+2,heel-4,x+5,heel-1);R(x,heel-3,3,1,lemon)
    }else{
-    let x=32+j*9+stride;
+    let x=32+j*9+stride;L(32+j*8,y+3,x-1,heel-5,deep,7);L(32+j*8,y+3,x-1,heel-5,ivory,5);
     E(x-1,heel-5,5,6,'#bb634b');E(x-1,heel-5,4,5,'#f7af6a');
     P('#d89b8a',x-5,heel+1,x-5,heel-2,x+2,heel-3,x+5,heel-2,x+5,heel+1);
     R(x-4,heel-2,9,3,ivory);R(x-1,heel,1,2,'#c08f7f');R(x+2,heel,1,2,'#c08f7f')
@@ -256,11 +257,12 @@ function trackFrame(h,pose,holding){
   }
  });
  const c=frame.getContext('2d');
- const head=pose===10?blinkFaces[h]:rabbit?flyingEars[move?Math.round(sin(t-.8))+1:pose===9?2:1]:faceSprites[h];
+ const head=pose===Wardrobe.rest+2?blinkFaces[h]:rabbit?flyingEars[move?Math.round(sin(2*t-.8))+1:pose===Wardrobe.rest+1?2:1]:faceSprites[h];
  c.drawImage(head,rabbit?4:12,(rabbit?2:3)-up);
  if(!holding)c.drawImage(pixels(64,64,(R,E,L,P,S)=>{
   for(let j of [1,-1]){
-   const x=32+j*(rabbit?9:12)+Math.round(s*j*3),v=y+Math.round(s*j*4);
+   const arm=state.leg(j).arm,x=32+j*(rabbit?9:12)+Math.round(arm*(rabbit?5:4)),v=y-Math.round(arm*4);
+   L(32+j*8,y-4,x,v-2,deep,8);L(32+j*8,y-4,x,v-2,rabbit?sky:blue,6);
    E(x,v-2,5,5,deep);E(x,v-2,4,4,rabbit?sky:blue);
    if(rabbit){
     S(green,x+1,v-6,x-2,v-5,x-3,v-1,x+1,v+1);
@@ -275,11 +277,11 @@ function trackFrame(h,pose,holding){
  return frame
 }
 function sumoFrame(pose,holding){
- const step=pose<8?sin(pose*TAU/8):0,shift=Math.round(step*2);
- const y=3+(pose===9?1:0)-Math.round(Math.abs(step)),k='#281932',m='#41314b',s='#594461',w='#fff4f5',shade='#ebdaef',p='#ff92ac';
+ const state=Wardrobe.gait(2,pose),shift=Math.round(sin(state.phase)*2);
+ const y=3+state.lift,k='#281932',m='#41314b',s='#594461',w='#fff4f5',shade='#ebdaef',p='#ff92ac';
  const base=pixels(72,76,(R,E,L,P,S)=>{
   for(const j of [-1,1]){
-   const x=36+j*14+shift*j,v=66-Math.round(Math.max(0,j*step)*5);
+   const leg=state.leg(j),x=36+j*14+leg.dx,v=66+leg.dy;
    E(x,v-10,6,7,k);E(x,v-10,5,6,shade);R(x-4,v-11,8,4,w);
    E(x,v-5,6,6,k);E(x,v-5,5,5,m);E(x+j,v,5,3,k);E(x+j,v-1,4,2,m);
    for(const a of [-3,0,3]){
@@ -289,7 +291,7 @@ function sumoFrame(pose,holding){
   E(36,y+37,19,16,k);E(36,y+37,18,15,m);
   E(38,y+39,16,13,shade);E(39,y+37,15,12,w);
   S('#fffafb',33,y+30,40,y+28,47,y+31);E(47,y+40,3,3,'#fff7f6');
-  if(!holding){
+  if(!holding&&!state.running){
    E(52,y+34,6,7,k);E(52,y+34,5,6,m);
    S(s,50,y+30,54,y+31,56,y+34);S(k,54,y+35,52,y+36,51,y+39)
   }
@@ -314,11 +316,17 @@ function sumoFrame(pose,holding){
    P('#ffdbb8',x-1,v,x+1,v-1,x+5,v+3,x+4,v+5,x+1,v+4,x,v+2);
    L(x,v,x+2,v+2,'#fff1d5',2);S('#9c614e',x-1,v+1,x,v+3,x+2,v+5)
   }
-  E(20,y+30,7,7,k);E(20,y+30,6,6,m)
+  if(!holding&&!state.running){E(20,y+30,7,7,k);E(20,y+30,6,6,m)}
  });
  const c=base.getContext('2d');
- c.drawImage(pose===10?blinkFaces[2]:faceSprites[2],17+Math.round(shift*.5),y);
- c.drawImage(pixels(72,76,(R,E,L,P,S)=>{
+ c.drawImage(pose===Wardrobe.rest+2?blinkFaces[2]:faceSprites[2],17+Math.round(shift*.5),y);
+ if(!holding)c.drawImage(pixels(72,76,(R,E,L,P,S)=>{
+  if(state.running)for(const j of [-1,1]){
+   const arm=state.leg(j).arm,a=36+j*15+Math.round(arm*5),b=y+36-Math.round(arm*5);
+   L(36+14*j,y+29,a,b,k,12);L(36+14*j,y+29,a,b,m,10);
+   E(a,b,6,6,k);E(a,b,5,5,m);E(a,b-1,3,2,s)
+  }
+  if(state.running)return;
   const x=17+shift,v=y+28+shift;
   E(x+1,v+1,8,8,k);E(x,v,7,7,m);
   for(const [a,b] of [[-6,-2],[-3,-5],[1,-6],[5,-4]]){
@@ -331,16 +339,17 @@ function sumoFrame(pose,holding){
 }
 const castCache=new Map();
 function castPose(h,pose,holding){
- const key=(h*11+pose)*2+Number(holding);
+ const key=(h*(Wardrobe.runFrames+3)+pose)*2+Number(holding);
  if(!castCache.has(key))castCache.set(key,castFrame(h,pose,holding));
  return castCache.get(key)
 }
+const runPose=p=>Math.floor(mod(p.walk,TAU)*Wardrobe.runFrames/TAU);
 function drawActor(c,p,t,holding=false){
- const moving=p.motion>.1,phase=moving?Math.floor(mod(p.walk,TAU)*8/TAU):mod(Math.floor(t*5),8);
+ const moving=p.motion>.1,phase=moving?runPose(p):mod(Math.floor(t*5),8);
  if(p.h===3){
   pic(c,dredger[Number(moving)][phase],-3,-4,1.25);return
  }
- const pose=moving?phase:mod(t+p.id,4.3)>4.16?10:8+Number(sin(t*3)>0);
+ const pose=moving?phase:Wardrobe.rest+(mod(t+p.id,4.3)>4.16?2:Number(sin(t*3)>0));
  if(Wardrobe.names[p.h]?.[p.skin])return pic(c,Wardrobe.frame(p.h,p.skin,pose,holding),0,-25,1.25);
  pic(c,castPose(p.h,pose,holding),0,p.h===2?-23:-15,1.25)
 }

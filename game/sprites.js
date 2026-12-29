@@ -62,7 +62,7 @@ function dredgerIcon(R,E,L,P,S){
  S(iron[3],16,22,17,24,17,26);S(iron[3],24,22,23,24,23,26)
 }
 function dredgerFrame(frame,idle){
- const t=TAU*frame/8,bob=Math.round(sin(t)*(idle?.55:1)),pace=idle?0:1;
+ const t=TAU*frame/(idle?8:16),bob=Math.round(sin(idle?t:t*2)*(idle?.55:.8));
  const [dark,low,mid,red,rim,hot]=rust;
  return pixels(76,44,(R,E,L,P,S)=>{
   // Tail fan trails two steps behind the thorax.
@@ -87,11 +87,15 @@ function dredgerFrame(frame,idle){
    if(i>2){P(low,x,y-r+1,x-1,y-r-1,x+4,y-r+1,x+3,y-1);L(x,y-r,x+4,y-r+2,red)}
   }
   for(let i=0;i<5;i++){
-   const v=t+i*2.15,x=25+4*i,y=20+i+Math.round(bob*.6);
-   const joint=x-5+Math.round(sin(v)*2*pace),knee=y+4,foot=knee+6-Math.round(Math.max(0,cos(v))*pace*3);
-   L(x,y,joint,knee,dark,3);L(joint,knee,joint-3,foot-2,dark,2);
-   S(dark,joint-3,foot-2,joint-3,foot,joint-2,foot+1);
-   L(x,y,joint,knee,mid,2);S(rim,x,y,joint,knee,joint-3,foot-2);R(joint-1,knee,2,1,hot)
+   // Successive pairs pull against the ground and fold on recovery.
+   const v=mod(t-i*TAU/5,TAU)/TAU,x=25+4*i,y=20+i+bob;
+   const push=idle?0:v<.62?1-2*v/.62:-cos((v-.62)*Math.PI/.38);
+   const rise=idle||v<.62?0:sin((v-.62)*Math.PI/.38);
+   const tip=x-8+Math.round(push*3),foot=30+i-Math.round(rise*3);
+   const joint=x-5+Math.round(push*1.5),knee=Math.round((y+foot)*.5-rise*2);
+   L(x,y,joint,knee,dark,3);L(joint,knee,tip,foot-2,dark,2);
+   S(dark,tip,foot-2,tip,foot,tip+1,foot+1);
+   L(x,y,joint,knee,mid,2);S(rim,x,y,joint,knee,tip,foot-2);R(joint-1,knee,2,1,hot)
   }
   // Far claw and fine feelers rise above the face.
   const f=bob+Math.round(sin(t+.3)*(idle?.6:2)),tip=Math.round(sin(t+.4)*2);
@@ -145,7 +149,7 @@ function dredgerFrame(frame,idle){
   E(x,a,4,4,iron[0]);E(x,a,3,3,iron[3]);E(x,a+1,3,2,iron[1]);bolt(R,E,x,a)
  })
 }
-const dredger=[true,false].map(idle=>Array.from({length:8},(_,i)=>dredgerFrame(i,idle)));
+const dredger=[true,false].map(idle=>Array.from({length:idle?8:16},(_,i)=>dredgerFrame(i,idle)));
 
 // Shoulder launcher. The flared exhaust, optic and red warhead are deliberately
 // distinct from the thin silhouette of a rifle, even when shown in the belt.
@@ -314,12 +318,36 @@ const foes=worlds.map((w,m)=>Array.from({length:5},(_,k)=>pixels(30,28,(R,E,L,P,
   for(let x of [5,22]){R(x,17,4,4,brass[0]);R(x,17,4,2,gold)}
  }
 })));
+// Compact floating gun cradle. Recoil affects only the barrel.
+const gunCradle=pixels(26,20,(R,E,L,P,S)=>{
+ P(iron[1],2,9,6,4,20,4,24,9,22,15,4,15);
+ P(iron[3],3,8,8,5,18,5,23,8,20,12,6,12);
+ E(13,7,7,5,brass[1]);E(13,6,6,4,brass[3]);R(10,5,6,1,ivory);
+ for(const x of [3,18]){
+  R(x,8,5,6,ink);R(x,8,5,2,'#fb7449');R(x+1,13,3,2,'#358ed2');R(x+1,15,3,2,cy);R(x+2,17,1,1,ivory)
+ }
+ R(9,9,8,5,iron[1]);R(10,10,6,2,cy);R(12,10,2,1,ivory)
+});
+const houndBody=[0,1,2,3].map(n=>pixels(23,16,(R,E,L,P,S)=>{
+ const a=n===1?2:n===3?-2:0;
+ E(11,7,7,5,'#633845');E(11,6,7,4,'#e0803e');E(11,6,5,3,'#ffe4b8');
+ L(6,7,2,4+a,'#fdc366',2);
+ for(const j of [-1,1]){
+  const x=11+j*(4+a),y=12+(n===0?j:n===2?-j:0);
+  R(x-1,8,3,y-8,'#af5939');R(x-1,y,4,2,ivory)
+ }
+ R(6,5,12,2,'#dd315f');R(10,6,3,3,gold)
+}));
 const turretBase=pixels(23,19,(R,E,L,P,S)=>{
  for(let j of [-1,1]){
-  const a=11+j*8;L(10,9,a,14,iron[0],3);L(10,9,a,14,iron[3]);R(a-2,14,5,3,iron[1]);R(a-2,14,5,1,gold)
+  const a=11+j*8;
+  L(11,7,a,14,iron[0],4);L(11,7,a,14,iron[3],2);L(11,7,a,13,gold);
+  R(a-2,14,5,3,iron[1]);R(a-2,14,5,1,gold);R(a-1,15,2,1,iron[3])
  }
- E(11,9,7,6,iron[0]);E(11,8,6,5,brass[1]);E(11,7,6,4,gold);
- R(7,9,9,3,iron[1]);R(9,10,5,1,cy);R(7,5,8,1,brass[4])
+ R(8,2,7,9,iron[1]);R(9,3,4,5,iron[3]);R(10,3,1,4,ivory);
+ E(11,10,7,6,iron[0]);E(11,9,6,5,brass[1]);E(11,8,6,4,gold);
+ R(8,13,7,4,iron[1]);R(9,14,5,2,iron[3]);R(9,14,4,1,gold);
+ R(7,9,9,3,iron[1]);R(9,10,5,1,cy);R(7,6,8,1,brass[4])
 });
 
 const puddle=pixels(42,42,(R,E,L,P,S)=>{

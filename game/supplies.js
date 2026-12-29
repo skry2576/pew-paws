@@ -31,6 +31,7 @@ function hudExtras(p,boss){
   if(k===3){text=mutations[i][1];color=mutations[i][3];icon=anatomy[i]}
   if(k===4){text=training[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
   if(k===5){text='Загадка · '+surprises[i];color=artifacts[15][3];icon=artifactIcons[15]}
+  if(k===7){text=skillTrees[p.h][i][0]+' · '+numerals[r];color=tiers[r];icon=talentPins[p.h][i]}
   if(k===6){text='Компенсация · +'+i;color=gold;icon=coinSprite}
  }else if(lab&&!lab.open&&game.wave===1&&time>5&&time<8){
   text='Подойди к домику со спиралью';color='#71ffc6';icon=labs[0]
@@ -85,9 +86,10 @@ function dressedPreview(p,extra=-1,focus=-1){
   if(ms-last>70){
    last=ms;
    const t=game.t+(ms-start)/1000;
-   d.imageSmoothingEnabled=false;d.drawImage(backdrop,0,0);d.save();
-   const cap=attachment(p).floor+(mut.includes(11)?17:mut.length?8:0);
-   const scale=Math.min(2.2,116/(cap+16));
+   d.imageSmoothingEnabled=false;d.drawImage(backdrop,0,0,cv.width,cv.height);d.save();
+   const plan=kitPlan(q);
+   const scale=Math.min(2.2,116/(plan.top+16),146/plan.width);
+   d.scale(2,2);
    d.translate(160,121-15*scale);d.scale(scale,scale);
    body(d,q,t);d.restore()
   }
@@ -95,12 +97,16 @@ function dressedPreview(p,extra=-1,focus=-1){
  }
  paint(start)
 }
-const outfitView='<canvas id="outfit" width="320" height="148" aria-label="Облик со всеми находками"></canvas>';
+const outfitView='<canvas id="outfit" width="640" height="296" aria-label="Облик со всеми находками"></canvas>';
 function equipmentPanel(id=-1,stay=false){
- const p=game.ps[me],owned=wearIndex(p).flat(),ids=[...new Set([...p.worn,...owned])].filter(i=>owned.includes(i));
+ const p=game.ps[me],owned=wearIndex(p).flat(),ids=[...new Set([p.wearNow,...p.worn,...owned])].filter(i=>owned.includes(i));
  if(!ids.includes(id))id=ids[0]??-1;
  const heading=heroes[p.h][0]+' · '+(Wardrobe.names[p.h]?.[p.skin]||(p.h===3?'Бездна':'Классика'));
  function details(i){
+  if(i>=actionCount){
+   const j=(i-actionCount)%3,[name,,effect]=skillTrees[p.h][j],rank=talent(p,j);
+   return [name+' '+numerals[rank-1],effect(rank),talentPins[p.h][j],tiers[rank-1],heroes[p.h][1]]
+  }
   if(i<items.length){
    const [key,name,desc,,,r]=items[i];return [name+' ×'+p.it[key],desc,itemSprites[i],tiers[r],rarities[r]]
   }
@@ -114,7 +120,7 @@ function equipmentPanel(id=-1,stay=false){
  }
  html+='</div>';
  if(id>=0){
-  html+='<p class="kitTip">Нажми на находку, чтобы увидеть её на герое. Когда мест не хватает, вещи сменяют друг друга.</p><div class="kitList">'+ids.map(i=>{
+  html+='<p class="kitTip">На герое видны все находки и их копии. Нажми на значок, чтобы подсветить вещь.</p><div class="kitList">'+ids.map(i=>{
    const [name,,icon,col]=details(i);
    return '<button aria-label="'+name+'" data-go="inspectOne" data-n="'+i+'" class="'+(i===id?'on':'')+'" style="--tone:'+col+'">'+img(icon)+'</button>'
   }).join('')+'</div>'
@@ -135,12 +141,12 @@ function labPage(p,stay){
  let html=shelfHead(p,'Мутации');
  if(p.labUsed||!p.labMenu.length){
   const j=p.mutations.at(-1);
-  html+='<div class="labStage">'+outfitView+'</div><div class="panel center"><h2 style="color:'+mutations[j][3]+'">'+mutations[j][1]+'</h2><p>'+tint(mutations[j][2])+'</p></div><p class="labLead">'+(p.mutations.length===mutations.length?'Собраны все мутации.':'Мутация активна до конца забега. Ищи новый домик на следующих волнах.')+'</p>'+btn('store','В МАГАЗИН','gold cta',0);
+  html+='<div class="labStage">'+outfitView+'</div><div class="panel center"><h2 style="color:'+mutations[j][3]+'">'+mutations[j][1]+'</h2><p>'+tint(mutations[j][2])+'</p></div><p class="labLead">'+(p.mutations.length===mutations.length?'Собраны все мутации.':'Активно мутаций · '+p.mutations.length+' из '+mutations.length+'. Ищи ещё домики, чтобы добавить новые.')+'</p>'+btn('store','В МАГАЗИН','gold cta',0);
   show('shop',html,'labPage',false);dressedPreview(p);return
  }
  if(!p.labMenu.includes(mutationPreview))mutationPreview=p.labMenu[0];
  html+='<div class="labStage">'+outfitView+'<div class="labTag">Примерка · '+mutations[mutationPreview][1]+'</div></div>';
- html+='<p class="labLead">Выбери одну мутацию до конца забега. '+(p.mutations.length?'Сохранишь и прежние мутации.':'Первая бесплатна.')+'</p>';
+ html+='<p class="labLead">'+(p.mutations.length?'Активно · '+p.mutations.length+' из '+mutations.length+'. Выбери ещё одну. Все мутации действуют вместе.':'Выбери одну мутацию. Первая бесплатна. Следующие добавятся к ней.')+'</p>';
  html+='<div class="stack">'+p.labMenu.map(i=>{
   const [,name,desc,tone]=mutations[i];
   return '<button class="ruleCard'+(i===mutationPreview?' chosen':'')+'" style="--tone:'+tone+'" data-go="tryMutation" data-n="'+i+'" aria-pressed="'+(i===mutationPreview)+'">'+img(anatomy[i])+'<div><strong>'+name+'</strong><p>'+tint(desc)+'</p></div><span>'+(i===mutationPreview?'✓':'›')+'</span></button>'
@@ -204,6 +210,7 @@ function rememberItem(){
  if(validGift(current)&&cfg.legacy!==current){cfg.legacy=current;persist()}
 }
 function specialBack(){
+ if(screenName==='classHelp'){setup(setupType);return true}
  if(screenName==='artifacts'){setup(setupType);return true}
  if(screenName==='inspect'){syncUI(true);return true}
  if(screenName==='shop'&&storePage){storePage=0;shop(game.ps[me],false);return true}
