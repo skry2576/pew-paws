@@ -167,15 +167,41 @@ const PixelFire=(()=>{
   for(let j=-5;j<=5;j++)R(15,6+j,11-2*Math.abs(j),1,j<0?'#ffdf83':'#ff8f50');
   R(14,5,9,2,ivory);R(14,6,5,1,cy)
  });
+ // Bake the soft edges of each moving silhouette only once. The spill
+ // follows the flames rather than a circle under the enemy's feet.
+ const heatmaps=new Map();
+ function radiant(c,frame,x,y,w,h,amount=1){
+  const glow=(c.ppView?.glow??100)/100;
+  if(!glow||!amount||!c.globalAlpha)return;
+  let spill=heatmaps.get(frame);
+  const pad=Math.ceil(frame.width*.48);
+  if(!spill){
+   spill=sheet(frame.width+2*pad,frame.height+2*pad);
+   const b=spill.getContext('2d');
+   b.globalCompositeOperation='lighter';
+   for(const [radius,alpha] of [[.32,.95],[.115,.66]]){
+    b.globalAlpha=alpha;b.filter='blur('+round(frame.width*radius)+'px)';
+    b.drawImage(frame,pad,pad)
+   }
+   b.filter='none';b.globalCompositeOperation='source-in';b.globalAlpha=1;
+   b.fillStyle='#ff681e';b.fillRect(0,0,spill.width,spill.height);
+   heatmaps.set(frame,spill)
+  }
+  const a=pad*w/frame.width,b=pad*h/frame.height;
+  c.save();c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';
+  c.globalAlpha*=glow*amount;c.drawImage(spill,x-a,y-b,w+2*a,h+2*b);c.restore()
+ }
  function fire(c,x,y,t,scale=1,flip=false){
-  pic(c,ember[mod(Math.floor(t*14),8)],x,y-9*scale,scale,flip)
+  const f=ember[mod(Math.floor(t*14),8)],d=y-9*scale;
+  radiant(c,f,x-11*scale,d-14*scale,23*scale,29*scale,.86+.1*sin(t*8));
+  pic(c,f,x,d,scale,flip)
  }
  function status(c,e,t,full){
   c.save();c.globalAlpha*=fxOpacity(c);
   const x=e.x,y=e.y,r=e.rad,phase=t+(e.id||0)*.381;
   const s=clamp(r/12,.8,1.85),k=mod(Math.floor(phase*12),10);
   if(e.fire>0){
-   if(full)light(c,x,y,28*s,'#ff6316',.55);
+   if(full)light(c,x,y-4*s,41*s,'#ff5b16',.37);
    fire(c,x-r*.52,y+r*.94,phase,.84*s,true);
    if(full||e.boss)fire(c,x+r*.73,y+r*.39,phase+.24,.57*s)
   }
@@ -248,7 +274,8 @@ const PixelFire=(()=>{
   }else if(k==='flame'){
    const d=clamp(b,28,350);
    c.translate(round(x),round(y));c.rotate(r);
-   if(full)light(c,d*.42,0,d*.52,'#e95519',.35);
+   if(full)light(c,d*.52,0,d*.7,'#ff6019',.34);
+   radiant(c,jet[Math.floor(u*8)],11,-round(d*.57),round(d),round(d*1.14),full?.83:.55);
    c.globalAlpha*=full?.74:.56;
    c.drawImage(jet[Math.floor(u*8)],11,-round(d*.57),round(d),round(d*1.14));
    if(full&&u<.54&&flashLevel(c)){c.globalAlpha*=flashLevel(c);pic(c,cannon[Math.floor(u*6)],16,0,power)}

@@ -33,7 +33,7 @@ const check=(p,plan)=>{
 let sets=0,total=0;
 for(let h=0;h<heroes.length;h++){
  const cfg={h,g:0,mount:0,mode:0,world:0},g=new Game(cfg,[cfg]),p=g.ps[0];
- const ids=all.filter(i=>fitsClass(h,i));assert.equal(ids.length,178);
+ const ids=all.filter(i=>fitsClass(h,i));assert.equal(ids.length,215);
  const expected=[],talents=[0,1,2].map(j=>actionCount+h*3+j);
  for(const id of ids){
   const [key,,,,cap]=items[id];
@@ -45,7 +45,7 @@ for(let h=0;h<heroes.length;h++){
    if(expected.length<=50||expected.length%20===0)check(p,kitPlan(p))
   }
  }
- assert.equal(expected.length,467);
+ assert.equal(expected.length,504);
  p.spare=3;
  g.action(0,'points');
  for(let j=0;j<3;j++){g.action(0,'talent',j);expected.push(talents[j])}

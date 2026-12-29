@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8');
 let roll=.6;
 const {Game,items,rollCost,interest,maxhp}=new Function('Math',read('data')+'\n'+read('game')+
  '\nreturn {Game,items,rollCost,interest,maxhp}')(Object.assign(Object.create(Math),{random:()=>roll}));
-assert.equal(items.length,275);
+assert.equal(items.length,312);
 assert.equal(new Set(items.map(a=>a[0])).size,items.length);
 assert.equal(items[26][0],'heal');assert.equal(items[35][0],'boom');
 const dt=1/60;

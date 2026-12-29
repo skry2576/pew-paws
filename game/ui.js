@@ -75,6 +75,7 @@ function selectHero(h){
 let armPage=-1;
 function migrateRun(v,p,g){
  p.solo=g.ps.length===1;
+ for(const [key] of items)p.it[key]??=0;
  // Until format 3 the sixteen upgrades were numbered immediately after
  // item 119. Never interpret those IDs as newly added items. Future appended
  // items can move this boundary again, even without a version change.
@@ -600,10 +601,10 @@ function setup(type,stay=false){
  '<div class="panel champ"><button class="dress" data-go="dress" aria-label="Выбрать облик"><canvas id="heroPic" width="112" height="110"></canvas><small>Облик ›</small></button><div><h2 style="color:'+H[4]+'">'+H[0]+' '+btn('classHelp',H[1]+' ›','learnClass')+'</h2><strong>'+H[2]+' · '+H[8]+' с</strong><p>'+heroText(H)+'</p></div></div>'+
  '<div class="bar">'+mountNames(cfg.h).map((a,i)=>btn('mount',a,cfg.styles[cfg.h]===i?'on':'',i)).join('')+'</div>';
 
-  html+=prepPaths()+armoryUI(cfg.h,cfg.g,cfg.styles[cfg.h]);
+  html+=prepPaths()+(cfg.h===3&&type==='solo'?crewPicker():'')+armoryUI(cfg.h,cfg.g,cfg.styles[cfg.h]);
   if(driver){
    html+=pickDanger();
-   html+='<div class="bar modePick">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="mapLead">'+['20 волн','40 волн · 4 мира, по 10 волн в каждом',type==='solo'?'Без остановок · портал каждую 3-ю волну, хранитель с сундуком каждую 5-ю. Новый мир через 10 порталов.':'Без волн · найди портал, победи стража и зайди в магазин. Новый мир каждые 10 порталов.'][cfg.mode]+(cfg.mode===0?' · '+worlds[cfg.world][1]:'')+'</p>';
+   html+='<div class="bar modePick">'+modes.map((a,i)=>btn('mode',a,cfg.mode===i?'on':'',i)).join('')+'</div><p class="mapLead">'+['20 волн','40 волн · 4 мира, по 10 волн в каждом',type==='solo'?'Портал каждую 3-ю волну. Убей стража, и магазин откроется сразу. С 5-й волны встречаются элита и хранители сундуков.':'Без волн · найди портал, победи стража и зайди в магазин. Новый мир каждые 10 порталов.'][cfg.mode]+(cfg.mode===0?' · '+worlds[cfg.world][1]:'')+'</p>';
    if(cfg.mode!==1)html+='<div class="grid mapPick" aria-label="Стартовый мир">'+worlds.map((a,i)=>btn('world',a[0],cfg.world===i?'on':'',i)).join('')+'</div>'
   }else html+=(nativeApp?'<div class="label">IP первого телефона</div><input id="wifi-ip" type="text" maxlength="15" style="letter-spacing:.04em" placeholder="192.168.1.12" autocomplete="off">':'')+'<div class="label">Код с первого телефона</div><input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">';
   const count=countRules(cfg.rules);
@@ -654,7 +655,7 @@ function heroTotals(p){
  const stats={
   hp:maxhp(p),crit:critPct(p),armor:shieldPct(p),evade:dodgePct(p),pace:pace(p),
   haste:hastePct(p),
-  regen:attr(p,'regen')+p.it.regen*.5+(p.h===4?2/3:0)+(p.planted>=.6?p.it.coral*2:0)+(p.it.patch&&p.hp<maxhp(p)*.5?1:0),
+  regen:attr(p,'regen')+p.it.regen*.5+(p.h===4?2/3:0)+(p.planted>=.6?p.it.coral*(soloEngineer(p)?1:2):0)+(p.it.brine&&p.motion>.3?hpSteps(p,100)/5:0)+(p.it.patch&&p.hp<maxhp(p)*.5?1:0),
   drain:Math.min(100,attr(p,'drain')),mech:(machine(p)-1)*100,
   dmg:(p.glass?400:0)+(p.glass?5:1)*generalDamage(p)
  };
@@ -670,6 +671,11 @@ function itemDeltas(p,key){
    tone((to>from)!==lower?'heal':'ouch',numText(to)+unit)+'</span></div>'
  };
  let h=coursesFor(p.h).map(([k,label,,unit])=>line(label,without[k]??attr(other,k),current[k]??attr(p,k),unit)).join('');
+ for(let s=0;s<5;s++)h+=line('Сила · '+schools[s][0],elementalPower(other,s),elementalPower(p,s));
+ if(fieldKey(p)===1)h+=line('Лечение от взрыва',gasHeal(other),gasHeal(p));
+ if(p.it.whaleBone)h+=line('Серия от здоровья',other.it.whaleBone?hpSteps(other):0,hpSteps(p));
+ if(p.it.plasmaBag)h+=line('Бонус аптечки',other.it.plasmaBag?hpSteps(other):0,hpSteps(p));
+ if(p.it.ironShell)h+=line('Щит от здоровья',other.it.ironShell?hpSteps(other):0,hpSteps(p));
  h+=line('Перезарядка умения',cool(other),cool(p),' с',true)+line('Радиус сбора',lootRadius(other),lootRadius(p));
  if(p.ws[0]){
   const w=p.ws[0],delay=arsenal(p.h)[w.g].delay;
@@ -747,7 +753,12 @@ function buildStats(p,open=false){
  if(w)for(const [label,value,unit] of [['Атака оружия',attackPower(p,w),''],['Интервал',1000*attackPeriod(p,arsenal(p.h)[w.g].delay),' мс'],['Скорость бега',moveSpeed(p),' ед./с'],['Поглощение',flatGuard(p),''],['Урон механизмов',devicePoints(p),''],['Заряды уклонения',p.charges?.evade||0,' / 20']]){
   rows+='<div class="row"><span>'+label+'</span>'+tone(value<0?'ouch':'xp',numText(value)+unit)+'</div>'
  }
- return '<details class="panel buildStats"'+(open?' open':'')+'><summary>Характеристики героя · Ур. '+p.lv+'</summary><div class="grid">'+rows+'</div><p>Интервал первого оружия учитывает активные бонусы. Предметы снимают до 25 мс, оставляя минимум 62 мс перед применением ускорений от мутаций и навыков.</p></details>'
+ for(let s=0;s<5;s++)if(elementalPower(p,s)>0)
+  rows+='<div class="row"><span>Сила · '+schools[s][0]+'</span>'+tone(schools[s][2],'+'+elementalPower(p,s))+'</div>';
+ const fields=soloEngineer(p)&&p.fields?.length?'<p>'+p.fields.map(s=>fieldTraits[s][1]).join(' + ')+
+  ' · +2 здоровья/с внутри каждого.'+(p.fields.length===2?'<br>'+fieldCombos[fieldKey(p)].join(' · ')+
+  (fieldKey(p)===1?' Сейчас +'+gasHeal(p)+' здоровья.':'')+' Раз в 9 с в пересечении.':'')+'</p>':'';
+ return '<details class="panel buildStats"'+(open?' open':'')+'><summary>Характеристики героя · Ур. '+p.lv+'</summary>'+fields+'<div class="grid">'+rows+'</div><p>Интервал первого оружия учитывает активные бонусы. Предметы снимают до 25 мс, оставляя минимум 62 мс перед применением ускорений от мутаций и навыков.</p></details>'
 }
 function pauseScreen(){
  let p=game.ps[me];
@@ -810,12 +821,16 @@ function skillList(p){
   const valueLine='<em style="color:'+(value?talentColors[value-1]:accent)+'">'+effect(value)+'</em>';
   const card='<div class="tapPin">'+img(talentPins[h][i])+'<div>'+bars+'</div></div><div>'+
    '<div class="skillName"><b>'+name+'</b><small>'+rank+' / '+talentMax+'</small></div>'+
-   '<p>'+help+'</p>'+valueLine+(h===3?'<p><b>'+pilotSkills[i]+'</b> · '+pilotHelp(p,i,rank||1)+'</p>':'')+finalTalent(h,i,rank)+'</div>';
+   '<p>'+help+'</p>'+valueLine+(h===3&&!hasCrewPilot(p)?'<p><b>'+pilotSkills[i]+'</b> · '+pilotHelp(p,i,rank||1)+'</p>':'')+finalTalent(h,i,rank)+'</div>';
   return '<div class="classCard info">'+card+'</div>'
  }).join('')+'</div>'
 }
 function selectUltimate(p){
  if(p.h!==3)return '';
+ if(hasCrewPilot(p)){
+  const [title,desc]=crewSkills[p.maneuver];
+  return '<section class="pilotPanel"><small>'+img(armArt(3,crewIds[p.maneuver]))+' '+title+' · до конца забега</small><p>'+desc+'</p></section>'
+ }
  const k=pilotChoice(p);
  return '<section class="pilotPanel"><small>УЛЬТА · '+pilotSkills[k]+'</small><div>'+pilotSkills.map((label,i)=>{
   const active=i===k,locked=i>0&&!talent(p,i);
@@ -827,8 +842,8 @@ function talentsPanel(p){
  return selectUltimate(p)+'<details class="panel talentSummary"><summary>'+heroes[p.h][1]+' · Таланты '+points+' / '+(talentMax*p.talents.length)+'</summary>'+skillList(p)+'</details>'
 }
 function classHelp(preview=1,stay=false){
- const q=hero(config(),0),a=heroes[q.h];
- let extra=q.h===3?'<p>Каждые 3 с установки перестраиваются вокруг героя. Повторяют устройства по порядку, начиная с первого слота. Первая опора наносит 50% урона с 85% дальности. На IV ранге «Батареи» добавляются две тяжёлые с дальностью 102%. В одиночном режиме опоры делят мощность реактора. От неё зависит и прибавка за попадание. Если залп разделён на несколько снарядов, они делят бонус между собой. Урон опор смотри в карточке устройства.</p><p>Прокачка таланта выбирает его ульту. Переключайся между открытыми ультами в паузе или магазине. Перезарядка у них общая.</p>':
+ const q=hero(config(),0),a=heroes[q.h];q.solo=setupType==='solo'||setupType==='heroes';
+ let extra=q.h===3?'<p>Каждые 3 с установки перестраиваются вокруг героя. Повторяют устройства по порядку, начиная с первого слота. Первая опора наносит 50% урона с 85% дальности. На IV ранге «Батареи» добавляются две тяжёлые с дальностью 102%. В одиночном режиме опоры делят мощность реактора. От неё зависит и прибавка за попадание. Если залп разделён на несколько снарядов, они делят бонус между собой. Урон опор смотри в карточке устройства.</p><p>В одиночной игре в ветке «Жар» открываются пять приёмов. Выбирай перед стартом, с любым оружием. Каждые пять рангов «Жара» усиливают приём, до пяти раз. В кооперативе приёмы зависят от талантов забега.</p>':
   q.h===2?'<p>В лапах основное оружие. Остальные бьют сами, когда враг в зоне удара. Меняй стойку между волнами.</p><p>«Землетрясение» бьёт по площади и стягивает к тебе рядовых врагов в радиусе 245. Пока ты неуязвим, они преследуют тебя и оставляют напарника в покое. Боссы, стражи и тени сопротивляются.</p><p>'+dojoStances.map((a,i)=>a+' · '+stanceNotes[i]).join('<br>')+'</p>':'';
  show('classHelp',top(a[1],'closeClass')+'<div class="panel bio"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2><b>'+a[2]+' · '+a[8]+' с</b></div><p>'+heroText(a)+'</p>'+extra+'</div>'+
   '<div class="label">Таланты класса</div><p>В бою открой «Усилить» → «'+a[1]+'». Один ранг стоит одно очко уровня.</p>'+
@@ -909,6 +924,7 @@ function routeHint(g,p){
  const gate=g.route?.portal,c=huntClock(g);
  if(c){
   if(canEnterGate(g,p))return '';
+  if(gate?.state===1&&g.t-gate.called<2.8)return 'Победи стража\nМагазин откроется сразу';
   if(g.t-c.opened<2.4)return '+2 мутагена · +'+(c.prize===-1?55:25)+' монет';
   if(c.chests.length&&g.t-c.chests[c.chests.length-1].at<3)return 'Хранитель пал! Подойди к сундуку';
   if(g.t-c.woke<2.4)return 'Хранитель проснулся!';
@@ -924,12 +940,12 @@ function routeHint(g,p){
  return ''
 }
 function hudUpdate(){
- let p=game.ps[me],h=heroes[p.h],id=p.h+'-'+p.skin+'-'+(p.h===3?pilotChoice(p):0)+'-'+p.ws.map(w=>w.g+':'+w.r).join(',')+'-'+p.slots+'-'+game.wave+'-'+game.d;
+ let p=game.ps[me],h=heroes[p.h],id=p.h+'-'+p.skin+'-'+(hasCrewPilot(p)?'crew'+p.maneuver:p.h===3?pilotChoice(p):0)+'-'+p.ws.map(w=>w.g+':'+w.r).join(',')+'-'+p.slots+'-'+game.wave+'-'+game.d;
  if(bind!==id){
   bind=id;$('#avatar').innerHTML=img(Wardrobe.portrait(p.h,p.skin));$('#belt').innerHTML=Array.from({length:p.slots},(_,i)=>p.ws[i]?'<button aria-label="'+arsenal(p.h)[p.ws[i].g].name+'" data-go="seeWeapon" data-n="'+i+'" class="'+tierCss(p.ws[i].r)+'">'+img(armArt(p.h,p.ws[i].g))+tierCorner(p.ws[i].r)+'</button>':'<div></div>').join('');
   $('#round').textContent=huntClock(game)?'∞ · ВОЛНА '+fieldWave(game):game.mode===2?'УГРОЗА '+game.d:'ВОЛНА '+game.wave+'/'+([20,40,'∞'][game.mode]);const sk=$('#skill'),pilot=p.h===3;
-  sk.innerHTML=(pilot?img(talentPins[3][pilotChoice(p)]):moons[p.h])+'<span></span>';
-  sk.setAttribute('aria-label',pilot?pilotSkills[pilotChoice(p)]:h[2])
+  sk.innerHTML=(hasCrewPilot(p)?img(armArt(3,crewIds[p.maneuver])):pilot?img(talentPins[3][pilotChoice(p)]):moons[p.h])+'<span></span>';
+  sk.setAttribute('aria-label',hasCrewPilot(p)?crewSkills[p.maneuver][0]:pilot?pilotSkills[pilotChoice(p)]:h[2])
  }
  $('#hp').style.width=100*p.hp/maxhp(p)+'%';$('#hpNum').textContent=Math.ceil(p.hp)+'/'+maxhp(p);
  $('#xp i').style.width=Math.min(100,p.xp*100/need(p))+'%';

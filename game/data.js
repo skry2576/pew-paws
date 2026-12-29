@@ -3,7 +3,7 @@ const heroes=[
  ['Луна','Ассасин','Тень','+20% к шансу крита. На 3 с уходит в тень и наносит только критические удары.','#c689ff',0,100,166,13],
  ['Неон','Спринтер','Рывок','+25% к скорости. Три взрывных прыжка по направлению движения.','#b5fa41',1,100,207,10],
  ['Ёкодзуна','Танк','Землетрясение','Ближний бой. +50% здоровья. Притягивает врагов и неуязвим 3 с.','#79bcff',2,150,150,12],
- ['Левиафан','Инженер','Перегрузка','Каждые 3 с разворачивает турели вокруг себя. Ульту определяют таланты. Инженерия +30%.','#ff825b',3,108,160,11],
+ ['Левиафан','Инженер','Спецприём','Каждые 3 с обновляет опоры. Перед боем выбери один из пяти приёмов. Инженерия +30%.','#ff825b',3,108,160,11],
  ['Адмирал','Командир','Подкрепление','+2 здоровья каждые 3 с. Зовёт на 16 с трёх щенков. Они атакуют твою цель.','#ffd768',4,115,163,14]
 ];
 const defaultLooks=[1,3,1,0,3];
@@ -77,7 +77,7 @@ const skillTrees=[
  ],[
   ['Батарея','Добавляет по одной опоре за ранг.',r=>r===4?'5 обычных + 2 тяжёлые':'Турелей за раз · '+(1+r)],
   ['Крупный калибр','Усиливает мобильные и стационарные турели.',r=>'Урон турелей +'+7*r+'%'],
-  ['Автономность','Опоры бьют дальше. Растёт время действия купола.',r=>'Дальность +'+8*r+' · Купол '+seconds(2+.5*r)]
+  ['Автономность','Опоры бьют дальше. Спецприём дольше защищает от урона.',r=>'Дальность +'+8*r+' · Защита +'+seconds(+(.1*r).toFixed(1))]
  ],[
   ['Большая стая','С каждым вызовом приходит больше щенков.',r=>'Щенков · '+(3+r)],
   ['Взять след','Щенки сильнее кусают и бегут быстрее.',r=>'Урон +'+25*r+'% · бег +'+10*r+'%'],
@@ -100,7 +100,7 @@ const reactorLoad=p=>soloEngineer(p)?1+.075*(batterySize(p)+heavyCount(p)-1):1;
 const mountPower=(fixed,mirror,heavy,p)=>mirror?.12:fixed?(heavy?.75:.5)/reactorLoad(p):1;
 const mountReach=(fixed,mirror,heavy)=>fixed&&!mirror?(heavy?1.02:.85):1;
 const deviceReach=(p,w,fixed=false,mirror=false,heavy=false)=>{
- const base=machines[w.g].reach+attr(p,'range')+15*tuning(p,w.g);
+ const base=deviceDef(p,w.g).reach+attr(p,'range')+15*tuning(p,w.g);
  return Math.max(95,base*mountReach(fixed,mirror,heavy)+(fixed&&!mirror?8*talent(p,2):0))
 };
 const harpoonFactor=.5;
@@ -198,7 +198,7 @@ const designs=[
   'Луговые росы|Две поганки|Ведьмин шёпот|Близнецы Мары'
  ],[
   'Пыхтящий ствол|Огненный вал|Красный всадник|Стальной Фауст',
-  'Горн|Каминная искра|Чёрный уголь|Солнечная печать',
+  'Горн кузнеца|Каминная искра|Чёрный уголь|Солнечная печать',
   'Терновник|Кислый дождь|Розовая изгородь|Колодец феи',
   'Пчельник|Осиный рой|Лесная злоба|Клык Линдвурма',
   'Иней на ели|Ледяное веретено|Холодная флейта|Белая госпожа',
@@ -285,6 +285,69 @@ const weaponBooks=heroes.map((_,h)=>{
 });
 martial.push(...weaponBooks[2].slice(10));
 machines.push(...weaponBooks[3].slice(10));
+// The first five fire blueprints and the poison vent keep existing save
+// ids. LAN uses the previous chassis tuning for this solo workbench.
+const legacyMounts=machines.slice();
+for(const [g,program,name,damage,delay,reach,count,color,desc] of [
+ [15,'drake','Фитиль',17,.94,152,4,'#ff8c34','Дышит веером огня в четыре такта. Второе дыхание · гибель врага от выдоха продлевает его на такт, до двух раз.'],
+ [13,'hammer','Горн',74,1.04,148,1,'#ff6331','Разбивает землю молотом. Закалка · за удар по трём врагам даёт щит в 2 ед. за каждые 50 здоровья, до 12. Раз в 3 с.'],
+ [25,'lens','Маяк',17,.205,255,1,'#ffe46c','Держит луч на одной цели. Сквозной свет · с третьего импульса луч пробивает строй и снимает одну бронепластину.'],
+ [23,'jelly','Физалия',28,1.08,206,3,'#ff7c9d','Три бомбы прилипают к врагам и взрываются через 0,75 с. Катализ · на отравленной цели вспыхивает облако, обжигая всю группу.'],
+ [35,'rayfish','Жароскат',39,1.06,205,2,'#ff9853','Пролетает сквозь врагов и возвращается. Дожиг · на обратном пути сразу наносит весь оставшийся урон своего ожога.'],
+ [10,'smoker','Дымник',54,.86,158,1,'#a9df4d','Выпускает едкое облако вокруг себя. Конденсат · за каждую дозу яда на цели вспышка получает ещё 3 урона.']
+]){
+ const def={...machines[g],name,damage,delay,reach,count,color,desc,program};
+ machines[g]=weaponBooks[3][g]=def
+}
+// Five main designs per school, followed by three late elemental hybrids.
+// The original slot is permanent. A program controls both the weapon and
+// all of its stationary, heavy and mirrored mounts.
+const deepWorkshop=[
+ [11,'eel','Мурена',55,.71,177,'Кусает цель и перескакивает на следующую, перенося до трёх доз яда.'],
+ [20,'urchin','Морской ёж',48,.83,187,'Бьёт иглами в восемь сторон. Ближние враги получают двойную дозу.'],
+ [21,'fang','Крылатка',80,1.05,238,'Пробивает ряд шипом. С каждой отравленной целью набирает +6 урона, до +30.'],
+ [30,'pump','Капельник',35,.48,192,'Нагнетает яд в одну цель. Пятая доза лопается и лечит на 4, не чаще раза в 3 с.'],
+ [17,'floe','Айсберг',57,.90,188,'Ледяная плита бьёт по площади. В центре примораживает обычных врагов на 0,6 с.'],
+ [12,'narwhal','Нарвал',72,.91,247,'Копьё пробивает ряд. От уже замедленных целей летят осколки в двух соседей.'],
+ [27,'shell','Щитник',46,.78,148,'Морозит всех вокруг и разрушает ближайший вражеский снаряд.'],
+ [22,'penguin','Гагарка',29,.37,199,'Три снежка в одну цель разбивают лёд и оглушают на секунду.'],
+ [37,'comet','Хвост кометы',61,1,215,'Метель расходится веером. Добивание замедленного врага продлевает холод на соседях.'],
+ [19,'anchor','Якорь впадины',59,.91,185,'Удар якоря стягивает врагов. В центре вдвое быстрее накапливаются разломы.'],
+ [16,'clam','Раковина',70,1.03,181,'Захлопывается на цели. Повторное сжатие игнорирует пластину и дробит броню.'],
+ [29,'octo','Затвор',38,.68,173,'Связывает три цели. Если они уже отмечены Бездной, стягивает их в треугольник.'],
+ [26,'angler','Удильщик',76,.98,230,'Гарпун цепляет противника и подтягивает к приманке. Чем дальше цель, тем сильнее удар.'],
+ [39,'moon','Чёрная луна',48,.80,190,'Выталкивает врагов из центра. По краю орбиты наносит второй удар.'],
+ [14,'plankton','Огонёк',42,.66,185,'Споры скачут от одной цели к другой. Уже заражённая цель продлевает цепочку.'],
+ [18,'lantern','Светляк',32,.42,225,'Помечает жертву. Каждое четвёртое попадание выращивает вокруг неё три очага.'],
+ [24,'coral','Полип',46,.78,143,'Пульсирует по кругу. Три заражённые цели лечат на 3, раз в 4 с.'],
+ [28,'star','Звезда рифа',52,.86,190,'Выбрасывает пять лучей. Смерть цели передаёт заражение до четырёх раз.'],
+ [34,'gill','Жабры',59,.87,176,'Поглощают споры в конусе. За каждого носителя дают +4 урона, до +24.'],
+ [33,'kiln','Серный котёл',55,.88,175,'Жар и яд. Огненный выброс оставляет на отравленных целях до трёх новых доз.'],
+ [45,'steam','Паровая арка',56,.84,193,'Жар и холод. Кипяток прошивает ряд и сбивает один снаряд на пути.'],
+ [43,'flare','Коронограф',72,1.1,213,'Жар и Бездна. Вращающийся разлом собирает цели и поджигает их в центре.'],
+ [31,'mist','Роса рифа',46,.79,166,'Яд и холод. Разлетается ледяным аэрозолем вокруг героя и оружия.'],
+ [40,'siphon','Сифон',65,.94,210,'Яд и Бездна. Сливает дозы яда ближайших врагов в одну цель.'],
+ [41,'viper','Сороконожка',44,.78,181,'Яд и заражение. Каждая отравленная жертва заражает соседа. До четырёх за залп.'],
+ [32,'brinicle','Ледяной палец',66,1.02,205,'Холод и Бездна. Разлом примораживает цели в узкой полосе поперёк удара.'],
+ [47,'drift','Снежная плесень',48,.81,165,'Холод и заражение. Заражает вокруг цели, за каждого носителя +2 к щиту, до 10.'],
+ [42,'geysers','Пара гейзеров',58,.88,194,'Холод и жар. Два выброса бьют в цель и за её спину. Повторный удар слабее.'],
+ [36,'reef','Рифовая пасть',64,.93,192,'Бездна и заражение. Поглощает споры, чтобы сразу схлопнуть одну метку разлома.'],
+ [49,'sun','Красное смещение',44,.73,181,'Бездна и жар. Линия огня связывает цель и двух самых далёких от неё соседей.'],
+ [46,'probe','Чёрный курильщик',54,.85,161,'Бездна и яд. Вращает вокруг себя облако. Каждая доза яда усиливает притяжение.'],
+ [38,'flies','Рой искр',45,.67,177,'Заражение и жар. Горящий носитель выпускает до трёх огненных спор.'],
+ [44,'anemone','Актиния',51,.78,156,'Заражение и яд. Захватывает до шести целей щупальцами и переносит яд с первой.'],
+ [48,'prism','Призма льда',65,.95,240,'Заражение и холод. Луч разветвляется надвое за первой целью.']
+];
+for(const [g,program,name,damage,delay,reach,desc] of deepWorkshop){
+ const d=machines[g];
+ machines[g]=weaponBooks[3][g]={...d,program,name,damage,delay,reach,count:1,desc}
+}
+const hybridsBySchool=[[33,45,43],[31,40,41],[32,47,42],[36,49,46],[38,44,48]];
+const partnerOf=g=>{
+ const s=schoolOf(3,g),index=hybridsBySchool[s].indexOf(g);
+ return index<0?-1:(s+index+1)%5
+};
+const deviceDef=(p,g)=>p?.solo===false?legacyMounts[g]:machines[g];
 const gunBooks=weaponBooks.map((rack,h)=>rack.map((d,g)=>{
  const f=familyOf(g),v=guns[f];if(g<10||h===2||h===3)return v;
  const speed=Math.round(v[4]*[1,1.18,.94,1.12,.9][d.depth]);
@@ -306,16 +369,16 @@ const strikeRadius=(reach,stance,bonus=0)=>2*Math.round((reach+clamp(bonus*.12,-
 const schoolDamage=[1,1,2,6,2];
 const damageSchool={fire:0,poison:1,ice:2,void:3,blight:4};
 const schoolHit=(p,kind)=>{
- const s=damageSchool[kind];return s===undefined?0:(p.study?.[s*2]||0)*schoolDamage[s]
+ const s=damageSchool[kind];return s===undefined?0:(p.it?elementalPower(p,s):(p.study?.[s*2]||0)*schoolDamage[s])
 };
 const tuning=(p,g)=>g<10?0:p.study?.[schoolOf(p.h,g)*2+1]||0;
 const calibration=(p,g)=>{
- const d=arsenal(p.h)[g];
+ const d=p.h===3?deviceDef(p,g):arsenal(p.h)[g];
  return tuning(p,g)*2*d.delay/d.count
 };
 const meleeRange=(p,w)=>strikeRadius(martial[w.g].reach,p.mount,attr(p,'range'))+6*tuning(p,w.g);
 const armBase=(p,w,bonus=0)=>{
- const v=arsenal(p.h)[w.g],rank=v.damage*gpower(w.r)+attr(p,'ranged')+calibration(p,w.g);
+ const v=p.h===3?deviceDef(p,w.g):arsenal(p.h)[w.g],rank=v.damage*gpower(w.r)+attr(p,'ranged')+calibration(p,w.g);
  if(p.h===2)return (rank+attr(p,'melee')*.35)*(1+bonus)+p.it.pierce;
  return p.h===3?rank*engineering(p,bonus)*sentryPower(p):rank*(1+bonus)
 };
@@ -609,7 +672,7 @@ const castRelics=[
   ['Повязка ёкодзуны','После толчка неуязвимость и притяжение длятся на 0,6 с дольше.','crown']
  ],[
   ['Двойной кондуктор','+1 обычная турель при каждой автоматической установке.','coil'],
-  ['Бак батискафа','+1 с перегрузки или купола. В залпе ещё один гарпун.','tank'],
+  ['Бак батискафа','+1 с неуязвимости при применении спецприёма.','tank'],
   ['Сонар стапеля','При развёртывании заморозь врагов на 2 с в радиусе 195.','dish'],
   ['Набор водолаза','При развёртывании восстанови каждому герою 8 здоровья.','chest']
  ],[
@@ -652,8 +715,73 @@ relic('supply','Пояс снабжения','После применения у
 relic('waders','Высокие ботинки','+10 ед. скорости в секунду и +6 здоровья.',19,0,'boots',-1,-1,'',0,'',{hp:6});
 relic('gyre','Окно прилива','Если на цели сразу три разных эффекта, нанеси 34 урона и прерви обычного врага на 0,6 с. Раз в 2 с.',59,3,'mirror');
 relic('mortarKit','Комплект ловчего','С первым попаданием по элитному врагу задержи его на 0,7 с. Боссы получают 36 урона.',40,2,'rope');
+// Append only. Saves keep item indices, including the legacy level-up
+// offset. Combinations use the actual vitality and elemental power of a
+// build. They never require a specific second item or count a bonus twice.
+const dockItemStart=items.length;
+const vitalityKit=[
+ ['ballast','Водолазный пояс',24,0,19,'belt',''],
+ ['airbag','Воздушный мешок',32,1,29,'tank',''],
+ ['pressureHull','Прочный корпус',42,2,44,'chest',''],
+ ['whaleBone','Кость кита',20,1,28,'tooth','Каждые 50 максимального здоровья усиливают пятое попадание на 2. До 12 урона, раз в 0,6 с.'],
+ ['plasmaBag','Пакет плазмы',18,1,26,'bottle','Каждые 50 максимального здоровья добавляют 2 лечения от аптечки. До 12.'],
+ ['brine','Целебный рассол',16,1,27,'valve','Каждые 100 максимального здоровья дают ещё 2 лечения за 5 с при движении. До 6.'],
+ ['ironShell','Киль',24,2,41,'shield','Умение даёт щит в 2 ед. за каждые 50 максимального здоровья. До 12 на один удар.'],
+ ['bathy','Батисфера',22,2,37,'gauge','За каждые 100 максимального здоровья +2 к силе Бездны. До 6.'],
+ ['bloodPearl','Кровавая жемчужина',26,2,43,'orb','За каждые 100 максимального здоровья +2 к силе яда. До 6.'],
+ ['smelter','Теплообменник',28,3,58,'coil','За каждые 100 максимального здоровья +2 к силе огня. До 6.'],
+ ['graft','Живой коралл',22,2,39,'branch','За каждые 100 максимального здоровья +2 к силе заражения. До 6.'],
+ ['iceTank','Бак с хладагентом',20,1,34,'tank','За каждые 100 максимального здоровья +2 к силе холода. До 6.']
+];
+for(const [key,name,hp,r,cost,form,desc] of vitalityKit)
+ relic(key,name,'+'+hp+' к максимуму здоровья.'+(desc?' '+desc:''),cost,r,form,-1,-1,'vital',0,'',{hp});
+const focusItems=['Фитиль маяка','Ядовитая железа','Вечный айсберг','Чёрная жемчужина','Коралловый мицелий'];
+focusItems.forEach((name,s)=>relic('focus'+s,name,'+4 к силе школы «'+schools[s][0]+'». Усиливает все её источники.',28,1,
+ ['flame','bottle','crystal','orb','cap'][s],-1,s,'focus',s));
+const catalysts=[
+ ['Горючий яд','Горячий лёд','Пламя глубин','Споровый фитиль'],
+ ['Едкий дым','Солёный лёд','Чёрный рассол','Плесневый настой'],
+ ['Белый пар','Морозная кислота','Лёд впадины','Кристалл спор'],
+ ['Звёздный уголь','Зелёная бездна','Камень кометы','Грибная воронка'],
+ ['Зольная почва','Питательный раствор','Семена ледника','Сумрачная губка']
+];
+for(let s=0;s<5;s++)for(let j=0;j<4;j++){
+ const src=j+(j>=s?1:0);
+ relic('link'+s+src,catalysts[s][j],'+2 к силе школы «'+schools[s][0]+'». Каждые 4 ед. собственной силы школы «'+schools[src][0]+'» дают ещё +2 к первой, до +8.',36,2,
+ ['coil','bottle','crystal','mirror','branch'][src],-1,s,'link',src)
+}
+const hpSteps=(p,size=50)=>2*Math.min(300/size,Math.floor(maxhp(p)/size));
+const vitalSource=['smelter','bloodPearl','iceTank','bathy','graft'];
+function ownElement(p,s){
+ if(!p.it)return 0;
+ return (p.study?.[2*s]||0)*schoolDamage[s]+2*perkLevel(p,s,1)+(p.elementGear?.[s]||0)
+  +(p.it[vitalSource[s]]?hpSteps(p,100):0)
+}
+function elementalPower(p,s){
+ let value=ownElement(p,s);
+ const list=p.conversions?.[s];
+ if(list)for(const {from,rank,item} of list){
+  const raw=ownElement(p,from);
+  if(rank)value+=2*Math.min(rank,Math.floor(raw/2));
+  if(item)value+=2*Math.min(4,Math.floor(raw/4))
+ }
+ return value
+}
+function syncElements(p){
+ p.elementGear=schools.map((_,s)=>p.it['focus'+s]?4:0);
+ p.conversions=schools.map(()=>[]);p.trained=[];
+ for(let s=0;s<5;s++){
+  const start=s*perkSize;
+  if(p.perks?.slice(start,start+perkSize).some(Boolean))p.trained.push(s);
+  for(let j=1;j<=4;j++){
+   const from=otherSchool(s,j),rank=perkLevel(p,s,5+j),item=p.it['link'+s+from]||0;
+   if(item)p.elementGear[s]+=2;
+   if(rank||item)p.conversions[s].push({from,rank,item})
+  }
+ }
+}
 const blockedRescue=(p,i)=>lastChance(i)&&(p.oneLife||p.usedSaves?.includes(i));
-const regularSlot=(p,i)=>fitsClass(p.h,i)&&!blockedRescue(p,i);
+const regularSlot=(p,i)=>(i<dockItemStart||p.solo!==false)&&fitsClass(p.h,i)&&!blockedRescue(p,i);
 const triggerGroups=['tale0','tale1','tale2','tale3','channel0','channel1','channel2','channel3','channel4'];
 const mod=(a,b)=>((a%b)+b)%b, clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),rand=(l,h)=>l+Math.random()*(h-l), pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -664,7 +792,7 @@ const artifacts=[
  ['sacrifice','Добыча','Предметы с врагов выпадают чаще. Обычный магазин продаёт только оружие и лечение.','#ffc15a'],
  ['swarms','Рой','Вдвое больше рядовых врагов, у каждого вдвое меньше здоровья. Предел на арене остаётся общим.','#81e991'],
  ['glass','Стекло','Герои наносят в 5 раз больше урона. Остаётся 10% максимального здоровья.','#75e6ff'],
- ['honor','Честь','Все враги элитные. У них на 45% больше здоровья и на 20% больше урона. Они щедрее.','#ffcc6e'],
+ ['honor','Честь','С 5-й волны в бесконечном режиме, 10-й в кампании и 20-й в путешествии все новые враги элитные. У них на 45% больше здоровья и на 20% больше урона. Они щедрее.','#ffcc6e'],
  ['kin','Стая','В каждой волне один случайный вид обычных врагов. Боссы и призраки остаются.','#c897ff'],
  ['dissonance','Разлад','Враги всех четырёх миров перемешаны. Чужаки перенимают свойство родного мира.','#ff92cc'],
  ['evolution','Эволюция','После каждой волны враги наследуют одно усиление. До 12 усилений за забег.','#a3ef69'],
@@ -748,12 +876,94 @@ const usableSeal=(p,r)=>items.some((a,i)=>a[5]===r&&claimable(p,i));
 const skinId=(p,h)=>p.looks?.[h]??defaultLooks[h];
 // Progress belongs to this device. Only the equipped branch, basic training
 // and permanent ranks travel with a local co-op character.
-const commonCosts=[3,6,10,16],baseNames=['Стойкость','Серия','Запасы'],echoNames=['Сердце','Мастерство','Проводник'];
-const treeNodes=[
- ['Крепкая лапа','Запас сил','Второе дыхание','Несгибаемость'],
- ['Первый ритм','Связка','Добивание','Мастер серии'],
- ['Тайник','Сумка','Кошелёк','Кладовая']
+// A full five-rank cell costs 35 sparks, the former cost of one core.
+// The first four steps preserve old HP, combo and purse values.
+const rankLimit=5,baseLimit=100,commonCosts=[3,5,7,9,11];
+const baseNames=['Стойкость','Серия','Запасы'],echoNames=['Сердце','Мастерство','Проводник'];
+const baseValue=(i,r)=>Math.min(r,4)*[4,10,5][i]+Math.max(0,r-4)*2;
+const baseCost=r=>commonCosts[r%rankLimit];
+const completeRanks=r=>Math.floor(r/rankLimit);
+const perkSize=15,perkCount=schools.length*perkSize;
+const perkSlot=(s,k)=>s*perkSize+k;
+const fieldTraits=[
+ ['Горн','Огненный круг','Огонь обжигает врагов и лечит тебя внутри круга.'],
+ ['Дымник','Ядовитый смог','Облако накапливает дозы яда на врагах и лечит тебя.'],
+ ['Айсберг','Ледяная гавань','Стужа замедляет врагов и лечит тебя.'],
+ ['Затвор','Водоворот','Разлом стягивает врагов и лечит тебя.'],
+ ['Полип','Риф спор','Споры заражают врагов вокруг и лечат тебя.']
 ];
+const fieldCombos={
+ 1:['Огненный туман','Огонь поджигает газ. Взрыв ранит врагов и восстанавливает тебе 20–32 здоровья.'],
+ 2:['Паровой щит','Пар замораживает толпу на 2 с и даёт щит на 18 урона.'],
+ 3:['Солнечная воронка','Воронка сжимает горящих врагов в одну точку и обжигает их.'],
+ 4:['Огненные споры','Раскалённые споры разносят пожар за границы кругов.'],
+ 12:['Ядовитый лёд','Замороженные враги получают по 3 дозы яда и урон за каждую дозу.'],
+ 13:['Токсичный слив','Водоворот засасывает отравленных врагов. Каждая цель лечит на 3, до 18.'],
+ 14:['Цветение','Каждая доза яда подпитывает споры. Заражённые разносят их дальше.'],
+ 23:['Ледяной разлом','Замёрзших врагов затягивает в центр и разбивает ледяной волной.'],
+ 24:['Криоспоры','Споры примораживают врагов на 2 с и возвращают тебе 12 здоровья.'],
+ 34:['Колония бездны','Разлом стягивает толпу. Споры наносят урон за каждого врага рядом.']
+};
+const pairCode=(s,q)=>10*Math.min(s,q)+Math.max(s,q);
+const fieldKey=p=>p.fields?.length===2?pairCode(...p.fields):-1;
+const fieldRadius=112,fieldRest=9;
+const gasHeal=p=>20+hpSteps(p);
+const learnedFields=perks=>[0,1,2,3,4].filter(s=>perks.slice(s*15,s*15+15).reduce((x,y)=>x+y,0)>=5);
+function chosenFields(perks,list){
+ const known=learnedFields(perks);
+ return [...new Set([...(Array.isArray(list)?list.filter(s=>known.includes(s)):[]),...known])].slice(0,2)
+}
+const otherSchool=(s,k)=>(s+k)%schools.length;
+const perkLevel=(p,s,k)=>p.perks?.[perkSlot(s,k)]||0;
+const perkCost=(n,r)=>[1,2,2,3,4][n%5]+Math.floor(r/2);
+function perkParents(n){
+ const k=n%5;
+ return k===0?[]:k===1?[n-1]:k===2?[n-2]:k===3?[n-1,n-2]:[n-1]
+}
+function perkReady(a,h,n){
+ if(!smallInt(n,perkCount-1))return false;
+ const r=a.perks[h],parents=perkParents(n);
+ return r[n]<rankLimit&&(r[n]>0||!parents.length||parents.some(i=>r[i]===rankLimit))
+}
+function schoolRanks(a,h,s){
+ return a.perks[h].slice(s*perkSize,(s+1)*perkSize).reduce((total,r)=>total+r,0)
+}
+const crewIds=[15,13,25,23,35];
+const schoolGear=(h,s)=>Array.from({length:8},(_,i)=>byLine(h,2*s+i%2,1+(i>>1)));
+const gearRanks=[1,3,5,8,10,16,20,25];
+const crewSkills=[
+ ['Верхом на Фитиле','Взмываешь на драконе и 0,8 с летишь сквозь врагов, поджигая их. Направляй полёт пальцем. Без движения дракон ищет просвет.'],
+ ['Удар Горна','Бьёшь молотом о землю. Все враги в радиусе 216 взлетают на 2 с. Удар срывает атаки и сбивает их снаряды.'],
+ ['Белая вспышка','Маяк ослепляет врагов в радиусе 315 на 3 с. Они дрожат и теряют цель. Их снаряды гаснут.'],
+ ['Нейротоксин','Физалия отравляет врагов в радиусе 260. На 4 с они забывают о тебе и атакуют друг друга.'],
+ ['Пять приливов','Жароскат пять раз бьёт хвостом по кругу в радиусе 205. Каждый удар отбрасывает толпу. Можно двигаться.']
+];
+const hasCrewPilot=p=>soloEngineer(p)&&smallInt(p.maneuver,4);
+const knowsCrew=(path,i)=>smallInt(i,4)&&(i===0||path?.[familyOf(crewIds[i])]>=designDepth(crewIds[i]));
+const crewRank=(p)=>Math.min(5,Math.floor((p.perks||[]).slice(0,15).reduce((v,n)=>v+n,0)/5));
+const crewGuard=p=>.45+.1*talent(p,2)+castGear(p,1);
+const mainGear=(h,s)=>schoolGear(h,s).slice(0,h===3?5:8);
+function grantMilestones(a,h,s){
+ const total=schoolRanks(a,h,s);
+ schoolGear(h,s).forEach((g,j)=>{
+  if(total>=gearRanks[j])a.path[h][familyOf(g)]=Math.max(a.path[h][familyOf(g)],designDepth(g))
+ });
+ for(let i=s*3;i<s*3+3;i++){
+  if(total>=[1,8,10][i%3]&&styleReady(a,h,i))a.plans[h]|=1<<i
+ }
+}
+// Collapse a former nine-seal cluster into one five-rank passive. The old
+// stat bonuses remain on the profile. Excess seals are refunded only once.
+function oldPerks(a){
+ let refund=0;
+ const ranks=a.forks.map(groups=>groups.map((mask,n)=>{
+  const paid=mask.toString(2).split('1').length-1;
+  refund+=Math.max(0,paid-rankLimit)*(1+Math.floor((n%5)/2));
+  return Math.min(rankLimit,paid)
+ }));
+ a.perks=ranks;a.sparks=Math.min(a.sparks+refund,Number.MAX_SAFE_INTEGER);
+ for(let h=0;h<heroes.length;h++)for(let s=0;s<schools.length;s++)grantMilestones(a,h,s)
+}
 const echoStep=[3,2,6];
 const echoStat=['к максимальному здоровью','к урону','к радиусу сбора добычи'];
 const echoPct=(p,i)=>p.classicEcho?0:(p.echo?.[i]||0)*echoStep[i];
@@ -803,7 +1013,9 @@ function profileOf(raw={},previousLooks=null){
   owned[h]|=1<<defaultLooks[h];
   if(previousLooks&&smallInt(previousLooks[h],5))owned[h]|=1<<previousLooks[h]
  }
- const core=vector(a.core,3,4),echo=vector(a.echo,3,Number.MAX_SAFE_INTEGER);
+ const core=vector(a.core,3,baseLimit),echo=vector(a.echo,3,Number.MAX_SAFE_INTEGER);
+ // Credit the last rank of already completed cells so prestige stays available.
+ if(!a.treeVersion)for(let i=0;i<3;i++)if(core[i]===4)core[i]=5;
  const studies=heroes.map((_,h)=>vector(a.studies?.[h],10,2));
  const path=heroes.map((_,h)=>vector(a.path?.[h],10,4));
  const forks=heroes.map((_,h)=>vector(a.forks?.[h],minorCount/forkSize,511));
@@ -811,8 +1023,13 @@ function profileOf(raw={},previousLooks=null){
  const using=heroes.map((_,h)=>smallInt(a.using?.[h],14)&&plans[h]>>a.using[h]&1?a.using[h]:-1);
  const count=n=>smallInt(n,Number.MAX_SAFE_INTEGER)?n:0;
  const receipts=Array.isArray(a.receipts)?a.receipts.filter(r=>isVector(r,2,Number.MAX_SAFE_INTEGER)).slice(-24):[];
- return {sparks:count(a.sparks),earned:count(a.earned),cycles:count(a.cycles),cores:count(a.cores),core,echo,path,plans,using,owned,studies,forks,
-  records:heroes.map((_,h)=>vector(a.records?.[h],5,1e9)),worlds:vector(a.worlds,5,15),receipts}
+ const out={treeVersion:1,sparks:count(a.sparks),earned:count(a.earned),cycles:count(a.cycles),cores:count(a.cores),core,echo,path,plans,using,owned,studies,forks,
+  records:heroes.map((_,h)=>vector(a.records?.[h],5,1e9)),worlds:vector(a.worlds,5,15),receipts};
+ if(a.treeVersion)out.perks=heroes.map((_,h)=>vector(a.perks?.[h],perkCount,rankLimit));
+ else oldPerks(out);
+ out.fields=chosenFields(out.perks[3],a.fields);
+ out.maneuver=knowsCrew(path[3],a.maneuver)?a.maneuver:0;
+ return out
 }
 function unlockReady(a,h,g){
  return g>=10&&g<armCount&&a.path[h][familyOf(g)]+1===designDepth(g)
@@ -875,9 +1092,16 @@ function minorBonuses(ranks){
 }
 function unlockNode(a,h,kind,n){
  if(!smallInt(h,4)||!Number.isInteger(n))return false;
+ if(kind==='perk'){
+  if(!perkReady(a,h,n))return false;
+  const cost=perkCost(n,a.perks[h][n]);if(a.sparks<cost)return false;
+  a.sparks-=cost;a.perks[h][n]++;
+  grantMilestones(a,h,Math.floor(n/perkSize));
+  if(h===3)a.fields=chosenFields(a.perks[h],a.fields);return true
+ }
  if(kind==='core'||kind==='echo'){
-  if(!smallInt(n,2)||a[kind][n]>=(kind==='core'?4:Number.MAX_SAFE_INTEGER))return false;
-  const currency=kind==='echo'?'cores':'sparks',price=kind==='echo'?1:commonCosts[a[kind][n]];
+  if(!smallInt(n,2)||a[kind][n]>=(kind==='core'?baseLimit:Number.MAX_SAFE_INTEGER))return false;
+  const currency=kind==='echo'?'cores':'sparks',price=kind==='echo'?1:baseCost(a[kind][n]);
   if(a[currency]<price)return false;
   a[currency]-=price;a[kind][n]++;return true
  }
@@ -904,19 +1128,21 @@ function unlockNode(a,h,kind,n){
  return false
 }
 function prestigeGain(a){
- return Math.min(Number.MAX_SAFE_INTEGER-a.cores,a.core.filter(v=>v===4).length)
+ return Math.min(Number.MAX_SAFE_INTEGER-a.cores,a.core.reduce((sum,r)=>sum+completeRanks(r),0))
 }
 function rebirth(a){
  const gain=prestigeGain(a);if(!gain)return false;
  let left=gain;
- for(let i=0;i<3&&left;i++)if(a.core[i]===4){a.core[i]=0;left--}
+ for(let i=0;i<3&&left;i++){
+  const used=Math.min(left,completeRanks(a.core[i]));a.core[i]-=used*rankLimit;left-=used
+ }
  a.cores+=gain;a.cycles++;return true
 }
 function trainingCard(a,h){
- return {core:a.core.slice(),echo:a.echo.slice(),path:a.path[h].slice(),study:a.studies[h].slice(),minor:minorRanks(a,h),style:a.using[h]}
+ return {core:a.core.slice(),maneuver:h===3?a.maneuver:undefined,fields:h===3?a.fields.slice():[],perks:a.perks[h].slice(),echo:a.echo.slice(),path:a.path[h].slice(),study:a.studies[h].slice(),minor:minorRanks(a,h),style:a.using[h]}
 }
 function validCard(v){
- return !!v&&isVector(v.core,3,4)&&isVector(v.echo,3,Number.MAX_SAFE_INTEGER)&&isVector(v.path,10,4)&&
+ return !!v&&(v.maneuver===undefined||knowsCrew(v.path,v.maneuver))&&(v.fields===undefined||Array.isArray(v.fields)&&v.fields.length<=2&&v.fields.every(i=>smallInt(i,4)))&&isVector(v.core,3,baseLimit)&&(v.perks===undefined||isVector(v.perks,perkCount,rankLimit))&&isVector(v.echo,3,Number.MAX_SAFE_INTEGER)&&isVector(v.path,10,4)&&
   (v.study===undefined||isVector(v.study,10,2))&&
   (v.minor===undefined||isVector(v.minor,minorStats.length,45))&&
   (v.style===-1||smallInt(v.style,14))
@@ -948,7 +1174,7 @@ function awardRun(a,p){
  }
  return {add,badges,total}
 }
-const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+p.it.life*25+attr(p,'hp')+4*(p.core?.[0]||0)+(p.classicEcho?3*(p.echo?.[0]||0):0)+(p.h===2?15*talent(p,2):0))*(1+echoPct(p,0)/100)*(p.glass?.1:1)));
+const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+p.it.life*25+attr(p,'hp')+baseValue(0,p.core?.[0]||0)+(p.classicEcho?3*(p.echo?.[0]||0):0)+(p.h===2?15*talent(p,2):0))*(1+echoPct(p,0)/100)*(p.glass?.1:1)));
 const cool=p=>Math.max(6,heroes[p.h][8]-p.it.skill*.35-p.it.hourHand-Number(!!mutated(p,29)))/(1+(mutated(p,8)?.1:0));
 const need=p=>Math.floor(8+4*p.lv+Math.pow(p.lv,1.32));
 const slotsCost=p=>20+(p.slots-2)*15;
@@ -1084,21 +1310,21 @@ const loadoutPlans=[
 })));
 // style, title, first talent, bond, third item, support frame, mutation, field lesson
 loadoutPlans[3]=[
- [7,'Огневая линия',0,6,'sentry',7,9,'Поставь рельсотроны поперёк узкого прохода. Замедляй передних, чтобы собрать за ними весь ряд.'],
- [12,'Грозовая сеть',1,7,'scale',8,10,'Заманивай плотные группы к катушкам. Для последнего громилы оставь резак и держи его в радиусе луча.'],
+ [7,'Огневая линия',0,6,'sentry',7,9,'Подведи громилу под огонь Гагарки. Пока криобашня замедляет подмогу, три снежка подряд оглушат его.'],
+ [12,'Грозовая сеть',1,7,'scale',8,10,'Веди толпу через очаги заражения. Огонёк продлит цепь на носителях спор, а лазерный резак добьёт одиночек.'],
  [0,'Бегущий огонь',0,6,'wick',9,12,'Стягивай врагов в одну точку. Зажги передний ряд и дай огню перескочить на тех, кто подходит с тыла.'],
- [1,'Паровой удар',1,8,'flask',7,8,'Охлади плотную группу, затем разверни ракетную батарею прямо у её края. Термошок подорвёт промёрзшие цели.'],
- [2,'Плавучая печь',2,2,'cast31',3,0,'Веди толпу за собой по дуге. Шагающие плавильни срезают угол и поджигают хвост, ракеты достают дальний край.'],
- [3,'Капельница',1,0,'gyro',8,4,'Держи одну крепкую цель под обстрелом спарок и резака. Частые попадания быстро наберут пять доз яда.'],
- [4,'Токсичная гавань',0,8,'mist',9,13,'Собери толпу гравиякорем и поставь пиломёты у воронки. Добивай самых слабых носителей для новой волны яда.'],
- [5,'Зелёный кильватер',2,2,'venom',6,7,'Меняй направление после каждого поворота. Веди отравленных преследователей через полосу мин.'],
- [6,'Ледокол',1,3,'relay',2,14,'Удерживай громил криобашней на дальней границе залпа. Рельсотрон пробьёт замедлившийся ряд.'],
- [8,'Полярный конвой',2,5,'cast32',5,5,'Разворачивай строй перед прорывом. Сонар сковывает окружение, шагающие башни расчищают выход.'],
+ [1,'Паровой удар',1,8,'flask',7,8,'Заморозь группу у края круга. Подожги отравленных врагов липкими бомбами Физалии.'],
+ [2,'Плавучая печь',2,2,'cast31',3,0,'Веди толпу за собой по дуге. На вылете Жароскат подожжёт преследователей, на развороте дожжёт их.'],
+ [3,'Капельница',1,0,'gyro',8,4,'Дай врагам войти в смог Дымника. Пока отрава набирает силу, сосредоточь луч резака на вожаке.'],
+ [4,'Токсичная гавань',0,8,'mist',9,13,'Собери толпу гравиякорем. Встань так, чтобы шип Крылатки пробил ряд отравленных врагов и набрал силу перед вожаком.'],
+ [5,'Зелёный кильватер',2,2,'venom',6,7,'Веди преследователей через мины. Держи ближайшего громилу на прицеле Капельника до пятой дозы, чтобы вылечиться.'],
+ [6,'Ледокол',1,3,'relay',2,14,'Веди ряд врагов под рельсотрон. В центре удара Айсберг ненадолго приморозит их к земле.'],
+ [8,'Полярный конвой',2,5,'cast32',5,5,'Разверни веер Хвоста кометы поперёк погони. Плавильня добьёт замедлившихся врагов вблизи.'],
  [9,'Эпицентр',0,7,'cast30',4,15,'Сосредоточь якоря у перекрёстка. Чем плотнее скопление вокруг разлома, тем больше соседей заденет разряд.'],
- [10,'Минное поле',1,8,'mine',9,8,'Ставь мины чуть впереди толпы. Переноси базу на следующий поворот, когда враги проходят через первую ловушку.'],
- [11,'Глубинный трал',2,4,'cast33',1,2,'Собирай цели прямо возле движущихся опор. Проведи их через обратный ход пил и восстанови здоровье сменой позиции.'],
- [13,'Коралловый док',0,1,'gyro',0,3,'Сфокусируй резак на элите. Крит спарки ставит метку, непрерывный луч успевает раскалиться.'],
- [14,'Рифовый сборщик',2,9,'compass',3,16,'Двигайся между скоплениями добычи. Каждый проход запускает споры, а компас помогает успеть до конца волны.']
+ [10,'Дальний лов',1,8,'mine',9,8,'Держи Удильщика на краю толпы. Гарпун с расстояния бьёт сильнее и тянет врага прямо под гравиякорь.'],
+ [11,'Глубинный трал',2,4,'cast33',1,2,'Направь пилы к краю орбиты Чёрной луны. Она отбросит врагов из центра прямо под второй удар.'],
+ [13,'Коралловый док',0,1,'gyro',0,3,'Подойди к краю группы и направь Спарку на слабого носителя. При его гибели Звезда рифа заразит соседей.'],
+ [14,'Рифовый сборщик',2,9,'compass',3,16,'Собери заражённых в плотную группу. Жабры поглотят споры и усилят залп, а Ракетный улей накроет остатки толпы.']
 ].map(([style,name,skill,pair,key,partner,mutation,tip])=>{
  const target=styleGear(3,style);
  return {name,h:3,g:familyOf(target),target,style,skill,pair,extra:items.findIndex(t=>t[0]===key),partner,mutation,tip}
@@ -1157,7 +1383,8 @@ function rebuildGear(p){
  for(const [key,,,,,,mods] of items)if(mods&&a[key]){
   for(const k in mods)m[k]=(m[k]||0)+a[key]*mods[k]
  }
- if(a.transmit)m.range=(m.range||0)+signalCount(a)*22
+ if(a.transmit)m.range=(m.range||0)+signalCount(a)*22;
+ syncElements(p)
 }
 const signalCount=a=>a.transmit+a.amplify+a.battery;
 // Coins, seconds, points and event counters below never feed percentage stats.

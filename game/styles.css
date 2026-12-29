@@ -789,11 +789,32 @@ details.videoHelp{padding:2.6cqw}
  .videoPick button,.videoPick button.on,.videoBlock .videoSwitch{min-height:7.85cqw}
 }
 
-.rankPanel .rankBuy{width:40cqw;min-height:12cqw;touch-action:none;-webkit-touch-callout:none;user-select:none;position:relative;overflow:hidden;font-size:3.6cqw;padding:1cqw .6cqw}
-.rankPanel .rankBuy.pressing{transform:none;filter:brightness(1.05)}
+#view.atlasView.hasRanks{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+.rankDock{display:flex;justify-content:center;padding:2.4cqw 2cqw 1cqw;touch-action:none}
+.pathView:not(.atlasView) .rankDock{position:sticky;z-index:5;bottom:calc(-1 * var(--bottom));background:#271a3c;padding-bottom:calc(var(--bottom) + 2cqw)}
+.rankDock button{width:72cqw;min-height:13.5cqw;box-sizing:border-box;touch-action:none;-webkit-touch-callout:none;user-select:none;position:relative;overflow:hidden;font-size:4.5cqw;padding:1cqw;gap:2cqw;letter-spacing:.02em}
+.rankDock .sparkCost img{width:5.8cqw;height:5.8cqw}
+.rankDock .rankBuy.pressing{transform:none;filter:brightness(1.05)}
+.rankDock button:disabled{opacity:1;background:#44355b;color:#c7bad7;box-shadow:inset 0 0 0 .55cqw #77628e,0 .65cqw #180e29}
+.rankTicks{display:flex;gap:.85cqw;flex-shrink:0}
+.rankTicks i{width:4cqw;height:1.8cqw;background:#180e29;box-shadow:0 0 0 .3cqw #665281;border-radius:.7cqw}
+.rankTicks .filled{background:var(--tint);box-shadow:0 0 1cqw var(--tint)}
+.rankTicks .pending{background:#fff3c3}
+.rankPanel .perkGift{display:flex;gap:1cqw;align-items:center;justify-content:flex-end;font-size:2.95cqw;color:#fae4ab}
+.perkGift img{width:6cqw;height:6cqw;object-fit:contain}
+.armDetail.rankPanel{padding:2cqw 3cqw}
+.armDetail.rankPanel small{font-size:3.04cqw}
+.atlasView .rankPanel{max-height:24cqh;min-height:22cqw}
+.treePin.passivePin.partial span{background:#253650;box-shadow:inset 0 0 0 .65cqw var(--tone)}
+#atlasWindow .treePin.passivePin span{width:11.5cqw;height:11.5cqw}
+#atlasWindow .treePin.passivePin img{width:8.3cqw;height:8.3cqw}
+.treePin.passivePin small{bottom:-2.1cqw;font-size:3.05cqw}
+.treePin.basic small{font-variant-numeric:tabular-nums}
+.perkStyles button{margin:.75cqw 0;max-width:100%;white-space:normal}
+@media(max-height:580px){.atlasView .rankPanel{min-height:0;max-height:21cqh}.rankDock button{min-height:11cqw}}
 .rankBuy.pressing:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.2cqw;background:#743c28;transform-origin:left;animation:rankWait .36s linear}
 @keyframes rankWait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.rankPanel>.row{min-height:13cqw}
+.rankPanel>.row{min-height:5.7cqw;gap:1.2cqw}
 .rankPanel>.row h2{font-size:4.1cqw;font-variant-numeric:tabular-nums}
 .rankPanel>small{font-size:3.05cqw;color:#a9f9eb}
 @media(prefers-reduced-motion:reduce){.rankBuy.pressing:after{animation:none}}
@@ -826,3 +847,29 @@ details.videoHelp{padding:2.6cqw}
 #encounters span{font-size:2.94cqw;color:#eae1ff;font-variant-numeric:tabular-nums}
 #encounters .live span{font-weight:900;color:#fff9d3}
 #hud.scheduled #hint{bottom:calc(var(--bottom) + 44cqw)}
+
+.emitterChoice summary img{height:4cqw;width:4cqw;margin-right:1cqw;vertical-align:middle}
+.emitterChoice summary{color:#80f8cf}
+.atlasView .treePanel.rankPanel:has(.emitterChoice){max-height:29cqh}
+.treePanel.rankPanel details{margin-top:1.2cqw}
+.treePanel.rankPanel details p:empty{display:none}
+
+.crewPicker{background:#211632;border-radius:2.6cqw;border:.4cqw solid #634977;padding:1.4cqw 1.8cqw;margin:2cqw 0;box-sizing:border-box}
+.crewRow{display:flex;gap:1.1cqw;align-items:center}
+.crewRow>b{flex:1;text-align:left;font-size:3.25cqw;color:#cdbadd;line-height:1.26}
+.crewRow>b span{font-size:3.7cqw;color:#ffd781}
+.crewRow button{position:relative;width:11.9cqw;height:11.6cqw;padding:.1cqw;min-height:0;display:flex;justify-content:center;align-items:center;background:#382645;border-radius:2cqw;box-shadow:inset 0 0 0 .43cqw #8460a2,0 .7cqw #140c25}
+.crewRow button img{height:10.6cqw;width:11.2cqw;object-fit:contain;image-rendering:pixelated;flex:none}
+.crewRow button.activeCrew{background:#713624;box-shadow:inset 0 0 0 .58cqw #ffbd4d,0 .7cqw #321e1d}
+.crewRow button small{position:absolute;bottom:-.33cqw;right:-.62cqw;font-size:2.7cqw;font-weight:bold;color:#fff4ad;background:#351a35;border-radius:2cqw;line-height:1;min-width:3.85cqw;padding:.5cqw}
+.crewRow .activeCrew small{color:#171529;background:#74f7c4;text-shadow:none}
+.crewRow button small:empty{display:none}
+.crewRow .closedCrew img{filter:saturate(.46) brightness(.76)}
+.crewRow .peekCrew{box-shadow:inset 0 0 0 .5cqw #ffc9a9}
+.crewPicker .crewInfo{padding:1.65cqw .45cqw .33cqw;line-height:1.3;font-size:3.36cqw;text-align:left;margin:0}
+.crewInfo b{color:#ffce88}
+.crewTree{margin:1.3cqw 0 0}
+.crewInfo .hideCrew{min-height:0;padding:.6cqw 1.6cqw;font-size:2.9cqw}
+.atlasView .crewInfo{max-height:16cqh;overflow:auto;touch-action:pan-y}
+.picks.crossGear{grid-template-columns:2.1fr repeat(3,1fr);align-items:center;margin-top:1.6cqw}
+.crossGear small{color:#ffda84;font-size:3.5cqw}

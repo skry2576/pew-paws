@@ -153,7 +153,9 @@ function drawArmament(c,p,i,t){
  const a=w.a,dx=cos(a),dy=sin(a);
  const ax=o.x-w.k*4*dx,ay=o.y-w.k*4*dy;
  const paws=hand;
- if(p.h===3)return drawModule(c,o,w,t,i);
+ // The rider's dragon is already drawn beneath him during flight.
+ if(p.h===3&&p.flight>0&&w.g===15)return;
+ if(p.h===3)return drawModule(c,o,w,t,i,false,false,p.solo===false);
  if(paws)sleeves(c,p,ax,ay,dx,dy,t);
  c.save();c.translate(Math.round(ax),Math.round(ay));c.rotate(a);if((paws&&w.side?w.side:dx)<0)c.scale(1,-1);
  pic(c,armArt(p.h,w.g),0,0,familyOf(w.g)===3?1.35:1.22);
@@ -176,6 +178,15 @@ function body(c,p,t,fx=true){
  const dir=held?guardSide(p,held,t):p.face,lean=held?weightPose(held,t):0;
  if(p.hp<=0){print(c,'✚',p.x,p.y,32,hot);return}
  if(fx)oval(c,p.x,p.y+13,19,6,'#160c2a94');
+ if(fx&&p.flight>0){
+  const side=p.face;
+  if(trailOn(c))for(let j=0;j<4;j++){
+   c.save();c.globalAlpha*=fxOpacity(c)*(1-j*.19);
+   PixelFire.fire(c,p.x-p.dx*(30+12*j),y+26-p.dy*(30+12*j),t-j*.11,.92-j*.1);
+   c.restore()
+  }
+  pic(c,crewImage(15,t),p.x+9*side,y+17,2.32,side<0)
+ }
  if(lean){
   const [x,y]=Wardrobe.balance[lean];
   c.save();c.translate(dir*Math.round(x*1.25),Math.round(y*1.25))
@@ -367,6 +378,14 @@ function enemy(c,e,world,t,full=true){
  const factor=e.boss?(e.keeper||e.hoarder?2:3):e.chief||e.warden?2:1;
  let sc=factor*(e.kind===4?(e.rad/factor>26?4.5:3.75):[2,1.65,2.65,2][e.kind]),s=sin(e.phase),w=worlds[world];
  oval(c,e.x,e.y+sc*7,sc*8,sc*3,'#170d2788');
+ if(e.airUntil>t||e.blindUntil>t||e.charmedUntil>t){
+  const lift=e.airUntil>t?66*sin((e.airUntil-t)*Math.PI/2):0;
+  const jitter=e.blindUntil>t?Math.round(sin(t*48+e.id)*2):0;
+  e={...e,x:e.x+jitter,y:e.y-lift};
+  if(e.blindUntil>t||e.charmedUntil>t){
+   pic(c,e.blindUntil>t?panicEye:spiralVenom,e.x,e.y-sc*12-14+sin(t*9)*2,1.25)
+  }
+ }
  c.save();c.translate(Math.round(e.x),Math.round(e.y));c.scale(e.face,1);
  if(!e.role&&!e.boss)for(let side of [-1,1]){
   let x=(side*3+s*side)*sc,y=(6-Math.max(s*side,0)*3)*sc;
@@ -467,19 +486,20 @@ function showFx(c,f,t,maxFx,labels,g){
 }
 // Area attacks go behind combatants. Small projectiles, floating
 // numbers and warning telegraphs stay above them.
-const groundFx=new Set(['flame','well','frost','boom','plant','reel']);
+const groundFx=new Set(['flame','well','frost','boom','plant','reel','smoke','split','shoal','sleet']);
 const crossFx=new Set(['zap','ray','harpoon','kindle']);
 function renderWorld(c,g,p,width,height,zoom,full,shake,video){
  const previous=c.ppView;c.ppView=video;
  let t=g.t,z=zoom,ox=p.x,oy=p.y;
  if(p.hp<=0){let mate=g.ps.find(q=>q.hp>0);if(mate){ox=mate.x;oy=mate.y}}
- const camera=cameraAt({x:ox,y:oy},width/z,height/z);ox=camera.x;oy=camera.y;
+ const camera=cameraAt({x:ox,y:oy,solo:p.solo},width/z,height/z);ox=camera.x;oy=camera.y;
  c.imageSmoothingEnabled=false;
  c.save();c.translate(width/2+sin(t*151)*shake,height*.52+cos(t*149)*shake);c.scale(z,z);c.translate(-ox,-oy);
  let W=width/2/z+100,H=height*.56/z+100,visible=e=>Math.abs(e.x-ox)<W+(e.boss?110:0)&&Math.abs(e.y-oy)<H+(e.boss?110:0);
  const tile=terrain(g.world);
  for(let x=Math.floor((ox-W)/640)*640;x<ox+W;x+=640)for(let y=Math.floor((oy-H)/640)*640;y<oy+H;y+=640)c.drawImage(tile,x,y,641,641);
- perimeter(c,ox,oy,W,H);
+ if(!p.solo)perimeter(c,ox,oy,W,H);
+ for(const q of g.ps)if(soloEngineer(q)&&q.hp>0)drawFields(c,q,t,full);
  for(let a of g.pools||[])if(visible(a)){
   c.save();c.globalAlpha=Math.min(1,a.life*2);
   c.globalAlpha*=.6;pic(c,puddle,a.x,a.y,a.r/20);
@@ -536,10 +556,12 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
   light(c,l.x,l.y,16,l.g?gold:cy,.5);pic(c,l.g?coinSprite:crystalSprite,l.x,l.y+sin(l.age*6)*2,l.g?1:.85)
  }
  const fx=g.fx,labels=[];
- for(const f of fx)if(groundFx.has(f.k)&&visible(f))PixelFire.play(c,f,t,full,g);
+ for(const f of fx)if(groundFx.has(f.k)&&visible(f))classFx(c,f,t,full,g);
+ for(const q of g.ps)if(hasCrewPilot(q)&&q.hp>0)pilotAura(c,q,t,full);
  for(const e of g.en)if(e.target)drawSmash(c,e,t,full);
  for(const e of g.en)if(!e.boss&&!e.warden&&!e.chief&&visible(e))enemy(c,e,g.world,t,full);
  for(const e of g.en)if((e.boss||e.warden||e.chief)&&visible(e))enemy(c,e,g.world,t,full);
+ for(const v of g.flights||[])if(v.k!=='drake')drawFlight(c,v,t);
  const clock=huntClock(g);
  if(clock?.lair&&visible(clock.lair))enemy(c,clock.lair,g.world,t,full);
  drawChests(c,clock,t,visible);
@@ -579,7 +601,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
    pic(c,houndBody[frame],o.x,o.y+4,1,flip);
    pic(c,Wardrobe.portrait(4,g.ps[o.owner]?.looks?.[4]),o.x+(flip?-2:2),o.y-6+(frame%2),.63,flip)
   }else if(o.g!==undefined&&g.ps[o.owner].h===3){
-   drawModule(c,o,o,t,0,true,capstone(g.ps[o.owner],2))
+   drawModule(c,o,o,t,0,true,capstone(g.ps[o.owner],2),g.ps[o.owner].solo===false)
   }else{
    const gId=0,m=o.kick||0;
    oval(c,o.x,o.y+20,21,5,'#180d2e88');

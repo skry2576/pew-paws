@@ -64,7 +64,6 @@ function trackPlan(i){
 }
 function itemSignal(p,i){
  const plan=currentPlan(p.h);
- if(completesBond(p,i))return '<small class="pairBonus">Соберёт «'+bondFor[i].name+'»</small>';
  if(p.style>=0&&items[i][7]?.s===planBranch(p.style))return '<small class="pairBonus">Стиль · '+styleNames[p.h][p.style]+'</small>';
  if(plan&&(plan.extra===i||bonds[plan.pair].ids.includes(i))&&!p.it[items[i][0]])
   return '<small class="pairBonus">Для сборки «'+plan.name+'»</small>';
@@ -116,15 +115,15 @@ function enemyPage(){
  const fieldGuide='<div class="panel bookEnemies"><h3>На арене</h3>'+
   landmarks.map((a,k)=>row(stationArt[k],a.name,'Останься в круге '+seconds(a.time)+' · '+a.reward,a.color)).join('')+
   row(hoardCrown,'Хранитель сундука','В каждой пятой волне найди золотую корону. Подойди, чтобы разбудить хранителя. Подбери сундук с редкой вещью, 25 монетами и 2 мутагенами.','#ffd068')+
-  row(arches[0][0],'Бесконечный режим','Портал появляется на каждой третьей волне. На поиск даётся 32 с. Подойди по стрелке, победи стража и вернись к открытой двери. Начатый бой и открытый портал не исчезают.','#dbaaff')+'</div>';
+  row(arches[0][0],'Бесконечный режим','Портал появляется на каждой третьей волне. На поиск даётся 32 с. Иди по стрелке. После встречи со стражем таймер поиска остановится. Как только страж погибнет, магазин откроется сам.','#dbaaff')+'</div>';
  return tabs+fieldGuide+'<div class="panel bookEnemies">'+
   row(batterySight,'Наводчик','Появляется с 6-й волны. Уйди с сиреневой линии или убей стрелка. Его прицел, снаряды и огонь исчезнут.','#dfadff')+
-  row(gearIcon(0,26),'Элитный миномётчик','С 11-й волны ищи корону и прицел. После взрыва красный круг горит 3,64 с. Внутри нельзя лечиться. На «Прогулке» вместо огня узкий голубой луч. Он бьёт 5,4 с и не мешает лечению.','#ffab73')+
+  row(gearIcon(0,26),'Элитный миномётчик','Элита приходит с 5-й волны бесконечного режима, с 10-й в кампании и с 20-й в путешествии. С 11-й волны следи за прицелом. После взрыва красный круг горит 3,64 с. Внутри нельзя лечиться. На «Прогулке» вместо огня узкий голубой луч. Он бьёт 5,4 с и не мешает лечению.','#ffab73')+
   row(gearIcon(0,items.findIndex(it=>it[0]==='ember')),'Перегрев','После 1,7 с в огне или под лучом попадания усиливаются. Уклонение от них не сработает, защита поможет вполовину. Шаг в сторону сразу сбрасывает перегрев.','#ff756a')+
   row(powderKeg,'Огонь на опережение','Фиолетовая полоса отрезает путь. Сверни или задержись между полосой и кругом, пока не упал снаряд.','#d7abff')+
   row(crest,'Вожак','Крупная корона и полоска здоровья. Он быстрее и сильнее. За победу даёт 5 опыта и 6 монет.','#ffc557')+
   all+species.slice(1).map(([title,kind,band,hp,speed,tone,tip],i)=>row(wildSheets[w][i+1][0],title,tip,tone)).join('')+
-  '<h3>Элита · с 11-й волны</h3>'+traits.slice(1).map(([title,tone,tip])=>row(crest,title,tip,tone)).join('')+
+  '<h3>Особенности элиты</h3>'+traits.slice(1).map(([title,tone,tip])=>row(crest,title,tip,tone)).join('')+
   row(titanSheets[w][0][1],worlds[w][2]+' · '+bossCueNames[w],bossWays[w]+' При половине здоровья ускоряется.'+(endless?' Страж выходит при приближении к порталу.':' Босс приходит на каждой пятой волне.'),worlds[w][3])+'</div>'+(endless?'':
   '<h2>Волны</h2><p>Первые 5 волн враги атакуют вблизи. Первым стреляет босс на 5-й волне. С 6-й действует обычный цикл.</p><div class="panel rotation">'+formations.map(([title,desc],i)=>{
    const n=Array.from({length:10},(_,k)=>k+1).filter(k=>formationFor(k+10)===i).join(' / ');
@@ -170,7 +169,8 @@ function shopForecast(p){
  const depth=endlessDepth(game.mode,next);
  const tip=next===5?'Первый босс стреляет. Его снаряды исчезнут при победе':
   next===rangedWave?'Появятся стрелки. Устрани их, чтобы погасить снаряды':
-  next===eliteWave?(game.difficulty?'Элитный миномётчик оставляет огонь. Выйди за красный круг':'Появится элита. Сойди с голубой линии луча'):
+  next===crownStart(game)?'С этого момента могут появляться элитные враги с короной':
+  next===eliteWave&&next>crownStart(game)?(game.difficulty?'Элитный миномётчик оставляет огонь. Выйди за красный круг':'Сойди с голубой линии луча элиты'):
   depth>0&&style===4?'Голубой щит защищает половину здоровья босса первые 3 с':
   depth>0&&style===0&&next%10===1?'Бесконечный режим · урон +'+Math.round(depth*10)+'%, темп атак +'+Math.round(depth*12)+'%':info[1];
  const icon=style===2?batterySight:foes[world][[0,1,3,2,4][style]];

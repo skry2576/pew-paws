@@ -258,9 +258,13 @@ function fieldMap(c,g,p,width,height){
  for(let i=1;i<4;i++){
   box(c,4,4+i*20,80,1,'#7059878f');box(c,4+i*20,4,1,80,'#7059878f')
  }
- const loc=n=>Math.round(6+(n-fieldLo)*76/(2*fieldHalf));
+ function radar(a){
+  if(!p.solo)return [a.x,a.y].map(n=>Math.round(6+(n-fieldLo)*76/(2*fieldHalf)));
+  const dx=a.x-p.x,dy=a.y-p.y,scale=36/Math.max(990,Math.abs(dx),Math.abs(dy));
+  return [44+Math.round(dx*scale),44+Math.round(dy*scale)]
+ }
  function pin(a,k,col){
-  const x=loc(a.x),y=loc(a.y);
+  const [x,y]=radar(a);
   box(c,x-4,y-4,9,9,ink);
   if(k===0){box(c,x-3,y-2,7,5,col);box(c,x-3,y,7,1,ink);box(c,x,y,1,1,ivory)}
   if(k===1){box(c,x-2,y-3,5,7,col);box(c,x-1,y-1,2,3,'#a53eae')}
@@ -274,10 +278,10 @@ function fieldMap(c,g,p,width,height){
  const gate=g.route?.portal;
  if(gate)pin(gate,4,portalTones[gate.state][2]);
  const clock=huntClock(g);
- if(clock?.lair)pic(c,hoardCrown,loc(clock.lair.x),loc(clock.lair.y),.38);
- if(clock)for(const box of clock.chests)pic(c,trophyBox,loc(box.x),loc(box.y),.36);
+ if(clock?.lair)pic(c,hoardCrown,...radar(clock.lair),.38);
+ if(clock)for(const box of clock.chests)pic(c,trophyBox,...radar(box),.36);
  for(const e of g.en)if(e.boss&&e.hp>0)pin(e,5,e.hoarder?gold:'#ff7884');
- const px=loc(p.x),py=loc(p.y);
+ const [px,py]=radar(p);
  oval(c,px,py,4,4,ink);oval(c,px,py,2.8,2.8,ivory);
  c.restore()
 }

@@ -101,19 +101,20 @@ for(let h=0;h<5;h++){
  const [g,q]=start(a);const hp=maxhp(q),cash=a.sparks;
  assert(unlockNode(a,0,'core',2));
  for(let i=0;i<4;i++)assert(unlockNode(a,0,'core',0));
- assert(!unlockNode(a,0,'core',0));assert.equal(a.sparks,cash-38);
- assert.equal(maxhp(start(a)[1]),hp+16);
+ assert.equal(maxhp(start(a)[1]),hp+16);assert.equal(prestigeGain(a),0);
+ assert(unlockNode(a,0,'core',0));assert.equal(a.sparks,cash-38);
+ assert.equal(maxhp(start(a)[1]),hp+18);
  assert.equal(maxhp(q),hp);assert.equal(prestigeGain(a),1);
  assert(rebirth(a));assert.equal(a.cores,1);assert.deepEqual(a.core,[0,0,1]);
  assert(unlockNode(a,0,'echo',0));assert(!unlockNode(a,0,'echo',0));
  assert.equal(maxhp(start(a)[1]),Math.round(hp*1.03));assert.equal(start(a)[1].coins,5);
  for(let n=1;n<12;n++){
-  const j=n%3;while(a.core[j]<4)assert(unlockNode(a,0,'core',j));
+  const j=n%3;while(a.core[j]<5)assert(unlockNode(a,0,'core',j));
   assert(rebirth(a));assert(unlockNode(a,0,'echo',Math.floor(n/4)))
  }
  assert.deepEqual(a.echo,[4,4,4]);assert(!rebirth(a));
  // Spending the old twelfth core must not end account progression.
- for(let j=0;j<3;j++)while(a.core[j]<4)assert(unlockNode(a,0,'core',j));
+ for(let j=0;j<3;j++)while(a.core[j]<5)assert(unlockNode(a,0,'core',j));
  assert.equal(prestigeGain(a),3);assert(rebirth(a));
  for(let j=0;j<3;j++)assert(unlockNode(a,0,'echo',j));
  assert.deepEqual(a.echo,[5,5,5]);

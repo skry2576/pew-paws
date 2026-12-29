@@ -13,14 +13,13 @@ function arena(mode=2,h=3,view={w:400,h:900}){
 }
 {
  const [g,p]=arena(0,0);g.lab=null;assert.equal(fieldHi-fieldLo,2342);
- p.x=p.y=fieldLo;
- for(const sign of [1,-1,1]){
-  const goal=sign===1?fieldHi:fieldLo;p.motion=0;
+ for(const sign of [1,-1]){
+  p.x=p.y=sign>0?fieldHi:fieldLo;p.motion=1;
+  const x=p.x;
   for(let tick=1;tick<=1200;tick++){
-   g.steer(p,{x:sign,y:sign},dt);g.walk(p,dt*moveSpeed(p)*p.motion,dt);
-   if(tick===1199)assert.notEqual(p.x,goal)
+   g.steer(p,{x:sign,y:sign},dt);g.walk(p,dt*moveSpeed(p)*p.motion,dt)
   }
-  near(p.x,goal);near(p.y,goal)
+  near(p.x,x+sign*20*moveSpeed(p)/Math.SQRT2);near(p.x,p.y)
  }
 }
 for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
@@ -31,7 +30,8 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
   for(let j=0;j<24;j++){
    const kind=j%5,e=g.arrive(j*Math.PI/12,0,kind,true,p);
    assert(!inView(e,viewRect(g,0,kind===4?210:65)));
-   assert(e.x>=fieldLo&&e.x<=fieldHi&&e.y>=fieldLo&&e.y<=fieldHi);
+   const from={x:e.x,y:e.y};g.updateEnemy(e,dt);
+   near(dist(from,e),e.speed*dt);
    if(kind===4)assert.equal(e.rad,78)
   }
  }
@@ -64,9 +64,9 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
  g.t=g.time=161;g.updateField(dt);assert.equal(g.route.portal,gate);assert.equal(gate.state,1);
  assert(g.route.clock.lair);
  g.shots.push({from:boss.id,enemy:true,t:2},{from:id,enemy:true,t:1});
+ p.x=gate.x+gateReach+800;
  g.hurt(p,boss,1e8);assert.equal(gate.state,2);assert.equal(g.shots.length,1);
- p.x=gate.x+gateReach+1;assert(!canEnterGate(g,p));
- p.x=gate.x;assert(canEnterGate(g,p));
+ assert.equal(g.phase,'shop');assert.equal(g.route.portal,null);assert(!canEnterGate(g,p));
  const t=g.t,x=p.x,y=p.y;
  g.action(0,'portal');assert.equal(g.phase,'shop');assert.equal(p.book.waves,1);
  const coins=p.coins;g.action(0,'portal');near(p.coins,coins);g.action(0,'ready');
@@ -95,7 +95,7 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
  at(161.5);at(162);assert.equal(c.chests.length,0);assert.equal(p.it[key],count+1);
  near(p.mutagen,mu+2);near(p.coins,coins+25);
  at(192);assert.equal(r.portal.state,1);
- g.hurt(p,guard,guard.max*100);at(288);assert.equal(r.portal.state,2);assert(c.lair);
+ g.hurt(p,guard,guard.max*100);assert.equal(g.phase,'shop');g.action(0,'ready');at(288);assert(!r.portal);assert(c.lair);
  assert(c.lair.id!==e.id);near(c.huntAt,448)
 }
 {
@@ -117,7 +117,8 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
  assert.notEqual(g.pets[0],before);assert.equal(g.pets.length,7);near(p.autoIn,3);
  assert.equal(g.pets[0].n,4);near(g.pets[0].cd,.7);near(g.pets[0].heat,5);
  assert(g.pets.every(o=>dist(p,o)<205));
- g.action(0,'pause');g.action(0,'ultimate',2);assert.notEqual(pilotChoice(p),2);
+ // Continue a checkpoint created before pilots were selected in the workshop.
+ delete p.maneuver;g.action(0,'pause');g.action(0,'ultimate',2);assert.notEqual(pilotChoice(p),2);
  g.action(0,'ultimate',1);g.action(0,'resume');
  const e=g.spawn(0,90,0);e.hp=e.max=1e5;
  g.skill(p);near(e.max-e.hp,6*74);const cd=p.cd;assert(cd>0);
@@ -128,8 +129,20 @@ for(const view of [{w:400,h:900},{w:616,h:1500},{w:266,h:420},{w:615,h:2250}]){
  p.cd=0;g.action(0,'pause');g.action(0,'ultimate',0);g.action(0,'resume');g.skill(p);
  near(p.overdrive,5)
 }
+// Entering a shop must not silently boost subsequent mobs. The first
+// guardian and the next share the same class-specific baseline.
+for(let h=0;h<5;h++){
+ const [g,p]=arena(2,h);p.lv=10;g.t=72;g.d=fieldWave(g);
+ const first=[initialFlow(g),g.pressure().health],start=g.spawn(0,90,0).max;
+ g.wave=2;
+ assert.deepEqual([initialFlow(g),g.pressure().health],first);
+ near(g.spawn(0,90,0).max,start);
+ g.d=5;const a=squadSize(g);g.d=6;near(squadSize(g),a);
+ p.lv=14;near(squadSize(g),a+1);
+ g.d=8;near(initialFlow(g),1)
+}
 {
- const [g,p]=arena();near(initialFlow(g),.68);
+ const [g,p]=arena();near(initialFlow(g),.55);
  for(const level of [1,5,11,12,13,14,16,17,22,30,53,100,200]){
   p.lv=level;let previous=0;
   for(const d of [1,5,6,7,11,12,20,99]){

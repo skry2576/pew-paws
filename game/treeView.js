@@ -17,10 +17,17 @@ function openAtlas(personal=false){
  if(!map)return;
  const back=personal?'later':'treeBack',key=personal?'run'+game.ps[me].h:'path'+pathTab+'-'+cfg.h+'-'+pathSchool;
  const details=$('.treePanel'),pin=map.querySelector('[aria-pressed=true]');
+ const buy=details?.querySelector('.rankBuy,.rankParent');
+ let dock;
+ if(buy){
+  dock=document.createElement('div');dock.className='rankDock';dock.append(buy);
+  details.after(dock)
+ }
  if(atlasCompact){
   const scroll=document.createElement('div');scroll.className='mapScroll';
   map.before(scroll);scroll.append(map);scroll.scrollLeft=(scroll.scrollWidth-scroll.clientWidth)/2;
   scroll.insertAdjacentHTML('beforebegin',btn('atlasExpand','Развернуть дерево','atlasExpand'));
+  if(dock){el.querySelector('.bottom')?.remove();el.append(dock)}
   return
  }
  const tabRow=$(personal?'.growthTabs':'.pathBar');
@@ -41,7 +48,8 @@ function openAtlas(personal=false){
   toggle.setAttribute('aria-expanded','false');
   switcher.hidden=true;
   toggle.onclick=()=>{switcher.hidden=!switcher.hidden;toggle.setAttribute('aria-expanded',String(!switcher.hidden));reveal()};
-  row.append(toggle,schoolsRow);head.append(row,switcher)
+  row.append(toggle,schoolsRow);head.append(row,switcher);
+  const picker=el.querySelector('.crewTree');if(picker)head.append(picker)
  }
  if(ascend)head.append(ascend);
  const stage=document.createElement('div');stage.id='atlasWindow';
@@ -54,7 +62,7 @@ function openAtlas(personal=false){
   '<span role="status" class="treeMessage"></span><div class="atlasScale">'+
   '<button aria-label="Уменьшить">−</button><button aria-label="Дерево целиком">100%</button><button aria-label="Увеличить">+</button></div>';
  const [minus,fit,plus]=tools.querySelectorAll('.atlasScale button');
- el.classList.add('atlasView');el.replaceChildren(head,stage,tools,details);el.scrollTop=0;
+ el.classList.add('atlasView');el.replaceChildren(head,stage,tools,details);if(dock){el.classList.add('hasRanks');el.append(dock)}el.scrollTop=0;
  if(!atlasCamera||key!==atlasCamera.key)atlasCamera={key,zoom:0,x:0,y:0};
  const a=atlasCamera;
  const minimum=()=>clamp(.95*stage.clientHeight/map.offsetHeight,.12,.55);
@@ -163,10 +171,12 @@ function activeRankButton(s){
 function repeatRank(s){
  if(rankPress!==s)return;
  if(!activeRankButton(s))return endRankPress();
- const key=s.go==='echoBuy'?'echo':'core',before=account[key][s.n];
- invest(key,s.n);s.count++;
+ const key=s.go==='perkBuy'?'perk':s.go==='echoBuy'?'echo':'core';
+ const values=key==='perk'?account.perks[cfg.h]:account[key],before=values[s.n];
+ if(!invest(key,s.n))return endRankPress();
+ s.count++;
  const next=activeRankButton(s);
- if(!next||account[key][s.n]!==before+1||progressNotice)return endRankPress();
+ if(!next||values[s.n]!==before+1||progressNotice)return endRankPress();
  next.classList.add('pressing');
  s.timer=setTimeout(()=>repeatRank(s),s.count<4?190:110)
 }

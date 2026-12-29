@@ -190,14 +190,15 @@ for(let h=0;h<5;h++)for(let i=0;i<50;i++){
  const [g,p]=start(h);p.path.fill(4);const w=weapon(i);p.ws=[w];
  const e=dummy(g,h===3?62:80);e.rad=16;
  for(let j=0;j<57;j++){
-  g.t+=dt;g.shoot(p,w,0,dt);g.hazards(dt);g.bullets(dt);
+  g.t+=dt;g.shoot(p,w,0,dt);g.hazards(dt);g.moveCrew();g.bullets(dt);
   if(w.n&&!(w.wind>0))break
  }
- for(let j=0;j<75;j++){g.t+=dt;g.hazards(dt);g.bullets(dt)}
+ for(let j=0;j<75;j++){g.t+=dt;g.hazards(dt);g.moveCrew();g.bullets(dt)}
  const k=h+'/'+i;
  assert.equal(w.n,1,k);
  assert(e.hp<e.max&&Number.isFinite(e.hp),k+' missed');
- if(i>=10)assert(markedWith(e,schoolOf(h,i)),k+' no status');
+ if(h===3&&i===35){assert(!e.fire&&g.fx.some(f=>f.k==='boom'),k+' burn not consumed on return')}
+ else if(i>=10)assert(markedWith(e,schoolOf(h,i)),k+' no status');
  count++
 }
 console.log(count+' live weapon attacks hit, all 200 unlocked arms applied their school.');

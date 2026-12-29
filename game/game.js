@@ -13,9 +13,10 @@ function followMount(p,o,dt){
 function hero(config,id){
  const h=config.h,it=Object.fromEntries(items.map(t=>[t[0],0]));
  const looks=looksFor(config.looks),card=validCard(config.card)?config.card:trainingCard(profileOf(),h);
- return {id,h,looks,core:card.core.slice(),echo:card.echo.slice(),path:card.path.slice(),study:vector(card.study,10,2),minor:vector(card.minor,minorStats.length,45),style:card.style,skin:looks[h],boosts:boosts.map(()=>0),seals:tiers.map(()=>0),mutations:[],talents:[0,0,0],followers:[],worn:[],legacy:-1,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
+ return {id,h,looks,maneuver:h===3?(card.maneuver??0):undefined,core:card.core.slice(),perks:vector(card.perks,perkCount,rankLimit),fields:chosenFields(card.perks||[],card.fields),echo:card.echo.slice(),path:card.path.slice(),study:vector(card.study,10,2),minor:vector(card.minor,minorStats.length,45),style:card.style,skin:looks[h],boosts:boosts.map(()=>0),seals:tiers.map(()=>0),mutations:[],talents:[0,0,0],followers:[],worn:[],legacy:-1,it,up:{},mods:{},rerolls:0,x:id*55,y:0,dx:1,dy:0,face:1,walk:0,motion:0,mount:config.mount,hp:heroes[h][6],inv:0,cd:0,special:0,jump:0,slots:2,ws:[weapon(config.g)],coins:0,kills:0,lv:1,xp:0,heal:0,guard:0,spare:0,aura:1,ice:2,grenade:1,drone:0,choices:[],shop:[],roll:0,ready:false};
 }
 function hopHeight(p){
+ if(p.flight>0)return 38*sin(p.flight*Math.PI/.8);
  return p.h===1&&p.special>0?Math.abs(sin(p.special*Math.PI*4))*22:0
 }
 function grip(p,i,t){
@@ -202,11 +203,11 @@ const fireDuration=3.64,beamDuration=5.4;
 const emberLife=z=>z.beam?beamDuration:z.hot?fireDuration:.14;
 // HP rises quickly with the early levels. Speed and damage keep the slower
 // curve, so picking up experience never causes a sudden jump in enemy hits.
-// Smooth additional pressure for a single engineer. No wave check, gear
-// inspection or idle penalty. Sample at spawn, never refill a live target.
+// Scale squad density by levels for all solo expeditions and for the
+// engineer in solo campaigns. Never refill an existing target.
 function squadSize(g){
  const p=g.ps[0];
- if(!soloEngineer(p))return 2*g.crowd*Math.min(8,Math.floor(g.d/6)+g.ps.length);
+ if(!soloEngineer(p)&&!huntClock(g))return 2*g.crowd*Math.min(8,Math.floor(g.d/6)+g.ps.length);
  // Extra bodies are accounted for in thirds. Across three calls level
  // 12 sends 7 instead of 6 enemies. Level 17 sends 12. No wave cliff.
  const units=(g.thirds||0)+g.crowd*(6+clamp(p.lv-11,0,42));
@@ -230,6 +231,18 @@ function waveHealth(age){
  return 1+early*(.105+early*(.014+.00165*early))+mid*(.47+.0075*mid)+.025*deep*deep
 }
 const eliteWave=11,wardTime=3,railWidth=17,railTail=96;
+// The clock visible on the HUD controls the first crown. Difficulty never
+// subtracts waves from this gate. The paired rules are kept separately.
+const crownStart=g=>g.mode===2?5:g.mode===1?20:10;
+const crownOpen=g=>g.ps.length>1||(g.route?.clock?fieldWave(g):g.d)>=crownStart(g);
+function crownSlot(g){
+ if(g.ps.length>1)return true;
+ if(!crownOpen(g)||(g.nextCrown||0)>g.t)return false;
+ const limit=Math.min(4,1+Math.floor(Math.max(0,g.d-crownStart(g))/6));
+ let n=0;
+ for(const e of g.en)if(e.hp>0&&!e.boss&&(e.elite||e.chief)&&++n>=limit)return false;
+ return true
+}
 // Ordinary marksmen fire a single telegraphed shot. The lane is fixed
 // at launch, including when its shooter moves or dies before impact.
 function onRail(p,z){
@@ -279,6 +292,9 @@ const motionRise=18,firstSteps=1/(60*Math.expm1(motionRise/60));
 const fieldHalf=Math.floor(heroes[0][7]*(20-firstSteps)/(2*Math.SQRT2));
 const fieldLo=320-fieldHalf,fieldHi=320+fieldHalf;
 const insideField=(v,pad=0)=>clamp(v,fieldLo+pad,fieldHi-pad);
+// Single-player coordinates are unbounded. Only the shared LAN arena keeps
+// the old wall transform so both phones agree on positions.
+const worldAt=(p,v,pad=0)=>p.solo?v:insideField(v,pad);
 const landmarks=[
  {name:'Кладовая',reward:'+12 монет',time:1.6,color:'#ffce67'},
  {name:'Инкубатор',reward:'+2 мутагена',time:2.2,color:'#c7a1ff'},
@@ -293,10 +309,21 @@ const huntClock=g=>g.route?.clock;
 const fieldWave=g=>1+Math.max(0,Math.floor((g.t-(huntClock(g)?.zero||0)+1e-7)/dangerStep));
 const gateStage=g=>g.route?Math.max(g.wave,fieldWave(g)):g.wave;
 const marketStage=g=>huntClock(g)?Math.max(g.wave,g.d-1):g.wave;
-// No shop during the first two intervals. Give the lone starter device
-// time to earn its first talent points. Tapers continuously by level 13.
-const initialFlow=g=>huntClock(g)&&soloEngineer(g.ps[0])?
- .68+.32*clamp((g.ps[0].lv-1)/12,0,1):1;
+// The field timer repeats every 32 s whether or not the player visited the
+// previous shop. Never leave the peak surge on for the entire expedition.
+const waveFraction=g=>huntClock(g)?mod(g.t-huntClock(g).zero,dangerStep)/dangerStep:g.time/g.dur;
+const firstTrip=g=>huntClock(g)&&g.wave===1;
+// A shop visit changes gear, never the underlying spawn budget. Interpolate
+// from 96 to 224 seconds so the sixth wave does not double the crowd.
+const warmup=g=>huntClock(g)?clamp((g.d-4+waveFraction(g))/4,0,1):1;
+function initialFlow(g){
+ if(!huntClock(g))return 1;
+ const p=g.ps[0];
+ const pilot=soloEngineer(p);
+ const ramp=warmup(g);
+ const early=pilot?.55+.11*clamp((p.lv-1)/12,0,1):.38;
+ return (early+(1-early)*ramp)*(firstTrip(g)&&g.route.portal?.state===1?.56:1)
+}
 function scheduledRoute(g,legacy=false){
  const r=g.route;
  if(!r||r.clock||g.ps.length!==1)return;
@@ -315,8 +342,12 @@ function eventVitality(g,e,isHunt){
  // The first fight needs to work before any weapon purchases. Limit the
  // early guard relative to a single starter weapon, even after a missed gate.
  const p=g.ps[0],tier=Math.max(0,g.wave-1);
- const limit=(620+32*Math.min(20,p.lv-1))*difficulties[g.difficulty].hp;
- const base=Math.min(e.max*(.34+.025*Math.min(8,tier)),limit*(1+tier*1.6+tier*tier*.8));
+ const pilot=soloEngineer(p),level=Math.min(20,p.lv-1);
+ // At equal levels one shopping trip raises the encounter budget to 2.5
+ // starters. Keep the same class baseline instead of switching every hero
+ // to the engineer's larger weapon budget after a single purchase.
+ const limit=(pilot?620+32*level:354+13*level)*difficulties[g.difficulty].hp;
+ const base=Math.min(e.max*(.34+.025*Math.min(8,tier)),limit*(1+tier*(.7+.8*tier)));
  return Math.max(1,Math.ceil(base*(isHunt?1.8:1)))
 }
 // Keep the requested radius at the edges. A point picked out of bounds
@@ -325,7 +356,7 @@ function fieldPoint(from,r,a,others=[],margin=92){
  let best,clearance=-1;
  for(let j=0;j<64;j++){
   const angle=a+2.39996322973*j,spot={x:from.x+cos(angle)*r,y:from.y+sin(angle)*r};
-  if(spot.x<fieldLo+margin||spot.x>fieldHi-margin||spot.y<fieldLo+margin||spot.y>fieldHi-margin)continue;
+  if(!from.solo&&(spot.x<fieldLo+margin||spot.x>fieldHi-margin||spot.y<fieldLo+margin||spot.y>fieldHi-margin))continue;
   const gap=others.reduce((n,o)=>o?Math.min(n,dist(spot,o)):n,Infinity);
   if(gap>=190)return spot;
   if(gap>clearance){clearance=gap;best=spot}
@@ -339,6 +370,7 @@ function viewSize(a){
   h:Number.isFinite(a?.h)?clamp(a.h,390,2250):900}
 }
 function cameraAt(p,w,h){
+ if(p.solo)return {x:p.x,y:p.y};
  const mx=Math.min(fieldHalf,w*.31),my=Math.min(fieldHalf,h*.25);
  return {x:insideField(p.x,mx),y:insideField(p.y,my)}
 }
@@ -362,7 +394,7 @@ function entryPoint(g,p,a,margin=56){
    d=Math.min(wx,wy)+2
   }
   const o={x:p.x+d*dx,y:p.y+d*dy};
-  if(o.x>=fieldLo&&o.x<=fieldHi&&o.y>=fieldLo&&o.y<=fieldHi&&!screens.some(r=>inView(o,r)))return o
+  if((p.solo||o.x>=fieldLo&&o.x<=fieldHi&&o.y>=fieldLo&&o.y<=fieldHi)&&!screens.some(r=>inView(o,r)))return o
  }
  // Two bounded portrait viewports cannot cover all three columns.
  for(const x of [fieldLo,320,fieldHi]){
@@ -370,12 +402,13 @@ function entryPoint(g,p,a,margin=56){
  }
 }
 function keepSpawnInside(e,p){
+ if(p.solo)return;
  if(e.x<fieldLo||e.x>fieldHi)e.x=insideField(2*p.x-e.x);
  if(e.y<fieldLo||e.y>fieldHi)e.y=insideField(2*p.y-e.y)
 }
 class Game{
  constructor(cfg,players){
-  this.difficulty=difficultyOf(cfg.difficulty);this.mode=cfg.mode;this.start=cfg.world;this.max=[20,40,Infinity][this.mode];this.wave=0;this.ps=players.map(hero);this.uid=0;this.t=0;this.fxid=0;this.fx=[];this.views=players.map(q=>viewSize(q.view));this.recycleAt=690;
+  this.difficulty=difficultyOf(cfg.difficulty);this.mode=cfg.mode;this.start=cfg.world;this.max=[20,40,Infinity][this.mode];this.wave=0;this.ps=players.map(hero);this.uid=0;this.t=0;this.fxid=0;this.fx=[];this.views=players.map(q=>viewSize(q.view));
   this.initRules(cfg,players);this.startWave();
  }
  // Run-wide switches are chosen by the host. Actors keep their own outfits,
@@ -383,7 +416,9 @@ class Game{
  initRules(cfg,players){
   this.rules=ruleBits(cfg.rules);this.evolution=[0,0,0,0];this.oaths=0;this.oathWave=0;this.labMiss=0;
   for(const p of this.ps){
-   p.solo=players.length===1;rebuildGear(p);p.mutagen=0;p.scrap=tiers.map(()=>0);p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);p.coins=5*p.core[2];
+   p.solo=players.length===1;
+   if(!p.solo){p.core=p.core.map(r=>Math.min(4,r));p.perks=[];p.fields=[];delete p.maneuver}
+   rebuildGear(p);p.mutagen=0;p.scrap=tiers.map(()=>0);p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);p.coins=baseValue(2,p.core[2]);
    if(hasRule(this,'rebirth')){
     const id=players[p.id].legacy;
     this.addItem(p,claimable(p,id)&&!lastChance(id)?id:drawItem(this.pool(p),0))
@@ -398,7 +433,12 @@ class Game{
   const avoid=[this.lab,this.route?.portal,...this.sites,...this.ps,previous];
   const serial=this.siteSerial++,turn=this.ps[0].book.id%997+serial*2.39996+k*.45;
   const r=[345,545,425][k]+(serial%4)*25;
-  this.sites.push({...fieldPoint(from,r,turn,avoid,62),k,charge:0,used:false,serial})
+  let site=fieldPoint(from,r,turn,avoid,62);
+  if(from.solo&&previous&&inView(site,viewRect(this,0,65))){
+   const heading=Math.atan2(from.dy,from.dx)+sin(turn)*1.17;
+   site=entryPoint(this,from,heading,105)
+  }
+  this.sites.push({...site,k,charge:0,used:false,serial})
  }
  startField(){
   this.sites=[];this.siteSerial=this.wave*3;
@@ -491,6 +531,10 @@ class Game{
    }
    this.effect('ring',s.x,s.y,info.color,96)
   }
+  const lead=this.ps[0];
+  if(lead.solo)for(const s of [...this.sites])if(!s.used&&!s.charge&&dist(s,lead)>1480&&!inView(s,viewRect(this,0,124))){
+   this.sites.splice(this.sites.indexOf(s),1);this.placeSite(s.k,s)
+  }
   if(!this.route)return;
   const r=this.route;
   for(const s of [...this.sites])if(s.used&&this.t-s.at>=34){
@@ -509,7 +553,9 @@ class Game{
   this.effect('ring',gate.x,gate.y,'#ff865e',gateCall)
  }
  enterGate(p){
-  if(this.phase!=='play'||!canEnterGate(this,p))return;
+  const automatic=huntClock(this)&&this.route.portal?.state===2&&p.hp>0;
+  if(this.phase!=='play'||!(automatic||canEnterGate(this,p)))return;
+  if(automatic)p.inv=Math.max(p.inv,.35);
   const r=this.route;
   r.entered=this.wave;r.portal=null;
   for(const q of this.ps)this.rewardWave(q);
@@ -569,7 +615,10 @@ class Game{
   if(live)this.pets=this.pets.filter(o=>o.k!==5);
   for(const p of this.ps){
    p.labMenu=[];p.labUsed=false;p.mutagenWave=0;p.returned=null;p.guess=-1;p.offered=false;p.waveItems=0;p.perkCD=0;p.trinketCD=0;
-   if(!live){p.proc={};p.series=0;p.distance=0;p.signals=0;p.bark=0}
+   if(!live){p.proc={};p.series=0;p.distance=0;p.signals=0;p.bark=0;
+    p.flight=p.whips=0;p.crewCast=p.swing=null;
+    p.gardens=[];p.fieldBeat=p.fieldReady=p.bloom=null;p.gardenLife=0;p.bloomAt=-100
+   }
    if(!live){p.thorns=2;p.arc=3;p.splinters=4;p.toxinHits=0;p.levelAt=-10}
    if(this.wave>1||!p.found)p.lootAt=-10;
    if(hasRule(this,'metamorph')){
@@ -625,7 +674,7 @@ class Game{
  collectExtra(p,l,share=1){
   if(l.boost!==undefined){
    const i=l.boost,d=boosts[i];
-   if(i===6)this.restore(p,25*share);
+   if(i===6)this.restore(p,(25+(p.it.plasmaBag?hpSteps(p):0))*share);
    else p.boosts[i]=Math.min(2*d[1],p.boosts[i]+d[1]*share);
    this.effect('ring',p.x,p.y,d[2],56);
    if(i===4&&share===1)for(const z of this.loot){z.pull=true;z.magnetic=true}
@@ -743,9 +792,9 @@ class Game{
  }
  startWave(){
   this.wave++;this.world=this.mode===0?this.start:mod(this.start+Math.floor((this.wave-1)/10),4);
-  this.phase='play';this.time=0;this.collection=null;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.traps=[];this.echoes=[];this.blasts=[];this.fx=[];
+  this.phase='play';this.time=0;this.collection=null;this.en=[];this.shots=[];this.loot=[];this.pets=[];this.pools=[];this.traps=[];this.echoes=[];this.flights=[];this.blasts=[];this.fx=[];
   this.dur=Math.min(34,21+this.wave);this.spawnCD=.4;this.bossIn=this.wave%5===0;this.elite=this.wave%((this.mode===0)?20:10)===0;
-  this.d=this.wave;
+  this.d=this.wave;this.nextCrown=0;
   this.formation=formationFor(this.wave);
   this.nextHeavy=.4;this.nextShell=this.wave<rangedWave?this.dur+1:[3.2,2.75,2.38,2][this.difficulty];this.volley=0;this.shells=[];
   this.nextLeader=this.wave>=4-difficulties[this.difficulty].advance?this.dur*.31:this.dur+1;
@@ -774,7 +823,7 @@ class Game{
    this.refreshBattery(p)
   }
   this.startField();
-  const opening=openingCount*this.crowd;
+  const opening=(firstTrip(this)?soloEngineer(this.ps[0])?22:16:openingCount)*this.crowd;
   for(let i=0;i<opening;i++){
    const a=(i+rand(-.18,.18))*TAU/opening;
    // Stagger two rings just beyond the camera perimeter.
@@ -788,12 +837,13 @@ class Game{
   const party=this.ps.reduce((sum,p)=>sum+p.lv-1,0)/this.ps.length;
   const levels=.041*Math.min(20,party)+.012*Math.min(50,Math.max(0,party-20));
   const stage=Math.max(0,this.d-2),load=engineerPressure(this.ps[0]);
-  const heat=clamp((this.time/this.dur-.45)/.55,0,1);
+  const heat=clamp((waveFraction(this)-.45)/.55,0,1);
   const age=this.d-1,depth=endlessDepth(this.mode,this.d);
+  const opening=huntClock(this)&&!soloEngineer(this.ps[0])?.82+.18*warmup(this):1;
   const surge=Math.min(3.15,Math.max(0,this.d-3)*.154)*[.52,1,1.16,1.30][this.difficulty];
   return {
    // One curve for waves, instead of multiplying several polynomial ramps.
-   load,health:levelHealth(party)*waveHealth(age)*(1+heat*.22)*(1+.46*load),
+   load,health:opening*levelHealth(party)*waveHealth(age)*(1+heat*.22)*(1+.46*load),
    force:(1+.23*levels+.019*stage+heat*.14)*(1+.1*depth)*(1+.09*load),
    pace:(1+.055*levels+.058*surge+.12*depth/(2+depth))*(1+.2*load),
    reload:1+.12*depth
@@ -812,6 +862,7 @@ class Game{
   }
  }
  bombard(e,p,cutoff=false){
+  if(e.airUntil>this.t||e.blindUntil>this.t||e.charmedUntil>this.t)return;
   if(this.d<rangedWave||e.hp<=0||this.shells.length>=6||!p||p.hp<=0)return;
   const profile=difficulties[this.difficulty],span=profile.warning;
   const radius=42+this.difficulty*3+(this.formation===2?5:0);
@@ -880,7 +931,7 @@ class Game{
   const diff=difficulties[this.difficulty],d=this.d,f=this.formation;
   const party=this.ps.filter(p=>p.hp>0);
   if(!party.length)return;
-  const band=d+diff.advance,late=this.time>this.dur*.72;
+  const band=d+diff.advance,late=waveFraction(this)>.72;
   const count=squadSize(this);
   const rangedUnlocked=this.d>=rangedWave;
   const squad=rangedUnlocked&&this.time>=this.nextShell&&(this.route||this.time+diff.warning<this.dur);
@@ -888,13 +939,19 @@ class Game{
   // On the deeper endless waves one extra squad per six brings a mortar.
   const veteran=d>=eliteWave&&(this.volley%2===0||this.mode===2&&d>(this.difficulty?40:20)&&this.volley%6===3);
   const cross=this.volley%4>=2;
-  const leader=this.time>=this.nextLeader&&(!huntClock(this)||d>=4-diff.advance);
+  const leader=this.time>=this.nextLeader&&crownSlot(this)&&(!huntClock(this)||d>=4-diff.advance);
   // Early pressure is visible, walkable and strictly contact based.
-  // A single slow heavy crosses the outer ring in about four seconds.
+  // Slow bruisers from opposite sides split the coverage of a cone.
+  // Only the finite solo opening gets pairs. Their stride never changes.
   if(!rangedUnlocked&&this.time>=this.nextHeavy&&this.en.length<swarmLimit&&this.kin<0){
    this.nextHeavy+=2.5/initialFlow(this);
-   const tank=this.arrive(rand(0,TAU),0,2,true);
-   tank.hp=tank.max=tank.max*2.7;tank.rad=19;tank.speed*=1.12
+   const flank=!this.route&&this.ps[0].solo&&this.difficulty>0;
+   const a=flank?rand(-.52,.52)+(Math.floor(this.time/2.5)%2)*Math.PI:rand(0,TAU);
+   const pair=flank&&d<=3&&this.time>2&&this.time<10;
+   for(let j=0;j<=(pair?1:0)&&this.en.length<swarmLimit;j++){
+    const tank=this.arrive(a+j*Math.PI,0,2,true);
+    tank.hp=tank.max=tank.max*(flank?3.15:huntClock(this)?1.5+1.2*warmup(this):2.7);tank.rad=19;tank.speed*=1.12
+   }
   }
   let made=0;
   for(let i=0;i<count&&this.en.length<swarmLimit;i++){
@@ -910,12 +967,12 @@ class Game{
    if(!e)break;
    if(gunner){
     e.gunner=true;e.speed*=.66;e.hp=e.max=e.max*(1.33+.66*engineerPressure(this.ps[0]));
-    if(veteran&&!e.elite){e.elite=true;e.hp=e.max=e.max*1.45;e.force*=1.2}
+    if(veteran&&!e.elite&&crownSlot(this)){e.elite=true;e.hp=e.max=e.max*1.45;e.force*=1.2}
     this.bombard(e,q,cross);made++
-   }else if(leader&&this.nextLeader<=this.time){
+   }else if(leader&&this.nextLeader<=this.time&&crownSlot(this)){
     e.chief=true;e.hp=e.max=e.max*(3.8+.35*this.difficulty);
     e.force*=1.22;e.speed*=1.09;e.rad=(e.rad+3)*2;
-    this.nextLeader+=Math.max(4.8,10-this.difficulty*1.5-.15*d)
+    this.nextLeader=this.ps.length===1?this.time+Math.max(12,20-.24*d):this.nextLeader+Math.max(4.8,10-this.difficulty*1.5-.15*d)
    }else if(rangedUnlocked&&e.kind===1&&Math.random()<(f===1?.32:.13)){
     e.rush=true;e.hp=e.max=e.max*3.2
    }
@@ -934,12 +991,11 @@ class Game{
  }
  arrive(a,extra,kind,unique=false,target=null){
   const p=target??pick(this.ps.filter(p=>p.hp>0));if(!p)return;
-  const o=entryPoint(this,p,a,(kind===4?216:88)+extra);
+  const pad=p.solo?(kind===4?212:66):(kind===4?156:43);
+  const o=entryPoint(this,p,a,pad+extra);
   const e=this.spawn(a,0,kind,unique,p);e.x=o.x;e.y=o.y;
-  // The old first ring started 140–260 units away. Off-screen entries
-  // cross the extra distance once, easing down to pursuit speed before
-  // contact. A zoomed-out or taller screen should not buy a free wave.
-  if(!e.boss)e.entry=true;
+  // Spawn outside the viewport. The very first stride uses the same
+  // pursuit speed as every other stride, including on tall phone screens.
   return e
  }
  // Low-level actor constructor. Live enemies always enter through arrive().
@@ -951,7 +1007,7 @@ class Game{
   const scale=this.pressure(),profile=difficulties[this.difficulty];
   hp*=scale.health*profile.hp;
   if(boss)hp*=(1+Math.min(3,(this.d-1)*.62))*(this.elite?1.24:1);
-  const elite=hasRule(this,'honor'),biome=hasRule(this,'dissonance')?Math.floor(rand(0,4)):undefined;
+  const elite=hasRule(this,'honor')&&crownOpen(this),biome=hasRule(this,'dissonance')?Math.floor(rand(0,4)):undefined;
   const foreign=biome!==undefined&&biome!==this.world;
   hp*=(elite?1.45:1)*(1+this.evolution[0]*.14)*(foreign&&biome===0?1.2:1)/(boss||unique?1:this.crowd);
   const biomeSpeed=(biome??this.world)===1&&kind===1?1.1:1;
@@ -985,7 +1041,7 @@ class Game{
   }
   return front||best
  }
- nearest(o,list=this.en,skip=null,range=99999){
+ nearest(o,list=this.en,skip=null,range=Infinity){
   let best=null,dd=range*range;
   for(let e of list){if(e.hp<=0||skip?.includes(e.id))continue;
    let d=(o.x-e.x)**2+(o.y-e.y)**2;if(d<dd){best=e;dd=d}}
@@ -1111,7 +1167,8 @@ class Game{
   }
   this.remnants(e);
   if(boss||chargeItem(p,'frag'))this.blasts.push([p,e.x,e.y,boss?118:56,boss?100:19+4*it.frag,'#ff8536']);
-  else if(crit||p.kills%4===0)this.effect('boom',e.x,e.y,crit?'#ffce40':'#ff7e35',crit?43:31)
+  else if(crit||p.kills%4===0)this.effect('boom',e.x,e.y,crit?'#ffce40':'#ff7e35',crit?43:31);
+  if(e.keeper&&gate?.guard===e.id&&huntClock(this))this.enterGate(p)
  }
  restore(p,n){
   if(p.hp<=0||p.hp>=maxhp(p)||scorched(this,p))return;
@@ -1145,6 +1202,7 @@ class Game{
  ignite(p,e,n,secondary=false){
   if(e.hp<=0)return;
   const fresh=!(e.fire>0);
+  if(fresh||n>e.burn)delete e.manta;
   if(fresh){e.tick=.01;e.leapAt=secondary?0:this.t+.35}
   e.burn=Math.max(fresh?0:e.burn,n);e.fire=secondary?1.5:3;e.arson=p.id;
   if(e.ice>0&&p.it.flask&&!(e.thermal>0)){
@@ -1179,6 +1237,12 @@ class Game{
   p.hp=Math.max(0,p.hp-lost);p.inv=.73;p.unhurt=0;p.escape=p.it.rush?3:0;
   this.effect('ouch',p.x,p.y,powerColors.ouch,26,p.id);
   this.effect('float',p.x+8,p.y-48,powerColors.ouch,lost,0);
+  if(p.hp>0)for(const s of p.trained||[]){
+   const n=perkLevel(p,s,14);
+   if(n&&this.readyAt(p,'retort'+s,6))for(const e of this.en)if(e.hp>0&&dist(p,e)<=120){
+    this.afflict(p,e,s);this.hurt(p,e,0,false,schools[s][2],2*n)
+   }
+  }
   if(p.it.carrot&&!p.frozen&&p.hp<maxhp(p)*.4){p.frozen=true;this.freeze(p,350,3)}
   if(p.it.urchin){
    if(p.h===2)this.bomb(p,p.x,p.y,82,38*p.it.urchin,'#ec89fa',176,'melee');
@@ -1236,7 +1300,25 @@ class Game{
   if(e.hp<=0)return;
   const it=p.it,m=p.triggers||{},melee=p.h===2,marks=p.series=(p.series||0)+1;
   let extra=0;
-  if(p.core[1]&&marks%5===0&&this.readyAt(p,'combo',.6))extra+=p.core[1]*10;
+  if((p.core[1]||it.whaleBone)&&marks%5===0&&this.readyAt(p,'combo',.6))
+   extra+=baseValue(1,p.core[1])+(it.whaleBone?hpSteps(p):0);
+  if(p.trained?.length){
+   let combined;
+   for(const s of p.trained){
+    const lvl=k=>perkLevel(p,s,k);
+    if(lvl(0)&&marks%12===0&&this.readyAt(p,'seal'+s,2)){
+     this.afflict(p,e,s);extra+=2*lvl(0)
+    }
+    if(!markedWith(e,s))continue;
+    if(lvl(2)&&this.readyAt(p,'edge'+s,1))extra+=4*lvl(2);
+    if(lvl(4)&&eliteTarget(e)&&this.readyAt(p,'peak'+s,3))
+     this.blasts.push([p,e.x,e.y,76,8*lvl(4),schools[s][1],0,schools[s][2]]);
+    if(lvl(5)){
+     combined??=schools.reduce((n,_,j)=>n+Number(markedWith(e,j)),0)>1;
+     if(combined&&this.readyAt(p,'mix'+s,2))extra+=6*lvl(5)
+    }
+   }
+  }
   // Keep the styles distinct even when several heroes carry the same gun.
   const running=p.motion>.46;
   const test=p.h===0?crit:p.h===1?running:melee?dist(e,p)<=130:true;
@@ -1244,7 +1326,7 @@ class Game{
    if(++p.signals%[1,4,3,5,4][p.h]===0&&this.readyAt(p,'style',p.h===0?1:.42))
     this.afflict(p,e,planBranch(p.style))
   }
-  if(g>=10&&canUseWeapon(p,g)){
+  if(g>=10&&canUseWeapon(p,g)&&!(soloEngineer(p)&&machines[g]?.program)){
    const s=schoolOf(p.h,g),depth=designDepth(g);
    if(this.readyAt(p,'arm'+g,[0,1.1,1.65,1.15,2.3][depth])){
     if(depth===3&&markedWith(e,s))this.blasts.push([p,e.x,e.y,73,23,schools[s][1],0,schools[s][2]]);
@@ -1284,6 +1366,11 @@ class Game{
   return extra
  }
  onSlain(p,e){
+  for(const s of p.trained||[])if(markedWith(e,s)){
+   const jump=perkLevel(p,s,3),aid=perkLevel(p,s,12);
+   if(jump&&this.readyAt(p,'jump'+s,3))this.transmit(p,e,s,jump,145,e);
+   if(aid&&this.readyAt(p,'aid'+s,6))this.restore(p,2*aid)
+  }
   if(e.blight>0&&e.hops>0){
    const other=this.nearest(e,this.en,[e.id],125);
    if(other){
@@ -1313,6 +1400,10 @@ class Game{
     const o=p.h>=3?this.pets.reduce((best,q)=>q.owner===p.id&&q.k===p.h-3&&q.life>0&&(!best||dist(p,q)<dist(p,best))?q:best,null)||p:p;
     this.transmit(p,o,planBranch(p.style),[2,3,4,3,3][p.h],205)
    }
+   if(crossed(240))for(const s of p.trained||[]){
+    const rank=perkLevel(p,s,11);
+    if(rank)this.nearGroup(p,1,225,e=>{this.afflict(p,e,s);this.hurt(p,e,0,false,schools[s][2],2*rank)})
+   }
    if(r.tale1)for(const i of r.tale1){
     const {v,s}=items[i][7];if(crossed(v))this.transmit(p,p,s,2,230)
    }
@@ -1335,7 +1426,13 @@ class Game{
   if(mutated(p,18))this.restore(p,7);
   if(mutated(p,26))this.transmit(p,p,3,5,212);
   if(it.supply&&this.readyAt(p,'supply',8))earn(p,3);
-  if(it.barkskin)p.bark=12;
+  let guard=(it.barkskin?12:0)+(it.ironShell?hpSteps(p):0);
+  for(const s of p.trained||[]){
+   const n=perkLevel(p,s,10),r=perkLevel(p,s,13);
+   if(n)this.transmit(p,p,s,n,230);
+   if(r&&this.en.some(e=>e.hp>0&&markedWith(e,s)&&dist(p,e)<200))guard+=2*r
+  }
+  if(guard)p.bark=Math.max(p.bark||0,guard);
   if(it.sigil)this.nearGroup(p,4,192,e=>this.hurt(p,e,0,false,'shock',35));
   if(p.classicEcho&&p.echo[1])this.nearGroup(p,6,195,e=>this.hurt(p,e,0,false,'shock',10*p.echo[1]));
   if(p.h===0&&r)this.nearGroup(p,5,210,e=>this.hurt(p,e,0,false,'melee',38));
@@ -1386,12 +1483,177 @@ class Game{
    const j=previous.findIndex(u=>u.g===o.g&&u.heavy===o.heavy);
    if(j>=0){
     const old=previous.splice(j,1)[0];
-    for(const k of ['a','n','cd','heat','foe'])if(old[k]!==undefined)o[k]=old[k]
+    for(const k of ['a','n','cd','heat','foe','focus','mountId','away'])if(old[k]!==undefined)o[k]=old[k]
    }
   }
-  p.autoIn=dockPeriod
+  p.autoIn=dockPeriod;this.setGardens(p)
+ }
+ // Support emitters share the three-second placement clock, not the
+ // weapon count. Their healing timer and reaction lock survive relocation.
+ setGardens(p){
+  p.gardens=[];
+  if(!soloEngineer(p)||!p.fields?.length)return;
+  const dir=p.face===-1?-1:1;
+  p.gardens=p.fields.map((s,j)=>{
+   const side=(j?1:-1)*dir;
+   return {s,x:p.x+side*59,y:p.y+(j?29:14),r:fieldRadius}
+  });
+  p.fieldBeat??=this.t+1;p.fieldReady??=this.t+1.5;
+  p.bloomAt??=-100
+ }
+ gardenStep(p,dt){
+  const zones=p.gardens;
+  if(!p.hp||!soloEngineer(p)||!zones?.length)return;
+  const [a,b]=zones;
+  // Accumulate time *inside* each field. Entering just before a damage
+  // tick does not earn a full second of healing.
+  const inA=dist(a,p)<=a.r,inB=b&&dist(b,p)<=b.r;
+  p.gardenLife=(p.gardenLife||0)+dt*2*(Number(inA)+Number(!!inB));
+  if(p.gardenLife>=2-1e-7){
+   const amount=2*Math.floor((p.gardenLife+1e-7)/2);
+   p.gardenLife=Math.max(0,p.gardenLife-amount);this.restore(p,amount)
+  }
+  if(this.t+1e-7>=p.fieldBeat){
+   p.fieldBeat=this.t+1;
+   for(const z of zones)for(const e of this.en){
+    if(e.hp<=0||dist(e,z)>z.r+e.rad*.5)continue;
+    this.afflict(p,e,z.s)
+   }
+  }
+  if(!b||this.t+1e-7<p.fieldReady||dist(a,b)>a.r+b.r)return;
+  const key=fieldKey(p),x=(a.x+b.x)*.5,y=(a.y+b.y)*.5,r=132;
+  const inside=inA&&inB;
+  p.fieldReady=this.t+fieldRest;p.bloomAt=this.t;
+  p.bloom={x,y,t:this.t,key,inside};
+  const pulse=this.en.filter(e=>e.hp>0&&dist(e,{x,y})<=r+e.rad);
+  if(inside){
+   if(key===1)this.restore(p,gasHeal(p));
+   if(key===2)p.bark=Math.max(p.bark||0,18);
+   if(key===13)this.restore(p,Math.min(18,pulse.length*3));
+   if(key===24)this.restore(p,12)
+  }
+  // Fire consumes the gas in one flash, then it reforms. No damage to
+  // the player, no friendly-fire roll and no extra heals from echoes.
+  if(key===1)p.gasBurnt=this.t+.65;
+  if(key===4)this.nearGroup({x,y},8,225,e=>{this.ignite(p,e,6);this.afflict(p,e,4)});
+  for(const e of pulse){
+   if(e.hp<=0)continue;
+   if(key===3||key===13||key===23||key===34){
+    const pull=e.boss?.85:5;e.knx=(x-e.x)*pull;e.kny=(y-e.y)*pull
+   }
+   if(key===2||key===12||key===23||key===24){
+    e.ice=Math.max(2,e.ice);
+    if(!e.boss)e.stasis=Math.max(e.stasis||0,2)
+   }
+   let n=12,kind='mech';
+   switch(key){
+    case 1:n=34+4*(e.doses||0);kind='fire';this.ignite(p,e,7);break;
+    case 2:n=17;kind='ice';break;
+    case 3:n=32;kind='fire';this.ignite(p,e,9);break;
+    case 4:n=19;kind='blight';break;
+    case 12:for(let i=0;i<3;i++)this.poison(p,e,4);n=e.doses*8;kind='poison';break;
+    case 13:n=26;kind='poison';this.poison(p,e,6);break;
+    case 14:n=14+8*(e.doses||0);kind='blight';this.afflict(p,e,4,4);break;
+    case 23:n=54;kind='ice';break;
+    case 24:n=20;kind='blight';this.afflict(p,e,4);break;
+    case 34:n=8+Math.min(48,6*pulse.length);kind='void';this.afflict(p,e,4);break
+   }
+   this.hurt(p,e,n,false,kind)
+  }
+ }
+ // A pilot is chosen in the workshop and sealed into the run card.
+ // Every control effect clears the victim's pending projectiles and tells.
+ crewCast(p){
+  const k=p.maneuver,r=crewRank(p),range=[0,216,315,260,205][k];
+  p.inv=Math.max(p.inv,crewGuard(p)+(k===0?.8:k===4?.84:0));
+  p.crewCast={x:p.x,y:p.y,t:this.t,k,range};
+  if(!k){
+   if(!p.advancing){
+    // Pick the least crowded lane in front of the rider, including the
+    // landing area. A directional input always overrides this choice.
+    let best=Infinity;
+    for(let j=0;j<12;j++){
+     const a=(p.face<0?Math.PI:0)+TAU*j/12,x=cos(a),y=sin(a);
+     let cost=0;
+     for(const e of this.en)if(e.hp>0){
+      const dx=e.x-p.x,dy=e.y-p.y,u=clamp(dx*x+dy*y,45,344);
+      const gap=Math.hypot(dx-x*u,dy-y*u)-e.rad;
+      cost+=Math.max(0,110-gap)*(u>260?3:1)
+     }
+     if(cost<best){best=cost;p.dx=x;p.dy=y}
+    }
+    if(Math.abs(p.dx)>.1)p.face=Math.sign(p.dx)
+   }
+   p.flight=.8;p.airHits=[];
+   return
+  }
+  if(k===4){p.whips=5;p.whipAt=this.t;this.whip(p);return}
+  for(const e of this.en)if(e.hp>0&&dist(p,e)<=range+e.rad){
+   this.cancelAttacks(e);e.knx=e.kny=0;
+   if(k===1){
+    e.airUntil=this.t+2;
+    this.hurt(p,e,machineHit(p,44+6*r),false,'fire')
+   }else if(k===2){
+    e.blindUntil=this.t+3;e.shoot=Math.max(e.shoot||0,.7);
+    e.mark=Math.max(e.mark||0,3+.2*r)
+   }else{
+    this.poison(p,e,4+r);e.poison=Math.max(e.poison,4);
+    e.charmedUntil=this.t+4;e.mindOwner=p.id;e.duelAt=this.t;
+    e.rival=undefined
+   }
+  }
+ }
+ whip(p){
+  const k=5-p.whips--;
+  p.whipAt+=.21;
+  p.swing={x:p.x,y:p.y,t:this.t,k,face:p.face};
+  for(const e of this.en)if(e.hp>0&&dist(e,p)<=205+e.rad){
+   const a=angle(p,e),push=(e.boss?110:270)+(k===4?95:0);
+   e.knx=cos(a)*push;e.kny=sin(a)*push;
+   if(e.dash)delete e.dash;
+   this.hurt(p,e,machineHit(p,12+2*crewRank(p)),false,'fire',0,.2)
+  }
+ }
+ pilotStep(p,dt){
+  if(p.flight>0){
+   for(const e of this.en)if(e.hp>0&&dist(e,p)<e.rad+39&&!p.airHits.includes(e.id)){
+    p.airHits.push(e.id);this.ignite(p,e,6+crewRank(p));
+    this.hurt(p,e,machineHit(p,38),false,'fire')
+   }
+   p.flight=Math.max(0,p.flight-dt);
+   if(!p.flight){p.airHits=[];this.effect('ring',p.x,p.y,'#ffb147',58)}
+  }
+  while(p.whips>0&&this.t+1e-7>=p.whipAt)this.whip(p)
+ }
+ duel(e,dt){
+  const p=this.ps[e.mindOwner];
+  if(!p)return;
+  let q=e.rival!=null&&this.en.find(z=>z.id===e.rival&&z.hp>0);
+  if(!q||this.t>=e.rethink){
+   q=this.nearest(e,this.en,[e.id],380);
+   e.rival=q?.id;e.rethink=this.t+.45
+  }
+  if(!q)return;
+  const a=angle(e,q),gap=dist(e,q)-q.rad-e.rad;
+  e.face=cos(a)<0?-1:1;
+  if(gap>6){
+   const stride=Math.min(gap-4,e.speed*dt);
+   e.x+=cos(a)*stride;e.y+=sin(a)*stride;e.phase+=stride*.155
+  }else if(this.t>=e.duelAt){
+   e.duelAt=this.t+.66;
+   this.effect('duel',e.x,e.y,'#d3ff61',a,e.rad+16);
+   this.hurt(p,q,(11+crewRank(p)+this.d*1.7)*(e.boss?2:e.kind===2?1.5:1),false,'poison',0,.35)
+  }
  }
  pilotSkill(p){
+  if(hasCrewPilot(p))this.crewCast(p);
+  else this.legacyPilot(p);
+  if(p.it.sentry){
+   this.pets=this.pets.filter(o=>o.owner!==p.id||o.k!==0||!o.aux);
+   this.deploy(p,p.it.sentry,7,batterySize(p),true)
+  }
+ }
+ legacyPilot(p){
   const k=pilotChoice(p),r=talent(p,k);
   if(k===0)p.overdrive=pilotTime(p,k);
   if(k===1){
@@ -1404,10 +1666,6 @@ class Game{
    }
   }
   if(k===2){p.dome=pilotTime(p,k);p.screenHP=8+5*r}
-  if(p.it.sentry){
-   this.pets=this.pets.filter(o=>o.owner!==p.id||o.k!==0||!o.aux);
-   this.deploy(p,p.it.sentry,7,batterySize(p),true)
-  }
  }
  deploy(p,count,life,start=0,aux=false,heavy=false){
   // A battery inherits the selected devices, fusion ranks and attack patterns.
@@ -1424,7 +1682,7 @@ class Game{
    for(let k=0;k<24*rings.length;k++){
     const r=Math.floor(k/24);
     const dir=startAngle+((k%2?1:-1)*Math.ceil((k%24)/2)+(r%2)*.5)*TAU/24;
-    const u=insideField(p.x+cos(dir)*rings[r],18),v=insideField(p.y+sin(dir)*rings[r]*.94,18);
+    const u=worldAt(p,p.x+cos(dir)*rings[r],18),v=worldAt(p,p.y+sin(dir)*rings[r]*.94,18);
     let room=1;
     for(const q of near)room=Math.min(room,((u-q.x)**2+(v-q.y)**2)/(heavy?82:61)**2);
     for(const pod of pods)room=Math.min(room,((u-pod.x)**2+(v-pod.y)**2)/(heavy?58:43)**2);
@@ -1572,7 +1830,7 @@ class Game{
  }
  // Pods, deployed bases and the mirror drone share a device programme.
  operate(p,w,i,dt,fixed=false,mirror=false){
-  const d=machines[w.g],it=p.it,o=fixed?w:grip(p,i,this.t);
+  const d=deviceDef(p,w.g),it=p.it,o=fixed?w:grip(p,i,this.t);
   if(fixed)w.kick=Math.max(0,(w.kick||0)-dt*7);else w.k=Math.max(0,w.k-dt*7);
   advanceWeapon(w,dt);
   const reach=deviceReach(p,w,fixed,mirror,w.heavy);
@@ -1584,7 +1842,9 @@ class Game{
   if(w.cd>0)return;
   w.cd+=attackPeriod(p,d.delay)*(p.overdrive>0?.8:1);w.n=(w.n||0)+1;
   if(fixed)w.kick=1;else w.k=1;
-  if(d.key==='laser'){
+  if(d.program==='lens'||d.program==='penguin'){
+   w.focus=w.foe===e.id?(w.focus||0)+1:1;w.foe=e.id
+  }else if(d.key==='laser'&&!d.program){
    w.heat=w.foe===e.id?Math.min(8,(w.heat||0)+1):0;
    w.foe=e.id
   }
@@ -1596,6 +1856,14 @@ class Game{
    boost:it.star>0&&w.n%Math.max(2,9-it.star)===0,chill:it.quartz&&w.n%5===0,
    freeze:w.n%3===0,extra:count-d.count,share,impact:impactPower(it,w)};
   if(soloEngineer(p))v.bonusScale=output;
+  if(d.program){
+   v.fixed=fixed;v.slot=i;v.focus=w.focus;v.volley=w.n;
+   if(fixed)v.mountId=w.mountId??=++this.uid;
+   if(d.program==='rayfish'){
+    v.lifetime=clamp(attackPeriod(p,d.delay)*.82,.24,.84);
+    w.away=this.t+v.lifetime
+   }
+  }
   this.runDevice(p,v);
   if(!mirror&&capstone(p,1)&&w.n%5===0)this.harpoon(p,v,d);
   if(it.echo&&w.n%4===0&&this.echoes.length<48){
@@ -1619,11 +1887,430 @@ class Game{
   const n=v.n*d.count*harpoonFactor;
   for(const e of [first,next])if(e)this.hurt(p,e,n,false,'piercing',0,v.bonusScale)
  }
+ // Delayed attacks store IDs and coordinates only. A checkpoint can resume
+ // a breath, fuse or return path without replaying its first hit.
+ crewOrigin(p,v){
+  return v.fixed?this.pets.find(o=>o.mountId===v.mountId)||v:
+   p.ws[v.slot]?.g===v.g?grip(p,v.slot,this.t):v
+ }
+ crewHit(p,v,e,factor=1,kind='fire'){
+  if(!e||e.hp<=0)return;
+  const scale=(v.bonusScale??1)*factor,amount=v.power*factor;
+  this.weaponHit(p,e,amount,v.crit,kind,v.chill,v.g,scale);
+  if(v.triggered)return;
+  v.triggered=true;
+  if(v.boost)this.bomb(p,e.x,e.y,62,amount*.76,'#ff8345',0,'blast',scale);
+  if(chargeItem(p,'shock'))this.lightning(p,e,16,1);
+  if(chargeItem(p,'ric')){
+   const other=this.nearest(e,this.en,[e.id],138);
+   if(other){
+    this.effect('zap',e.x,e.y,'#ffbd77',other.x,other.y);
+    this.weaponHit(p,other,amount,v.crit,kind,v.chill,v.g,scale)
+   }
+  }
+ }
+ launchCrew(p,v,d,bore,target){
+  this.flights??=[];
+  v={...v,k:d.program,start:this.t,power:v.n*(v.impact??1)+bore};
+  const {x,y,a,reach,k}=v;
+  if(k==='drake'){
+   v.beats=4;v.next=this.t;v.bonus=0;
+   this.breathe(p,v);this.flights.push(v)
+  }else if(k==='hammer'){
+   let hits=0;
+   this.effect('split',x,y,d.color,a,reach).heavy=v.heavy;
+   for(const e of this.en)if(e.hp>0&&inCut(x,y,a,reach,104,e)){
+    hits++;
+    this.ignite(p,e,Math.min(5,v.power*.038),true);this.crewHit(p,v,e);
+    if(!e.boss&&e.hp>0)e.stasis=Math.max(e.stasis,.25)
+   }
+   if(hits>=3&&this.readyAt(p,'temper',3)){
+    p.bark=Math.max(p.bark||0,hpSteps(p));
+    this.effect('ring',p.x,p.y,'#ffc870',34)
+   }
+  }else if(k==='lens'){
+   const focused=v.focus>=3;
+   const end=focused?{x:x+cos(a)*reach,y:y+sin(a)*reach}:target||{x:v.tx,y:v.ty};
+   this.effect('ray',x,y-6,d.color,end.x,end.y).size=focused?4.6:2;
+   if(!focused){
+    if(target)this.ignite(p,target,v.power*.085,true);
+    this.crewHit(p,v,target)
+   }
+   else for(const e of this.en)if(e.hp>0&&inCut(x,y,a,reach,0,e)){
+    if(e.plates>0)e.plates--;
+    this.ignite(p,e,v.power*.12,true);
+    this.crewHit(p,v,e)
+   }
+  }else if(k==='jelly'){
+   const skip=[];
+   for(let i=0;i<3;i++){
+    const e=(i&&this.aimEnemy(p,v,reach,'device',skip))||target;
+    if(e)skip.push(e.id);
+    this.flights.push({...v,foe:e?.id,tx:e?.x??v.tx,ty:e?.y??v.ty,arm:i-1,
+     poisoned:e?.poison>0,end:this.t+.75,boost:!i&&v.boost,triggered:i!==0})
+   }
+  }else if(k==='rayfish'){
+   v.px=x;v.py=y;v.angle=a;v.leg=0;v.hits=[];v.id=++this.uid;
+   v.end=this.t+v.lifetime;this.flights.push(v)
+  }else if(k==='smoker'){
+   this.effect('smoke',x,y,d.color,reach);
+   for(const e of this.en)if(e.hp>0&&dist(e,v)<=reach+e.rad){
+    const power=v.power;
+    v.power=power+3*(e.poison>0?e.doses:0)*(v.bonusScale??1);
+    this.poison(p,e,3);this.crewHit(p,v,e,1,'poison');v.power=power
+   }
+  }else this.deepAttack(p,v,target)
+ }
+ deepAttack(p,v,tgt){
+  if(!tgt?.hp||tgt.hp<0)return;
+  const k=v.k,s=schoolOf(3,v.g),other=partnerOf(v.g),type=schools[s][2],col=schools[s][1];
+  const {x,y,a,reach}=v,dir=cos(a),rise=sin(a),reachPt={x:x+reach*dir,y:y+reach*rise};
+  const tint=other<0?col:schools[other][1],max=8;
+  const used=new Set(),n=v.power;
+  const mark=(e,j)=>{
+   if(j===0)this.ignite(p,e,n*.062,true);
+   if(j===1)this.poison(p,e,2);
+   if(j===2)e.ice=Math.max(e.ice,1.75);
+   if(j===3){
+    if(e.void>0&&e.rift>=2)this.afflict(p,e,j);
+    else{e.rift=e.void>0?(e.rift||0)+1:1;e.void=4}
+   }
+   if(j===4)this.afflict(p,e,j,k==='star'?4:2)
+  };
+  const hit=(e,factor=1,extra=0)=>{
+   if(!(e?.hp>0)||used.has(e.id))return;
+   used.add(e.id);
+   mark(e,s);if(other>=0)mark(e,other);
+   v.power=n+extra*(v.bonusScale??1);
+   this.crewHit(p,v,e,factor,type);v.power=n
+  };
+  const ray=(o,to,width=2,c=col)=>this.effect('ray',o.x,o.y,c,to.x,to.y).size=width;
+  const bolt=(o,to,c=col)=>this.effect('zap',o.x,o.y,c,to.x,to.y);
+  const splash=(q,r,c=col)=>{
+   const f=this.effect('shoal',q.x,q.y,c,r,s);
+   f.to=other;f.species=k
+  };
+  const near=(q,r,act,limit=max)=>{
+   let count=0;
+   for(const e of this.en)if(e.hp>0&&dist(e,q)<=r+e.rad&&!used.has(e.id)){
+    act(e);if(++count===limit)break
+   }
+  };
+  const push=(q,e,force)=>{
+   const b=angle(q,e),m=force*(e.boss?.16:1);
+   e.knx=cos(b)*m;e.kny=sin(b)*m
+  };
+  const stop=fn=>{
+   const shot=this.shots.find(o=>o.enemy&&o.t>0&&fn(o));
+   if(shot){shot.t=0;this.effect('pop',shot.x,shot.y,cy,24)}
+  };
+  const chill=(e,d)=>{if(!e.boss)e.stasis=Math.max(e.stasis,d)};
+  const doses=e=>e.poison>0?e.doses:0;
+  switch(k){
+   case 'eel':{
+    const q=this.nearest(tgt,this.en,[tgt.id],136),amount=clamp(doses(tgt),1,3);
+    bolt(v,tgt);hit(tgt);
+    if(q){bolt(tgt,q);hit(q,.62);for(let i=1;i<amount;i++)this.poison(p,q,2)}
+    break
+   }
+   case 'urchin':case 'star':{
+    const count=k==='star'?5:8;
+    for(let i=0;i<count;i++){
+     const b=a+i*TAU/count;
+     ray(v,{x:x+cos(b)*reach,y:y+sin(b)*reach},1.45);
+     for(const e of this.en)if(e.hp>0&&!used.has(e.id)&&inCut(x,y,b,reach,8,e)){
+      hit(e);if(k==='urchin'&&dist(v,e)<82)this.poison(p,e,2)
+     }
+    }
+    break
+   }
+   case 'fang':case 'narwhal':case 'steam':{
+    const row=this.en.filter(e=>e.hp>0&&inCut(x,y,a,reach,0,e)).sort((a,b)=>dist(v,a)-dist(v,b));
+    ray(v,reachPt,3);let extra=0,breaks=0;
+    for(const e of row){
+     const old=doses(e),ice=e.ice>0;
+     hit(e,1,extra);
+     if(k==='fang'&&old)extra=Math.min(30,extra+6);
+     if(k==='narwhal'&&ice&&breaks++<2)this.nearGroup(e,2,116,q=>{bolt(e,q);hit(q,.4)},e)
+    }
+    if(k==='steam'){
+     stop(q=>inCut(x,y,a,reach,0,q));
+     for(let j=1;j<4;j++)splash({x:x+reach*dir*j/4,y:y+reach*rise*j/4},21,tint)
+    }
+    break
+   }
+   case 'pump':{
+    const full=doses(tgt)>=4;ray(v,tgt,full?5:2);hit(tgt);
+    if(full){
+     tgt.doses=1;splash(tgt,57);
+     if(this.readyAt(p,'pumped',3))this.restore(p,4)
+    }
+    break
+   }
+   case 'floe':{
+    ray(v,tgt);splash(tgt,72);hit(tgt);chill(tgt,.6);
+    near(tgt,72,e=>{if(dist(tgt,e)<34)chill(e,.6);hit(e,.76)});break
+   }
+   case 'shell':{
+    stop(q=>dist(q,v)<reach);splash(v,reach);hit(tgt);near(v,reach,e=>hit(e,.82));break
+   }
+   case 'penguin':{
+    const full=v.focus%3===0;
+    ray(v,tgt,full?5:2);
+    if(full){chill(tgt,1);splash(tgt,57)}
+    hit(tgt,1,full?12:0);break
+   }
+   case 'comet':{
+    this.effect('sleet',x,y,col,a,reach);
+    let spread=true;
+    for(const e of this.en)if(e.hp>0&&inCut(x,y,a,reach,87,e)){
+     const cold=e.ice>0;hit(e);
+     if(cold&&spread&&e.hp<=0){
+      spread=false;this.nearGroup(e,4,138,q=>{q.ice=4;bolt(e,q)},e)
+     }
+    }
+    break
+   }
+   case 'anchor':case 'flare':{
+    splash(tgt,98);ray(v,tgt);
+    const drag=e=>{
+     const d=dist(tgt,e);if(d)push(tgt,e,-Math.min(400,d*6));
+     hit(e,d<35?1:.63);
+     if(d<35&&k==='anchor'&&e.hp>0)mark(e,3);
+     if(d<35&&k==='flare')this.ignite(p,e,n*.11)
+    };
+    drag(tgt);near(tgt,98,drag);break
+   }
+   case 'clam':{
+    const squeeze=tgt.void>0;
+    if(squeeze&&tgt.plates>0)tgt.plates--;
+    ray(v,tgt);splash(tgt,squeeze?68:34);
+    hit(tgt,1,squeeze?18:0);break
+   }
+   case 'octo':{
+    const tri=[tgt];this.nearGroup(tgt,2,149,e=>tri.push(e),tgt);
+    const mid=tri.reduce((o,e)=>({x:o.x+e.x/tri.length,y:o.y+e.y/tri.length}),{x:0,y:0});
+    const linked=tri.length===3&&tri.every(z=>z.void>0);
+    tri.forEach((e,i)=>{
+     bolt(i?tri[i-1]:v,e);if(linked)push(mid,e,-310);hit(e,i?.68:1)
+    });
+    if(linked)bolt(tri[2],tgt);break
+   }
+   case 'angler':{
+    const d=dist(v,tgt);
+    this.effect('harpoon',x,y,col,tgt.x,tgt.y);
+    push(v,tgt,-Math.min(660,d*4));hit(tgt,1,4*Math.floor(d/60));break
+   }
+   case 'moon':{
+    splash(v,reach);near(v,reach,e=>{
+     const outer=dist(v,e)>reach*.65;
+     push(v,e,242);hit(e);
+     if(outer)this.hurt(p,e,n*.48,false,'void',0,0)
+    },14);if(!used.has(tgt.id))hit(tgt);break
+   }
+   case 'plankton':{
+    let o=v,e=tgt,steps=2;
+    for(let j=0;j<steps&&e;j++){
+     if(e.blight>0&&steps<5)steps++;
+     bolt(o,e);hit(e,j?.58:1);o=e;e=this.nearest(o,this.en,[...used],113)
+    }
+    break
+   }
+   case 'lantern':{
+    ray(v,tgt,2.6);hit(tgt);
+    if(v.volley%4===0)this.nearGroup(tgt,3,118,q=>{splash(q,31);hit(q,.65)},tgt);
+    break
+   }
+   case 'coral':{
+    splash(v,reach);hit(tgt);near(v,reach,e=>hit(e,.7));
+    if(used.size>=3&&this.readyAt(p,'coralAid',4))this.restore(p,3);
+    break
+   }
+   case 'gill':{
+    const fan=this.en.filter(e=>e.hp>0&&inCut(x,y,a,reach,94,e));
+    const power=Math.min(6,fan.filter(e=>e.blight>0).length)*4;
+    this.effect('sleet',x,y,col,a,reach).g=4;
+    fan.forEach(e=>hit(e,1,power));break
+   }
+   case 'kiln':{
+    this.effect('flame',x,y,col,a,reach);splash(tgt,74,tint);
+    for(const e of this.en)if(e.hp>0&&inCut(x,y,a,reach,78,e)){
+     const m=Math.min(2,doses(e));hit(e);
+     for(let j=0;j<m;j++)this.poison(p,e,2)
+    }
+    break
+   }
+   case 'mist':{
+    for(const o of [v,p]){splash(o,reach);near(o,reach,e=>hit(e,.82))}
+    if(!used.has(tgt.id))hit(tgt);
+    break
+   }
+   case 'siphon':{
+    let sum=0;
+    this.nearGroup(tgt,4,128,e=>{
+     const m=Math.max(0,doses(e)-1);if(!m)return;
+     const part=Math.min(4-sum,m);
+     if(part){e.doses-=part;sum+=part;bolt(e,tgt,tint)}
+    },tgt);
+    ray(v,tgt);hit(tgt,1,6*sum);
+    for(let j=0;j<sum;j++)this.poison(p,tgt,2);
+    break
+   }
+   case 'viper':{
+    const group=[tgt];this.nearGroup(tgt,3,130,e=>group.push(e),tgt);
+    group.forEach((e,j)=>{
+     const q=this.nearest(e,this.en,[e.id],113),old=doses(e);
+     bolt(j?group[j-1]:v,e);hit(e,j?.54:1);
+     if(q&&old){bolt(e,q,tint);this.afflict(p,q,4)}
+    });break
+   }
+   case 'brinicle':{
+    const ox=tgt.x+rise*101,oy=tgt.y-dir*101;
+    ray(v,tgt);ray({x:ox,y:oy},{x:tgt.x-rise*101,y:tgt.y+dir*101},5,tint);
+    for(const e of this.en)if(e.hp>0&&inCut(ox,oy,a+Math.PI/2,202,5,e)){
+     hit(e);chill(e,.47)
+    }
+    break
+   }
+   case 'drift':{
+    let fuel=0;splash(tgt,88);ray(v,tgt);
+    near(tgt,88,e=>{if(e.blight>0)fuel+=2;hit(e,e===tgt?1:.6)});
+    if(!used.has(tgt.id))hit(tgt);
+    if(fuel)p.bark=Math.max(p.bark||0,Math.min(fuel,10));break
+   }
+   case 'geysers':{
+    const behind={x:tgt.x+dir*65,y:tgt.y+rise*65};
+    splash(tgt,52);splash(behind,52,tint);ray(v,tgt);
+    for(const e of this.en)if(e.hp>0){
+     const close=dist(e,tgt)<52+e.rad,far=dist(e,behind)<52+e.rad;
+     if(close||far)hit(e);
+     if(close&&far)this.hurt(p,e,n*.35,false,'fire',0,0)
+    }
+    break
+   }
+   case 'reef':{
+    const ripe=tgt.blight>0;
+    ray(v,tgt,3);hit(tgt);
+    if(ripe&&tgt.void>0&&tgt.hp>0){tgt.blight=0;tgt.rift=2;this.afflict(p,tgt,3)}
+    break
+   }
+   case 'sun':{
+    const ends=this.en.filter(e=>e.hp>0&&e!==tgt&&dist(tgt,e)<137).sort((a,b)=>dist(b,tgt)-dist(a,tgt)).slice(0,2);
+    ray(v,tgt);hit(tgt);
+    for(const q of ends){
+     ray(tgt,q,3,tint);
+     for(const e of this.en)if(e.hp>0&&inCut(tgt.x,tgt.y,angle(tgt,q),dist(tgt,q)+1,0,e))hit(e,.67)
+    }
+    break
+   }
+   case 'probe':{
+    splash(v,reach,tint);
+    near(v,reach,e=>{push(v,e,-85-36*doses(e));hit(e)});
+    if(!used.has(tgt.id))hit(tgt);
+    break
+   }
+   case 'flies':{
+    const burning=tgt.fire>0;
+    bolt(v,tgt);hit(tgt);
+    if(burning)this.nearGroup(tgt,3,159,e=>{this.effect('kindle',tgt.x,tgt.y,tint,e.x,e.y).to=e.id;hit(e,.54)},tgt);
+    break
+   }
+   case 'anemone':{
+    const m=doses(tgt);
+    bolt(v,tgt);hit(tgt);
+    this.nearGroup(v,5,reach,e=>{
+     bolt(v,e,tint);hit(e,.56);
+     for(let j=1;j<m;j++)this.poison(p,e,2)
+    },tgt);
+    break
+   }
+   case 'prism':{
+    ray(v,tgt,4);hit(tgt);
+    for(const b of [a-.54,a+.54]){
+     ray(tgt,{x:tgt.x+cos(b)*145,y:tgt.y+sin(b)*145},2.5,tint);
+     for(const e of this.en)if(e.hp>0&&inCut(tgt.x,tgt.y,b,145,9,e))hit(e,.74)
+    }
+    break
+   }
+  }
+ }
+ breathe(p,v){
+  const o=this.crewOrigin(p,v),target=this.aimEnemy(p,o,v.reach);
+  if(target)v.a=angle(o,target);
+  const a=v.a;
+  this.effect('flame',o.x,o.y,'#ff7925',a,v.reach).heavy=v.heavy;
+  v.beats--;v.next+=.14;
+  let slain=false;
+  for(const e of this.en)if(e.hp>0&&inCut(o.x,o.y,a,v.reach,62,e)){
+   this.ignite(p,e,v.power*.18);
+   this.crewHit(p,v,e);
+   if(e.hp<=0)slain=true
+  }
+  if(slain&&v.bonus<2){v.bonus++;v.beats++}
+ }
+ fuseBomb(p,v){
+  const host=this.en.find(e=>e.id===v.foe&&e.hp>0);
+  if(host){v.tx=host.x;v.ty=host.y;v.poisoned=host.poison>0}
+  if(this.t+1e-7<v.end)return true;
+  const x=v.tx,y=v.ty,r=(v.poisoned?78:40)+5*p.it.blast;
+  this.effect('boom',x,y,v.poisoned?'#daff55':'#ff8252',r);
+  if(v.poisoned)this.effect('smoke',x,y,'#a4e04e',r);
+  for(const e of this.en)if(e.hp>0&&Math.hypot(x-e.x,y-e.y)<=r+e.rad){
+   if(v.poisoned)this.ignite(p,e,Math.max(1,v.power*.21));
+   else if(e===host)this.ignite(p,e,v.power*.064,true);
+   this.crewHit(p,v,e,e===host?1:v.poisoned?.78:.44)
+  }
+  return false
+ }
+ mantaStep(p,v){
+  const u=clamp((this.t-v.start)/v.lifetime,0,1),back=u>=.5;
+  if(back&&!v.leg){v.leg=1;v.hits=[]}
+  const o=back?this.crewOrigin(p,v):v;
+  const x0=v.px,y0=v.py,a=v.a,s=sin(a),c=cos(a);
+  const k=back?2*(1-u):u*2,h=back?sin(k*Math.PI)*22:0;
+  const x=v.px=o.x+(v.x+v.reach*c-o.x)*k-s*h;
+  const y=v.py=o.y+(v.y+v.reach*s-o.y)*k+c*h;
+  const dx=x-x0,dy=y-y0;
+  v.angle=Math.atan2(dy,dx);
+  for(const e of this.en){
+   if(e.hp<=0||v.hits.includes(e.id))continue;
+   const t=clamp(((e.x-x0)*dx+(e.y-y0)*dy)/(dx*dx+dy*dy||1),0,1);
+   if(Math.hypot(e.x-x0-t*dx,e.y-y0-t*dy)>e.rad+15)continue;
+   v.hits.push(e.id);
+   if(!back){
+    const heat=v.power*.085;
+    if(!(e.fire>0)||e.burn<=heat){
+     this.ignite(p,e,heat,true);e.manta=v.id
+    }
+   }else if(e.manta===v.id&&e.fire>0){
+    const ticks=Math.max(0,Math.ceil((e.fire-e.tick)/.5));
+    const amount=e.burn*ticks;
+    e.fire=0;e.manta=0;
+    this.effect('boom',e.x,e.y,'#ff8033',28);
+    if(amount)this.hurt(p,e,amount,false,'fire',0,0)
+   }
+   this.crewHit(p,v,e)
+  }
+  return u<1
+ }
+ moveCrew(){
+  if(!this.flights?.length)return;
+  this.flights=this.flights.filter(v=>{
+   const p=this.ps[v.owner];if(!p||p.hp<=0)return false;
+   if(v.k==='drake'){
+    while(v.beats&&this.t+1e-7>=v.next)this.breathe(p,v);
+    return v.beats>0
+   }
+   if(v.k==='jelly')return this.fuseBomb(p,v);
+   return v.k==='rayfish'&&this.mantaStep(p,v)
+  })
+ }
  runDevice(p,v){
-  const d=machines[v.g],it=p.it,dx=cos(v.a),dy=sin(v.a);
+  const d=deviceDef(p,v.g),it=p.it,dx=cos(v.a),dy=sin(v.a);
   const target=this.en.find(e=>e.id===v.foe&&e.hp>0);
   const x=target?.x??v.tx,y=target?.y??v.ty;
   const type=d.key,bonusScale=v.bonusScale??1,bore=(it.pierce+(v.crit?it.nail*3:0))*bonusScale;
+  if(d.program&&soloEngineer(p))return this.launchCrew(p,v,d,bore,target);
   const tip=(type==='rail'||type==='laser'?18:12)*(v.heavy?1.35:1);
   const ox=v.x+dx*tip,oy=v.y+dy*tip;
   if(type==='twin'||type==='saw'||type==='hive'){
@@ -1865,7 +2552,7 @@ class Game{
  }
  walk(p,step,dt){
   const x=p.x,y=p.y;
-  p.x=insideField(x+step*p.dx);p.y=insideField(y+step*p.dy);
+  p.x=worldAt(p,x+step*p.dx);p.y=worldAt(p,y+step*p.dy);
   const moved=Math.hypot(p.x-x,p.y-y);
   p.walk+=Math.min(dt*15.4,moved*(p.h===2?.054:.062));this.discover(p);
   if(moved<.001&&step>0){p.motion=0;p.advancing=false}
@@ -1881,6 +2568,7 @@ class Game{
   this.equipment(p,dt);this.grow(p,dt);
   const speed=moveSpeed(p);
   let step=dt*speed*p.motion;
+  if(p.flight>0){step=Math.min(dt,p.flight)*430;p.advancing=true;p.planted=0}
   if(p.h===1&&p.special>0){
    step=dt*410;
    if(p.jump>0&&p.special-dt<=(p.jump-1)*.25+1e-9){
@@ -1896,14 +2584,17 @@ class Game{
   }
   this.travelProcs(p,this.walk(p,step,dt));
   if(p.h===3){
+   if(hasCrewPilot(p))this.pilotStep(p,dt);
    if(p.overdrive>0)p.overdrive=Math.max(0,p.overdrive-dt);
    if(p.dome>0){p.dome=Math.max(0,p.dome-dt);if(!p.dome)p.screenHP=0}
    p.autoIn=(p.autoIn||0)-dt;
-   if(p.autoIn<=1e-8)this.refreshBattery(p)
+   if(p.autoIn<=1e-8)this.refreshBattery(p);
+   this.gardenStep(p,dt)
   }
   if(p.h===0&&p.special>0&&p.special<=dt&&castGear(p,2))this.freeze(p,160,1.4);
   p.inv-=dt;p.cd=Math.max(0,p.cd-dt);p.special=Math.max(0,p.special-dt);p.guard-=dt;
   let heal=p.it.regen*.5+(p.h===4?2/3:0)+attr(p,'regen')+(p.planted>=.6?p.it.coral*(soloEngineer(p)?1:2):0);
+  if(p.it.brine&&p.motion>.3)heal+=hpSteps(p,100)/5;
   if(p.it.patch&&p.hp<maxhp(p)*.5)heal+=1;
   p.heal+=dt*heal;
   if(p.heal>=1){p.heal--;this.restore(p,1)}
@@ -1941,9 +2632,12 @@ class Game{
    }
    if(candidates.length)this.specialize(e,pick(candidates))
   }
-  if(this.d<eliteWave)return;
-  const odds=Math.min(.19,.035+.006*(this.d-eliteWave)+.009*this.difficulty);
-  if(e.elite||!e.gunner&&(e.chief||Math.random()<odds)){
+  const solo=this.ps.length===1;
+  if(solo?!crownOpen(this):this.d<eliteWave)return;
+  const odds=solo?Math.min(.055,.012+.001*(this.d-crownStart(this))+.003*this.difficulty):
+   Math.min(.19,.035+.006*(this.d-eliteWave)+.009*this.difficulty);
+  if(e.elite||!e.gunner&&(e.chief||Math.random()<odds&&crownSlot(this))){
+   if(solo)this.nextCrown=this.t+Math.max(5,12-.18*(this.d-crownStart(this)));
    if(!e.elite){e.elite=true;e.hp=e.max=e.max*1.32;e.force*=1.12}
    e.trait=1+Math.floor(Math.random()*4);e.eliteCD=2.5;
    if(e.trait===1)e.plates=2
@@ -2065,15 +2759,20 @@ class Game{
   }
   if(e.hp<=0)return;
   if(e.stasis>0){e.stasis=Math.max(0,e.stasis-dt);return}
+  if(e.airUntil>this.t||e.blindUntil>this.t)return;
+  if(e.charmedUntil>this.t)return this.duel(e,dt);
   if(e.boss&&!e.fury&&e.hp<=e.max*.5){
    e.fury=true;e.reload*=1.38;e.speed*=1.18;
    this.effect('ring',e.x,e.y,'#ff5277',104)
   }
   e.cd-=dt*e.reload;
-  let d=dist(p,e);
-  if(!e.boss&&d>this.recycleAt&&
-     !this.ps.some((_,i)=>inView(e,viewRect(this,i,78)))){
-   const o=entryPoint(this,p,rand(0,TAU),e.warden||e.chief?96:60);e.x=o.x;e.y=o.y;e.entry=true;d=dist(p,e)
+  const d=dist(p,e);
+  // Never move a live pursuer between edges. At population pressure a
+  // distant, unseen grunt can retire. Its replacement is a fresh arrival.
+  if(this.en.length>swarmLimit*.8&&d>this.retireAt&&!e.boss&&!e.warden&&!e.chief&&
+     e.copy===undefined&&!e.target&&!e.dash&&!e.fire&&!e.poison&&!e.blight&&
+     !this.ps.some((_,i)=>inView(e,viewRect(this,i,144)))){
+   e.hp=0;this.cancelAttacks(e);return
   }
   if(e.role||e.trait||e.haste)this.fieldRole(e,p,dt,d);
   if(e.recovery>0)e.recovery=Math.max(0,e.recovery-dt);
@@ -2094,27 +2793,18 @@ class Game{
     return
    }
   }else if(e.dash){delete e.dash;delete e.rush}
-  // Recompute pursuit each step. No stop distance, no path nodes or inter-enemy blocking.
-  let chase=(e.boss||e.warden||e.copy!==undefined)&&d>265?Math.max(e.speed,Math.min(650,d*.97)):e.speed;
-  // Close to melee reach even if the player orbits a slow boss forever.
-  // A boss brakes outside contact range. Near the player it has normal speed.
-  const brake=Math.max(58,e.rad+32);
-  if((e.boss||e.warden||e.copy!==undefined)&&d>brake){
-   const approach=!this.route&&this.time>=this.dur?340:e.fury?240:196;
-   chase=Math.max(chase,Math.min(approach,(d-brake)*5+e.speed))
+  // Distance from the camera must never change an enemy's stride. Only
+  // explicit skills, debuffs and the overtime duel affect pursuit here.
+  let speed=e.speed;
+  if(grapple)speed+=clamp((d-38)*3.8,0,345);
+  if(!this.route&&this.time>this.dur&&(e.boss||e.warden||e.copy!==undefined)){
+   // Ease toward a running hero during overtime, then brake outside contact.
+   const ease=clamp((this.time-this.dur)/4,0,1);
+   const brake=clamp((d-e.rad-22)/96,0,1);
+   const goal=Math.max(0,moveSpeed(p)*1.12-speed);
+   speed+=goal*ease*ease*(3-2*ease)*brake
   }
-  if(e.entry){
-   if(d<=145)e.entry=false;
-   else chase=Math.max(chase,Math.min(180+Math.max(0,d-370)*1.9,e.speed+(d-145)*1.7))
-  }
-  if(grapple)chase+=clamp((d-38)*3.8,0,345);
-  let speed=chase*(e.ice>0?.6:1);
-  // A fast melee build could orbit a boss forever after the clock ran out.
-  // Close the gap, braking at weapon range. Keep normal speed in contact.
-  if(!this.route&&this.time>=this.dur&&d>brake-6&&(e.boss||e.warden||e.copy!==undefined)){
-   const catchUp=(moveSpeed(p)*p.motion+90)*Math.min(1,(d-brake+6)/45);
-   speed=Math.max(speed,catchUp)
-  }
+  if(e.ice>0)speed*=.6;
   if(!grapple&&e.role===2&&d<105)speed*=1.42;
   if(e.trait===2)speed*=1+.4*(1-e.hp/e.max);
   if(e.haste>0)speed*=1.25;
@@ -2157,7 +2847,7 @@ class Game{
    else if(o.k!==5&&o.k!==2&&o.k!==3&&o.k!==4)o.life-=dt;
    if(o.life<=0)continue;
    if(o.k===0&&o.g!==undefined){
-    if(capstone(p,2)){followMount(p,o,dt);o.x=insideField(o.x,16);o.y=insideField(o.y,16)}
+    if(capstone(p,2)){followMount(p,o,dt);o.x=worldAt(p,o.x,16);o.y=worldAt(p,o.y,16)}
     this.operate(p,o,0,dt,true);continue
    }
    o.cd-=dt;
@@ -2264,9 +2954,9 @@ class Game{
  finishCombat(){
   this.collection={elapsed:0,flying:false};
   for(const e of this.en.slice(-20))this.effect('pop',e.x,e.y,'#cca4fe',e.rad);
-  for(const k of ['en','shots','shells','pools','traps','hazardsAt','echoes','blasts','pets'])this[k]=[];
+  for(const k of ['en','shots','shells','pools','traps','hazardsAt','echoes','flights','blasts','pets'])this[k]=[];
   for(const p of this.ps){
-   p.heat=0;p.special=0;p.inv=0;p.jump=0;p.returned={coins:0,xp:0};
+   p.flight=p.whips=0;p.gardens=[];p.heat=0;p.special=0;p.inv=0;p.jump=0;p.returned={coins:0,xp:0};
    p.ws.forEach(w=>{w.k=0})
   }
  }
@@ -2312,12 +3002,14 @@ class Game{
  }
  step(dt,inputs){
   if(this.phase!=='play')return;
-  this.recycleAt=690;
+  this.retireAt=1030;
   for(let i=0;i<this.ps.length;i++){
    if(inputs[i]?.view)this.views[i]=viewSize(inputs[i].view);
-   const v=this.views[i];this.recycleAt=Math.max(this.recycleAt,v.h*.64+132)
+   const v=this.views[i];this.retireAt=Math.max(this.retireAt,v.h*.64+192)
   }
   if(this.collection){this.collectStep(dt,inputs);return}
+  // Older checkpoints may have been made while walking back to a won gate.
+  if(huntClock(this)&&this.route.portal?.state===2)return this.enterGate(this.ps[0]);
   this.time+=dt;this.t+=dt;
   if(this.route){
    const level=gateStage(this);
@@ -2332,10 +3024,11 @@ class Game{
   if((this.route||this.time<this.dur)&&(this.spawnCD-=dt)<=0&&(this.en.length<swarmLimit||this.time>=this.nextShell))this.reinforcements();
   if(!this.route&&this.bossIn&&this.time>this.dur*.45){this.bossIn=false;this.arrive(-Math.PI/2,0,4)}
   this.ps.forEach((p,j)=>this.updateHero(p,inputs[j],dt));
-  this.updatePets(dt);this.hazards(dt);this.bullets(dt);
-  for(let e of this.en){this.updateEnemy(e,dt);e.x=insideField(e.x);e.y=insideField(e.y)}
+  this.updatePets(dt);this.hazards(dt);this.moveCrew();this.bullets(dt);
+  for(let e of this.en){this.updateEnemy(e,dt);if(this.ps.length>1){e.x=insideField(e.x);e.y=insideField(e.y)}}
   for(let i=0;i<8&&this.blasts.length;i++)this.bomb(...this.blasts.shift());
   this.en=this.en.filter(e=>e.hp>0);
+  if(this.phase==='shop')return;
   if(this.defeated()){this.phase='lost';return}
   this.collectNearby(dt);
   if(this.defeated()){this.phase='lost';return}
@@ -2406,7 +3099,7 @@ class Game{
  }
  addItem(p,i){
   const [k,,,,limit]=items[i],prev=maxhp(p);
-  if(k==='heal'){p.hp=Math.min(prev,p.hp+45);return}
+  if(k==='heal'){p.hp=Math.min(prev,p.hp+45+(p.it.plasmaBag?hpSteps(p):0));return}
   if(!claimable(p,i))return;
   p.it[k]++;rebuildGear(p);this.sign(p,1,i,items[i][5]);if(!lastChance(i))p.legacy=i;
   if(p.it[k]>=limit){
@@ -2437,7 +3130,7 @@ class Game{
  action(id,act,n){
   const p=this.ps[id];if(!p)return;
   if(act==='ultimate'){
-   if(p.h===3&&['pause','shop','upgrade'].includes(this.phase)&&smallInt(n,2)&&(n===0||talent(p,n)>0))p.ultimate=n;
+   if(p.h===3&&!hasCrewPilot(p)&&['pause','shop','upgrade'].includes(this.phase)&&smallInt(n,2)&&(n===0||talent(p,n)>0))p.ultimate=n;
    return
   }
   if(act==='portal')return this.enterGate(p);
@@ -2461,7 +3154,7 @@ class Game{
     if(!Number.isInteger(n)||n<0||n>=skillTrees[p.h].length||talent(p,n)>=talentMax)return;
     const before=maxhp(p);
     p.talents[n]++;
-    if(p.h===3)p.ultimate=n;
+    if(p.h===3&&!hasCrewPilot(p))p.ultimate=n;
     if(capstone(p,n)){
      this.effect('ascend',p.x,p.y,'#ffe996',n,p.id);
      if(p.h===3&&n===0)p.autoIn=Math.min(p.autoIn||0,.05)

@@ -121,7 +121,10 @@ console.log('Banked points, deferred choices, 8 boosts, real kill drops, 30 muta
  g.addItem(p,id('life'));assert.equal(p.hp,13);assert.equal(p.hp,maxhp(p))
 }
 {
- const [g]=start(Rule.honor);assert(g.en.every(e=>e.elite));assert.equal(g.en[0].hp,29*1.12*1.45);assert.equal(g.en[0].force,1.2)
+ const [g]=start(Rule.honor);assert(g.en.every(e=>!e.elite&&!e.chief));
+ g.wave=9;g.startWave();assert(g.en.every(e=>e.elite));
+ const [normal]=start();normal.wave=9;normal.startWave();
+ assert.equal(g.en[0].hp,normal.en[0].hp*1.45);assert.equal(g.en[0].force,normal.en[0].force*1.2)
 }
 {
  const [g]=start(Rule.kin);assert.equal(new Set(g.en.map(e=>e.kind)).size,1);

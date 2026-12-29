@@ -337,7 +337,8 @@ const dojoIcons=dojoArt.map((img,j)=>{
  else stamp(i===3||i===7?21:23,21,[2,5,9].includes(i)?-.57:-.41,1.16);
  return out
 });
-const installationIcons=modulesArt.map(img=>{
+const installationIcons=modulesArt.map((img,g)=>{
+ if(crewFrames[g])return crewFrames[g][0];
  const out=sheet(44,40),c=out.getContext('2d');c.imageSmoothingEnabled=false;
  pic(c,turretBase,22,28,1.21);pic(c,img,22,15,1);return out
 });
@@ -583,7 +584,8 @@ const siegeBase=pixels(35,25,(R,E,L,P,S)=>{
  for(let j=-1;j<=1;j++){L(15+j*4,16,17+j*4,18,gold);L(17+j*4,18,19+j*4,16,ivory)}
  R(12,20,11,2,iron[2]);R(14,20,7,1,cy)
 });
-function drawModule(c,o,w,t,i=0,fixed=false,crawler=false){
+function drawModule(c,o,w,t,i=0,fixed=false,crawler=false,legacy=false){
+ if(!legacy&&crewFrames[w.g])return drawCompanion(c,o,w,t,i,fixed);
  const d=machines[w.g],a=w.a,dx=cos(a),dy=sin(a),x=Math.round(o.x),y=Math.round(o.y);
  const kick=clamp((fixed?w.kick:w.k)||0,0,1);
  if(fixed){
@@ -620,6 +622,19 @@ function previewAttack(p,w,t,o,target){
   return {...f,k:'cut',b:meleeRange(p,w),side:w.n%2?1:-1,t:t+w.span*.36,heavy:w.n%3===0}
  }
  const x=o.x+cos(a)*14,y=o.y+sin(a)*14;
+ if(d.program==='smoker')return {...f,k:'smoke',r:91};
+ if(d.program==='hammer')return {...f,k:'split',b:94};
+ if(d.program==='lens')return {...f,k:'ray',r:target.x,b:target.y,size:4};
+ if(d.program==='jelly')return {...f,k:'testJelly'};
+ if(d.program==='rayfish'){w.away=t+.55;return {...f,k:'testRay'}}
+ if(d.program==='drake')return {...f,k:'flame',b:103};
+ if(d.program){
+  const s=schoolOf(3,w.g);
+  if(['fang','steam','narwhal','angler','prism'].includes(d.program))
+   return {...f,k:d.program==='angler'?'harpoon':'ray',r:target.x,b:target.y,size:3.6};
+  if(['comet','gill'].includes(d.program))return {...f,k:'sleet',g:s,b:95};
+  return {...f,...target,k:'shoal',r:49,b:s,to:partnerOf(w.g)}
+ }
  if(familyOf(w.g)===5)return {...f,k:'flame',b:103};
  if(familyOf(w.g)===4)return {...f,x,y,k:'zap',r:target.x,b:target.y};
  if(familyOf(w.g)===7||familyOf(w.g)===9)return {...f,...target,k:familyOf(w.g)===7?'frost':'well',r:familyOf(w.g)===7?43:62};
@@ -680,7 +695,7 @@ function swingFx(c,f,u,full){
  c.restore()
 }
 function classFx(c,f,t,full,g){
- if(f.k!=='cut')return PixelFire.play(c,f,t,full,g);
+ if(f.k!=='cut')return PixelFire.play(c,f,t,full,g)||crewFx(c,f,t,full);
  const u=(t-f.t)/.225;
  if(u>=0&&u<1)swingFx(c,f,u,full);
  return true
