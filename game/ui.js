@@ -58,7 +58,8 @@ function toast(txt){clearTimeout(toastTid);$('#toast').hidden=false;$('#toast').
 function home(){
  rememberItem();closeNet();game=null;storeWave=-1;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
  let v=saved();
- show('home','<img class="art" alt="" src="@ROOF@"><img class="titleimg" alt="Pew Paws" src="@LOGO@"><div class="homeTools"><button class="square" data-go="full" aria-label="Во весь экран">'+ico.grow+'</button><button class="square" data-go="settings" aria-label="Настройки">'+ico.set+'</button></div><div class="actions">'+(v?btn('continue','Продолжить · '+heroes[v.p.h][0]+' · Волна '+(v.wave+1),'save'):'')+btn('solo',ico.play+(v?'НОВАЯ ИГРА':'ИГРАТЬ'),'gold')+($('#desktop')?btn('notes',styleSvg('M4 2h16v20H4zM7 6v2h10V6zM7 11v2h10v-2zM7 16v2h6v-2z',gold)+'ВЕРСИЯ'):btn('coop',ico.team+'ВДВОЁМ'))+btn('book',img(itemSprites[42])+'ПРЕДМЕТЫ')+btn('heroes',ico.paw+'ГЕРОИ')+'</div>','home')
+ show('home','<img class="art" alt="" src="@ROOF@"><img class="titleimg" alt="Pew Paws" src="@LOGO@"><div class="homeTools"><button class="square" data-go="full" aria-label="Во весь экран">'+ico.grow+'</button>'+(nativeApp?'<button id="appUpdate" data-go="check"></button>':'')+'<button class="square" data-go="settings" aria-label="Настройки">'+ico.set+'</button></div><div class="actions">'+(v?btn('continue','Продолжить · '+heroes[v.p.h][0]+' · Волна '+(v.wave+1),'save'):'')+btn('solo',ico.play+(v?'НОВАЯ ИГРА':'ИГРАТЬ'),'gold')+($('#desktop')?btn('notes',styleSvg('M4 2h16v20H4zM7 6v2h10V6zM7 11v2h10v-2zM7 16v2h6v-2z',gold)+'ВЕРСИЯ'):btn('coop',ico.team+'ВДВОЁМ'))+btn('book',img(itemSprites[42])+'ПРЕДМЕТЫ')+btn('heroes',ico.paw+'ГЕРОИ')+'</div>','home');
+ if(nativeApp)updateMenuVersion()
 }
 // New entries are visible first, even before the first shop visit.
 const bookGroups=['Новинки','Атака','Защита','Помощь','Все'];
@@ -383,7 +384,7 @@ function armoryUI(h,g,m){
  const buttons=rack.map((v,i)=>armButton('gun',h,{g:i,r:0},i,i===g)).join('');
  const notes=specialRack(h)?'<div class="rackNote"><span>'+rackNote(h,m)+'</span>'+btn('testArm','Испытать ›','learnClass')+'</div>':'';
  const speed=a.delay/(h===2&&m===0?1.15:1);
- const stats=specialRack(h)?'<small>Раз в '+seconds(+speed.toFixed(2))+' · '+(h===2?'Радиус '+Math.round(a.reach*(m===2?1.18:1)):'Дальность '+a.reach)+'</small>':'';
+ const stats=specialRack(h)?'<small>Раз в '+seconds(+speed.toFixed(2))+' · '+(h===2?'Радиус '+strikeRadius(a.reach,m):'Дальность '+a.reach)+'</small>':'';
  return notes+'<div class="picks rackPick" aria-label="'+armLabel(h)+'">'+buttons+'</div><div class="gdesc"><span>'+a.name+' · '+armDamage(a,a.damage*unit)+'</span> '+tierChip(0)+' '+stats+'<p>'+tint(a.desc)+'</p></div>'
 }
 function setup(type,stay=false){
@@ -559,11 +560,17 @@ function hudUpdate(){
  let left=Math.max(0,Math.ceil(game.dur-game.time));$('#timer').textContent=left?'00:'+String(left).padStart(2,'0'):'БОСС';
  let boss=game.en.find(e=>e.boss||e.warden||e.copy!==undefined);$('#boss').hidden=!boss;
  hudExtras(p,boss);
- if(boss){$('#boss i').style.width=(boss.hp*100/boss.max)+'%';$('#boss b').textContent=boss.warden?'СТРАЖ':boss.copy!==undefined?'ДВОЙНИК':(boss.fury?'⚡ ':'')+worlds[boss.biome??game.world][2]}
+ if(boss){
+  const hp=boss.hp*100/boss.max,bar=$('#boss i');
+  bar.style.width=hp+'%';
+  bar.style.background=boss.ward>0?'linear-gradient(to right,#2989ad '+(5000/hp)+'%,#c23965 0)':'';
+  $('#boss b').textContent=boss.warden?'СТРАЖ':boss.copy!==undefined?'ДВОЙНИК':(boss.ward>0?'ЩИТ '+Math.ceil(boss.ward)+' с · ':boss.fury?'⚡ ':'')+worlds[boss.biome??game.world][2]}
  $('#skill span').textContent=p.cd>0?Math.ceil(p.cd):'';$('#skill svg').style.opacity=p.cd>0?.28:1;
  $('#hint').textContent=p.hp<=0?'Напарник может закончить волну':game.time<1.9?difficulties[game.difficulty].name+' · Волна '+game.wave+'\n'+formations[game.formation][0]:
- scorched(game,p)?'Огонь блокирует лечение!\nВыйди из круга':
- game.wave===1&&game.shells.some(z=>z.t>0&&dist(z,p)<z.r)?'Выйди из красного круга!':
+ scorched(game,p)?(p.heat>=overheatAt?'Перегрев! Уклонение не спасёт':p.heat>0?'До перегрева '+seconds(Math.ceil((overheatAt-p.heat)*10)/10):'Огонь блокирует лечение!')+'\nВыйди из круга':
+ !game.difficulty&&p.heat>0?'Луч элиты!\nШагни в сторону от линии':
+ game.wave===1&&game.shells.some(z=>z.t>0&&!z.hot&&onRail(p,z))?'Шагни в сторону от линии!':
+ game.wave===eliteWave&&game.shells.some(z=>z.t>0&&z.hot&&dist(z,p)<z.r)?'Элитный миномётчик!\nВыйди из красного круга!':
  game.wave===1&&game.time<5&&p.motion<.1?($('#desktop')&&matchMedia('(pointer:fine)').matches?'Двигайся на WASD или стрелками':'Веди пальцем по арене')+'\nАтаки автоматические':''
 }
 function coop(){

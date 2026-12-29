@@ -136,9 +136,10 @@ console.log('10 builds, 10 conditional bonuses, individual ownership and removal
  }
 }
 // Warnings are fixed at launch. Leaving the hazard immediately restores healing.
-for(const [difficulty,wave] of [[0,10],[1,1],[1,6],[2,12],[3,6]]){
+for(const [difficulty,wave,elite] of [[0,12,true],[1,1,false],[1,6,true],[1,11,true],[2,12,false],[3,20,true]]){
  const [g,p]=init(2,difficulty,wave),source=g.spawn(0,150,3);
- const hot=!!difficulty&&wave>5;
+ source.gunner=true;source.elite=elite;
+ const hot=!!difficulty&&elite&&wave>=11;
  g.bombard(source,p,true);const z=g.shells[0];assert.equal(z.hot,hot);source.hp=0;
  p.y+=z.r+1;p.dx=-1;
  const hp=p.hp;g.artillery(z.span-.001);assert.equal(p.hp,hp);
@@ -146,9 +147,11 @@ for(const [difficulty,wave] of [[0,10],[1,1],[1,6],[2,12],[3,6]]){
  p.y=z.y;p.hp=50;g.restore(p,5);assert.equal(p.hp,hot?50:55);
  p.x=z.x-z.r-1;g.restore(p,5);assert.equal(p.hp,hot?55:60);
  g.artillery(emberLife(z));assert.equal(g.shells.length,0);
- for(const where of ['inside','gap','line']){
+ for(const where of hot?['inside','gap','line']:['inside','gap']){
   const [test,h]=init(2,difficulty,wave);test.bombard(source,h,true);
-  const shell=test.shells[0];h.x+=where==='inside'?0:where==='gap'?shell.r+1:shell.gap;
+  const shell=test.shells[0];
+  if(where==='gap')h.y+=shell.r+1;
+  if(where==='line')h.x+=shell.gap;
   test.artillery(shell.span+.01);assert.equal(h.hp<maxhp(h),where!=='gap')
  }
 }

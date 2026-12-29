@@ -91,7 +91,7 @@ function displayState(){
 }
 function doClick(act,n){
  switch(act){
-  case 'check':case 'toggle':if(nativeApp)tell(act);return;
+  case 'check':case 'toggle':case 'install':if(nativeApp)tell(act);return;
   case 'home':return home();
   case 'continue':return loadRun();
   case 'replace':forget();return local();

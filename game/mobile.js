@@ -1,6 +1,13 @@
 // Only this packaged document receives the Android message port.
 const nativeApp=location.origin==='https://appassets.androidplatform.net';
-let channel=null,version='',autoUpdate=true;
+let channel=null,version='',availableVersion='',autoUpdate=true;
+function updateMenuVersion(){
+ const button=$('#appUpdate');
+ if(!button)return;
+ button.textContent=availableVersion?'Обновить · '+availableVersion:version?'v'+version+' · Проверить':'Проверить обновления';
+ button.dataset.go=availableVersion?'install':'check';
+ button.classList.toggle('newRelease',!!availableVersion)
+}
 function tell(msg){if(channel)channel.postMessage(msg)}
 const controls=new Set(netActions);
 function validChoice(q){
@@ -44,7 +51,8 @@ function validState(g){
  const mutation=i=>index(i,mutations.length);
  if(!g||!validDifficulty(g.difficulty)||!index(g.formation,formations.length)||
    !array(g.shells,6)||!g.shells.every(s=>position(s)&&Number.isFinite(s.ox)&&Number.isFinite(s.oy)&&
-     (s.line===undefined||Number.isFinite(s.line)&&Number.isFinite(s.gap)&&s.gap>=120&&s.gap<=240)&&Number.isFinite(s.r)&&Number.isFinite(s.span)&&s.r>0&&s.r<=96&&s.span>=.8&&s.span<=2&&Number.isFinite(s.t)&&s.t<=s.span&&typeof s.hot==='boolean'&&s.t>=-emberLife(s))||
+     (s.line===undefined||Number.isFinite(s.line)&&Number.isFinite(s.gap)&&s.gap>=120&&s.gap<=240)&&Number.isFinite(s.r)&&Number.isFinite(s.span)&&s.r>0&&s.r<=96&&s.span>=.8&&s.span<=2&&Number.isFinite(s.t)&&s.t<=s.span&&typeof s.hot==='boolean'&&typeof s.beam==='boolean'&&
+     (!s.beam||!s.hot&&!g.difficulty&&g.wave>=eliteWave)&&s.t>=-emberLife(s))||
    !index(g.wave,1e10)||g.wave===0||!index(g.mode,3)||g.rules!==ruleBits(g.rules)||!index(g.oaths,4)||!index(g.oathWave,g.wave+1)||
    !array(g.evolution,4)||g.evolution.length!==4||!g.evolution.every(x=>index(x,13))||
    !array(g.hazardsAt,36)||!g.hazardsAt.every(b=>position(b)&&Number.isFinite(b.r)&&Number.isFinite(b.t))||
@@ -58,6 +66,7 @@ function validState(g){
  if(!g||!index(g.world,worlds.length)||!Array.isArray(g.ps)||g.ps.length!==2||
    !['play','shop','pause','upgrade','won','lost'].includes(g.phase))return false;
  for(const p of g.ps){
+  if(p.heat!==undefined&&(!Number.isFinite(p.heat)||p.heat<0||p.heat>(g.difficulty?fireDuration:beamDuration)))return false;
   if(!extraOptions(p)||!index(p.skin,6)||!index(p.id,2)||g.ps[p.id]!==p||
     !array(p.boosts,boosts.length)||p.boosts.length!==boosts.length||!p.boosts.every(n=>Number.isFinite(n)&&n>=0&&n<=16)||
     !array(p.seals,4)||p.seals.length!==4||!p.seals.every(n=>Number.isSafeInteger(n)&&n>=0)||
@@ -78,6 +87,7 @@ function validState(g){
  return array(g.pools,8)&&array(g.traps,96)&&g.traps.every(a=>position(a)&&index(a.k,3)&&
    (a.k!==2||Number.isFinite(a.tick)&&Number.isFinite(a.r)))&&
   array(g.en,swarmLimit+4)&&g.en.every(e=>position(e)&&index(e.kind,5)&&
+   (e.ward===undefined||e.boss===true&&Number.isFinite(e.ward)&&e.ward>=0&&e.ward<=wardTime)&&
    (e.dash===undefined||e.dash&&Number.isFinite(e.dash.a)&&Number.isFinite(e.dash.t)&&Number.isFinite(e.dash.length)&&e.dash.length>=0&&e.dash.length<=230)&&
    (e.biome===undefined||index(e.biome,4))&&(e.copy===undefined||index(e.copy,5)&&index(e.skin,6)&&index(e.gun,guns.length)))&&
   array(g.pets,96)&&g.pets.every(o=>position(o)&&index(o.owner,2)&&index(o.k,6)&&(o.k!==5||index(o.i,g.ps[o.owner].followers.length))&&(o.g===undefined||index(o.g,guns.length))&&
@@ -124,7 +134,11 @@ function nativeEvent(text){
  if(typeof text!=='string')return;
  const [kind,a,b]=text.split(' ',3);
  if(kind==='version'){
-  version=a;autoUpdate=b==='true';if(screenName==='settings')settings();return
+  version=a;autoUpdate=b==='true';updateMenuVersion();if(screenName==='settings')settings();return
+ }
+ if(kind==='release'){
+  availableVersion=/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(a)?a:'';
+  updateMenuVersion();return
  }
  if(kind==='pause'){if(game?.phase==='play')action('pause');return}
  if(kind==='back'){
@@ -150,5 +164,5 @@ function nativeEvent(text){
 }
 if(nativeApp)window.addEventListener('message',e=>{
  if(channel||e.data!=='pew-paws'||e.ports.length!==1)return;
- channel=e.ports[0];channel.onmessage=msg=>nativeEvent(msg.data);tell('init');tell('menu')
+ channel=e.ports[0];channel.onmessage=msg=>nativeEvent(msg.data);tell('init');tell(screenName==='home'?'menu':'away')
 });

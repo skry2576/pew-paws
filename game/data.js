@@ -122,7 +122,10 @@ const armLabel=h=>h===2?'Ближний бой':h===3?'Инженерные ус
 const handHeld=(p,i)=>p.h!==3&&(p.h===2||p.mount===0)&&i===0;
 const stanceGuard=p=>p.h===2&&p.mount===1?12:0;
 const rackTempo=p=>p.h===2?((p.mount===0?15:0)+p.it.shell*10):p.h===3?p.it.shell*8:0;
-const meleeRange=(p,w)=>Math.round((martial[w.g].reach+clamp(attr(p,'range')*.12,-6,16))*(p.mount===2?1.18:1));
+// Double the final, rounded radius for all ten player weapons. Rival shadows
+// retain the listed base reach. Preview and combat share the same calculation.
+const strikeRadius=(reach,stance,bonus=0)=>2*Math.round((reach+clamp(bonus*.12,-6,16))*(stance===2?1.18:1));
+const meleeRange=(p,w)=>strikeRadius(martial[w.g].reach,p.mount,attr(p,'range'));
 const armBase=(p,w)=>{
  const v=arsenal(p.h)[w.g],rank=v.damage*gpower(w.r)+attr(p,'ranged');
  if(p.h===2)return (rank+attr(p,'melee')*.35)*(1+.12*p.it.pierce);
@@ -463,7 +466,7 @@ function drills(h){
   ranged:[tank?'Сила удара':'Мощность','Дополнительный урон каждой атаке оружия'],
   crit:['Шанс крита','Вероятность критического попадания'],
   ...(tank?{
-   range:['Дальность','Каждые 8 очков дают около 1 ед. к радиусу удара, максимум +16 до бонуса стойки'],
+   range:['Дальность','Каждые 8 очков дают около 2 ед. к радиусу удара, максимум +32 до бонуса стойки'],
    melee:['Ближний бой','35% бонуса усиливает каждый удар. Усиливает лезвия и удар лапой раз в 1,2 с'],
    mech:['Инженерия','Усиливает спутников, питомцев, тяжёлую пяту, грозовую ладонь и двойника']
   }:{

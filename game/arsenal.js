@@ -518,7 +518,7 @@ function arcBand(c,x,y,r,start,end,color,w){
 }
 function swingFx(c,f,u,full){
  const {x,y,r:a,c:col,g}=f,d=martial[g]||martial[0],side=f.side||1;
- const size=clamp(f.b||1,1,190),swell=1-(1-u)**3;
+ const size=clamp(f.b||1,1,320),swell=1-(1-u)**3;
  const reach=size*(.87+.13*swell),width=f.heavy?1.42:1;
  const half=d.arc*Math.PI/360;
  c.save();c.translate(x,y);c.rotate(a);if(side<0)c.scale(1,-1);

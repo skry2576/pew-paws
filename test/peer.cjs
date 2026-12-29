@@ -161,15 +161,21 @@ console.log('Co-op OK. Join, movement, summons, shop, rerolls, stats, 388 enemie
  host=create(true,x=>guest.receiveWifi(x.slice(7)),{difficulty:2,h:2,g:5});
  guest=create(false,x=>host.receiveWifi(x.slice(7)),{difficulty:0});
  guest.join();const g=host.game();
- g.wave=5;g.startWave();
- const p=g.ps[0],e=g.en[0];g.bombard(e,p,true);
+ g.mode=2;g.wave=24;g.startWave();
+ const p=g.ps[0],e=g.en[0];e.gunner=true;e.elite=true;g.bombard(e,p,true);
+ g.bombard(g.en[1],g.ps[1]);g.spawn(0,180,4);
+ p.heat=2.23;
  e.chief=true;e.rush=true;e.dash={a:.3,t:.4,length:130};
  host.sendWifi();const snapshot=guest.game();
  assert.equal(snapshot.difficulty,2);assert.equal(snapshot.formation,g.formation);
  assert.equal(snapshot.shells[0].x,p.x);assert.equal(snapshot.shells[0].hot,true);
  assert.equal(snapshot.shells[0].span,1.17);assert.equal(snapshot.en[0].chief,true);
+ assert.equal(snapshot.shells[1].hot,false);assert.equal(snapshot.ps[0].heat,2.23);
+ assert.equal(snapshot.en.at(-1).ward,3);
  assert.deepEqual(snapshot.en[0].dash,e.dash);
  for(const adjust of [
+  x=>x.ps[0].heat=-.1,x=>x.ps[1].heat=3.65,x=>x.en[1].ward=1,x=>x.en.at(-1).ward=4,
+  x=>x.shells[0].beam=true,x=>x.shells[1].beam=1,
   x=>x.difficulty=4,x=>x.formation=5,x=>x.shells[0].span=.1,x=>x.shells[0].r=100,
   x=>x.shells[0].gap=250,x=>x.shells[0].hot=1,x=>x.en[0].dash.length=900
  ]){

@@ -15,9 +15,20 @@ public final class Play extends Activity {
     private WebMessagePort port;
     private WifiPair pair;
     private Releases updates;
-    private boolean menu=true,connected=false;
-    private Runnable offer;
-    private String newVersion;
+    private boolean menu=true,connected=false,foreground,showing;
+    private String newVersion="",prompted="";
+    // Run only in the visible menu. Leaving it cancels the next network check.
+    private final Runnable refresh=new Runnable(){
+        public void run(){
+            if(!foreground||!connected||!menu||!updates.automatic())return;
+            updates.check(false);
+            web.postDelayed(this,60000L);
+        }
+    };
+    private void refreshMenu(){
+        web.removeCallbacks(refresh);
+        refresh.run();
+    }
 
     public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -63,7 +74,6 @@ public final class Play extends Activity {
                     }
                 });
                 v.postWebMessage(new WebMessage("pew-paws",new WebMessagePort[]{ports[1]}),ORIGIN);
-                updates.check(false);
             }
         });
         try(InputStream in=getAssets().open("index.html"); ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
@@ -80,10 +90,11 @@ public final class Play extends Activity {
     }
     private void receive(String data){
         if(data.equals("init")){options();return;}
-        if(data.equals("menu")){menu=true;present();return;}
-        if(data.equals("away")){menu=false;return;}
+        if(data.equals("menu")){menu=true;present(false);refreshMenu();return;}
+        if(data.equals("away")){menu=false;web.removeCallbacks(refresh);return;}
         if(data.equals("check")){updates.check(true);return;}
-        if(data.equals("toggle")){updates.toggle();options();return;}
+        if(data.equals("install")){if(menu&&foreground)updates.accept();return;}
+        if(data.equals("toggle")){updates.toggle();options();refreshMenu();return;}
         if(data.equals("close")){disconnect();return;}
         if(data.equals("host")||data.startsWith("join ")){
             disconnect();pair=new WifiPair(this);pair.open(data);return;
@@ -94,23 +105,26 @@ public final class Play extends Activity {
     void event(WifiPair from,String text){
         runOnUiThread(()->{if(pair==from)send(text);});
     }
-    void offerUpdate(String name,boolean manual,Runnable ok){
-        newVersion=name;offer=ok;
-        if(manual||menu)present();
+    void offerUpdate(String name,boolean manual){
+        newVersion=name;
+        send("release "+name);
+        present(manual);
     }
-    private void present(){
-        if(offer==null||isFinishing()||isDestroyed())return;
-        Runnable install=offer;offer=null;
+    private void present(boolean manual){
+        if(newVersion.isEmpty()||showing||!foreground||isFinishing()||isDestroyed())return;
+        if(!manual&&(!menu||!updates.automatic()||newVersion.equals(prompted)))return;
+        prompted=newVersion;showing=true;
         new AlertDialog.Builder(this).setTitle("Вышла новая версия "+newVersion)
             .setMessage("Загрузить обновление Pew Paws с GitHub? Android попросит подтвердить установку.")
-            .setNegativeButton("Позже",null).setPositiveButton("Обновить",(d,w)->install.run()).show();
+            .setOnDismissListener(d->showing=false)
+            .setNegativeButton("Позже",null).setPositiveButton("Обновить",(d,w)->updates.accept()).show();
     }
     private void immersive(){
         getWindow().getDecorView().setSystemUiVisibility(5894);
     }
     public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)immersive();}
     public void onBackPressed(){if(menu)super.onBackPressed();else send("back");}
-    protected void onResume(){super.onResume();web.onResume();updates.resume();immersive();}
-    protected void onPause(){updates.active(false);send("pause");web.onPause();super.onPause();}
-    protected void onDestroy(){disconnect();if(port!=null){port.close();port=null;}web.destroy();super.onDestroy();}
+    protected void onResume(){super.onResume();web.onResume();foreground=true;updates.resume();present(false);refreshMenu();immersive();}
+    protected void onPause(){foreground=false;web.removeCallbacks(refresh);updates.active(false);send("pause");web.onPause();super.onPause();}
+    protected void onDestroy(){web.removeCallbacks(refresh);disconnect();if(port!=null){port.close();port=null;}web.destroy();super.onDestroy();}
 }

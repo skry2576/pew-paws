@@ -70,11 +70,11 @@ for(let r=0;r<=4;r++){
  {
   const [g,p]=start(2);p.talents=range;
   eq(maxhp(p),150+15*r);
-  for(const d of [78,105,160]){
+  for(const d of [78,95,105,160,224,236,237]){
    g.en=[];const e=target(g,d);p.ws=[weapon(2)];
    for(let k=0;k<18;k++){g.t+=dt;g.shoot(p,p.ws[0],0,dt)}
    assert.equal(g.shots.length,0);
-   eq(e.hp,d>125?1e6:1e6-59*(d<95?1+.2*r:1))
+   eq(e.hp,d>224+e.rad?1e6:1e6-59*(d<=95?1+.2*r:1))
   }
   const blasts=[];g.bomb=(...args)=>blasts.push(args);g.skill(p);
   eq(p.inv,3+.5*r);for(let k=0;k<190;k++)g.updateHero(p,{},dt);

@@ -84,8 +84,9 @@ function enemyPage(){
  const row=(icon,name,desc,color)=>'<div class="legendLine">'+img(icon)+'<div><b style="color:'+color+'">'+name+'</b><p>'+desc+'</p></div></div>';
  const w=fieldWorld,all=enemyRoles.map(([name,desc],i)=>row(foes[w][i],name,desc,i===1?gold:ivory)).join('');
  return tabs+'<div class="panel bookEnemies">'+
-  row(batterySight,'Миномётчик','Выйди из круга до взрыва. Угли обжигают ещё дважды. Убей наводчика до второго залпа.','#ff8782')+
-  row(gearIcon(0,26),'Раскалённая земля','С волны 6 угли обжигают четыре раза и мешают лечиться. Выйди за красную границу. Зачёркнутый плюс исчезнет. На «Прогулке» лечение всегда работает.','#ffab73')+
+  row(batterySight,'Наводчик','Сиреневая линия показывает, куда полетит выстрел. Сделай шаг вбок. Огонь на земле не останется.','#dfadff')+
+  row(gearIcon(0,26),'Элитный миномётчик','С 11-й волны ищи корону и прицел. После взрыва красный круг горит 3,64 с. Внутри нельзя лечиться. На «Прогулке» вместо огня узкий голубой луч. Он бьёт 5,4 с и не мешает лечению.','#ffab73')+
+  row(gearIcon(0,items.findIndex(it=>it[0]==='ember')),'Перегрев','После 1,7 с в огне или под лучом попадания усиливаются. Уклонение от них не сработает, защита поможет вполовину. Шаг в сторону сразу сбрасывает перегрев.','#ff756a')+
   row(powderKeg,'Огонь на опережение','Фиолетовая полоса отрезает путь. Сверни или задержись между полосой и кругом, пока не упал снаряд.','#d7abff')+
   row(crest,'Вожак','Крупная корона и полоска здоровья. Он быстрее и сильнее. За победу даёт 5 опыта и 6 монет.','#ffc557')+
   all+row(foes[w][4],worlds[w][2],bossWays[w]+' При половине здоровья ускоряется. Босс приходит на каждой пятой волне.',worlds[w][3])+'</div>'+
@@ -107,7 +108,7 @@ function riskPage(p){
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
    '<p>'+details[i]+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' '+waves(cfg.records[i])+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
-  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень.</p><p>В конце волны ты получишь все предметы, но лишь половину несобранных монет и опыта, кроме «Прогулки». Временные усиления надо подобрать в бою.</p></div>'
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень.</p><h3>Бесконечный режим</h3><p>После 20-й волны враги с каждой волной быстрее атакуют и больнее бьют. При смене мира сила врагов сохраняется. Время от прицела до взрыва зависит только от сложности.</p><p>С 25-й волны первые 3 с голубой щит защищает половину здоровья босса. Если время вышло, босс продолжит стрелять, а твои атаки будут бить всё сильнее.</p><p>В конце волны ты получишь все предметы, но лишь половину несобранных монет и опыта, кроме «Прогулки». Временные усиления надо подобрать в бою.</p></div>'
 }
 function fieldPage(tab){
  fieldTab=tab;
@@ -126,7 +127,10 @@ function shopForecast(p){
  const next=game.wave+1,style=formationFor(next),info=formations[style];
  const d=difficulties[game.difficulty],plan=currentPlan(p.h);
  const world=game.mode===0?game.world:mod(game.start+Math.floor(game.wave/10),worlds.length);
- const tip=next===6&&game.difficulty?'Горящая земля блокирует лечение. Выйди из круга':info[1];
+ const depth=endlessDepth(game.mode,next);
+ const tip=next===eliteWave?(game.difficulty?'Элитный миномётчик оставляет огонь. Выйди за красный круг':'Появится элита. Сойди с голубой линии луча'):
+  depth>0&&style===4?'Голубой щит защищает половину здоровья босса первые 3 с':
+  depth>0&&style===0&&next%10===1?'Бесконечный режим · урон +'+Math.round(depth*10)+'%, темп атак +'+Math.round(depth*12)+'%':info[1];
  const icon=style===2?batterySight:foes[world][[0,1,3,2,4][style]];
  return btn('fieldOpen',img(icon)+'<div><b style="color:'+d.color+'">'+d.name+' · '+next+' · '+(style===4?worlds[world][2]:info[0])+'</b><p>'+tip+'</p></div><span>›</span>','forecast',2)+
   (plan?'<p class="tracking">Сборка «'+plan.name+'» · '+bondCount(p,bonds[plan.pair])+' / 2</p>':'')

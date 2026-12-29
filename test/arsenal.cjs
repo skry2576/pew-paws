@@ -51,10 +51,10 @@ for(let h=0;h<5;h++){
 }
 {
  const {p,w}=start(2);
- near(rateScale(p),1.15);assert.equal(meleeRange(p,w),59);
+ near(rateScale(p),1.15);assert.equal(meleeRange(p,w),118);
  p.mount=1;near(shieldPct(p),12);near(rateScale(p),1);
- p.mount=2;near(shieldPct(p),0);assert.equal(meleeRange(p,w),70);
- p.up.range=1e6;assert.equal(meleeRange(p,w),89);
+ p.mount=2;near(shieldPct(p),0);assert.equal(meleeRange(p,w),140);
+ p.up.range=1e6;assert.equal(meleeRange(p,w),178);
  p.up.ranged=5;p.up.melee=20;p.it.pierce=2;near(armBase(p,w),(29+5+7)*1.24)
 }
 assert(!inCut(0,0,0,50,100,{x:-23,y:0,rad:11}));
@@ -92,7 +92,7 @@ for(let i=0;i<10;i++){
 }
 for(const i of [1,2,3,4,5,7,8,9]){
  const {dummy,frames}=start(2,i);
- const a=dummy(38),row=dummy(107),side=dummy(0,63),back=dummy(-47);
+ const a=dummy(38),row=dummy(214),side=dummy(0,63),back=dummy(-47);
  frames(14);
  assert(a.hp<a.max);assert.equal(row.hp<row.max,i===2);
  assert.equal(back.hp<back.max,i===9);assert.equal(side.hp<side.max,i===9||i===1);

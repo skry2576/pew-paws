@@ -22,8 +22,8 @@ final class Releases {
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private final Play owner;
     private final SharedPreferences pref;
-    private boolean busy,waiting,active;
-    private Release pending;
+    private boolean checking,requested,downloading,waiting,active;
+    private Release available,pending;
     private static final class Release {
         final int code;
         final String version,hash;
@@ -46,27 +46,47 @@ final class Releases {
     }
     boolean automatic(){return pref.getBoolean("auto",true);}
     void toggle(){pref.edit().putBoolean("auto",!automatic()).apply();}
+    // No persistent cooldown. A fresh start always queries the latest release.
+    // A tap during a scheduled check joins that request and gets its result.
     void check(boolean manual){
-        if(busy || (!manual && (!automatic()||System.currentTimeMillis()-pref.getLong("last",0)<6*3600000L)))return;
-        busy=true;
-        if(manual)message("Проверяем GitHub Releases…");
+        if(!visible()||(!manual&&!automatic()))return;
+        if(downloading){if(manual)message("Обновление уже загружается");return;}
+        if(manual){requested=true;message("Проверяем GitHub Releases…");}
+        if(checking)return;
+        checking=true;
         IO.execute(()->{
             try{
                 ByteArrayOutputStream data=new ByteArrayOutputStream();
-                fetch(ROOT+"latest/download/update.json",data,8192);
+                fetchCurrent(data);
                 Release candidate=new Release(new JSONObject(data.toString("UTF-8")));
                 boolean newer=candidate.code>installed().getLongVersionCode();
-                pref.edit().putLong("last",System.currentTimeMillis()).apply();
                 owner.runOnUiThread(()->{
-                    busy=false;
-                    if(!newer){if(manual)message("Установлена последняя версия");return;}
-                    if(!visible())return;
-                    owner.offerUpdate(candidate.version,manual,()->download(candidate));
+                    boolean explicit=requested;
+                    requested=false;checking=false;
+                    if(owner.isDestroyed()||(!explicit&&!automatic()))return;
+                    if(!newer){
+                        available=null;owner.offerUpdate("",false);
+                        if(explicit)message("Установлена последняя версия");
+                        return;
+                    }
+                    available=candidate;
+                    if(!downloading)owner.offerUpdate(candidate.version,explicit);
                 });
             }catch(Exception e){
-                owner.runOnUiThread(()->{busy=false;if(manual)message("Не удалось проверить обновления. Игра работает офлайн.");});
+                owner.runOnUiThread(()->{
+                    checking=false;
+                    if(requested)message("Не удалось проверить обновления. Игра работает офлайн.");
+                    requested=false;
+                });
             }
         });
+    }
+    static void fetchCurrent(OutputStream out) throws Exception {
+        fetch(ROOT+"latest/download/update.json?t="+System.currentTimeMillis(),out,8192);
+    }
+    void accept(){
+        if(available==null){check(true);return;}
+        download(available);
     }
     // Only fixed release paths are requested. Never follow redirects to arbitrary hosts.
     static String fetch(String start, OutputStream out, int limit) throws Exception {
@@ -115,8 +135,8 @@ final class Releases {
         if(a==null||b==null||a.length!=1||b.length!=1||!a[0].equals(b[0]))throw new IOException("Unexpected signer");
     }
     private void download(Release rel){
-        if(busy)return;
-        busy=true;message("Загружаем Pew Paws "+rel.version+"…");
+        if(downloading)return;
+        downloading=true;message("Загружаем Pew Paws "+rel.version+"…");
         IO.execute(()->{
             File apk=UpdateFile.apk(owner);
             File tmp=new File(owner.getCacheDir(),"pending.apk");
@@ -128,10 +148,10 @@ final class Releases {
                 if(!rel.hash.equals(hash))throw new IOException("Checksum");
                 verify(tmp,rel);
                 if(!tmp.renameTo(apk))throw new IOException("Cannot move APK");
-                owner.runOnUiThread(()->{busy=false;if(visible()){pending=rel;install();}});
+                owner.runOnUiThread(()->{downloading=false;pending=rel;if(visible())install();});
             }catch(Exception e){
                 tmp.delete();
-                owner.runOnUiThread(()->{busy=false;message("Не удалось получить и проверить APK. Установка отменена.");});
+                owner.runOnUiThread(()->{downloading=false;message("Не удалось получить и проверить APK. Установка отменена.");});
             }
         });
     }
@@ -141,11 +161,12 @@ final class Releases {
             if(!owner.getPackageManager().canRequestPackageInstalls()){
                 new AlertDialog.Builder(owner).setTitle("Разрешение Android")
                   .setMessage("Для обновления разрешите установку из Pew Paws. Вернитесь в игру, чтобы подтвердить установку.")
-                  .setNegativeButton("Отмена",null).setPositiveButton("Настройки",(d,w)->{
+                  .setOnCancelListener(d->pending=null)
+                  .setNegativeButton("Отмена",(d,w)->pending=null).setPositiveButton("Настройки",(d,w)->{
                       try{
                           waiting=true;
                           owner.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+owner.getPackageName())));
-                      }catch(Exception e){waiting=false;message("Настройки недоступны");}
+                      }catch(Exception e){waiting=false;pending=null;message("Настройки недоступны");}
                   }).show();
                 return;
             }
@@ -155,14 +176,14 @@ final class Releases {
             i.setDataAndType(UpdateFile.URI,UpdateFile.TYPE);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             owner.startActivity(i);
-        }catch(Exception e){message("Не удалось запустить установку обновления");}
+        }catch(Exception e){pending=null;message("Не удалось запустить установку обновления");}
     }
     void resume(){
         active=true;
         if(waiting){
             waiting=false;
             if(owner.getPackageManager().canRequestPackageInstalls())install();
-            else message("Обновление отменено");
-        }
+            else {pending=null;message("Обновление отменено");}
+        }else if(pending!=null)install();
     }
 }

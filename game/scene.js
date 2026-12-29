@@ -269,6 +269,38 @@ function drawRush(c,e,t){
 }
 function drawShell(c,z,t,top,full){
  const {x,y,r,line:a}=z,live=z.t>0,progress=clamp(1-z.t/z.span,0,1);
+ if(!z.hot){
+  // A marksman's sight line, followed by a single flash. No ground fire.
+  const len=Math.hypot(x-z.ox,y-z.oy)+railTail,w=railWidth;
+  c.save();c.translate(z.ox,z.oy);c.rotate(Math.atan2(y-z.oy,x-z.ox));
+  if(!top&&live)box(c,0,-w,len,w*2,z.beam?'#61f3ff42':'#c897ff38');
+  if(top&&live){
+   const col=z.t<.28?'#fff9c9':z.beam?'#8efff8':'#e7a9ff';
+   for(let side of [-1,1]){
+    box(c,0,side*w-2,len,4,'#341245');box(c,0,side*w-1,len,2,col);
+    for(let k=16;k<len-10;k+=37){
+     const tip=k+progress*9;
+     line(c,tip-6,side*10,tip,side*5,col,2)
+    }
+   }
+   box(c,0,-1,progress*len,2,'#fcdeff')
+  }else if(top&&z.beam){
+   c.globalAlpha=clamp((beamDuration+z.t)*5,0,1);
+   box(c,0,-w,len,w*2,'#1377986f');
+   for(const side of [-1,1]){
+    box(c,0,side*w-1,len,2,'#91fff9');
+    for(let i=0;i+13<len;i+=22){
+     const y=side*(5+sin(i+t*11)*3);
+     line(c,i,y,i+12,-y,'#57ecff',2)
+    }
+   }
+   box(c,0,-1,len,3,'#efffff')
+  }else if(top){
+   c.globalAlpha=clamp(1+z.t/emberLife(z),0,1);
+   box(c,0,-w,len,w*2,'#dc83fe85');box(c,0,-5,len,10,'#e297ff');box(c,0,-2,len,4,ivory)
+  }
+  c.restore();return
+ }
  if(!top){
   oval(c,x,y,r,r,live?'#ff204c3f':'#b72437a6');
   if(live&&a!==undefined){
@@ -356,10 +388,20 @@ function enemy(c,e,world,t,full=true){
  if(e.gunner)pic(c,batterySight,e.x+e.face*13,e.y-sc*6,1.12);
  if(e.rush)pic(c,spur,e.x,e.y-sc*10-4,1,e.face<0);
  if(e.elite||e.warden||e.chief||e.fury)pic(c,crest,e.x,e.y-sc*10-3,e.warden||e.chief||e.fury?1.42:.8);
- const bar=e.boss||e.warden||e.chief||e.kind===2&&e.hp<e.max;
+ if(e.ward>0){
+  const radius=e.rad+13;
+  ring(c,e.x,e.y,radius,'#322a60',5);ring(c,e.x,e.y,radius,'#89f6ff',3,e.ward/wardTime);
+  for(let j=0;j<4;j++){
+   const a=j*TAU/4+t*1.3;
+   box(c,e.x+cos(a)*radius-3,e.y+sin(a)*radius-3,6,6,'#e0ffff')
+  }
+ }
+ const bar=e.boss||e.warden||e.chief||e.elite&&e.gunner||e.kind===2&&e.hp<e.max;
  statusRow(c,e,sc,bar);
  if(bar){
-  box(c,e.x-22,e.y-sc*13-3,44,5,ink);box(c,e.x-21,e.y-sc*13-2,Math.ceil(42*e.hp/e.max),3,hot)
+  const barY=e.y-sc*13-3-(e.chief||e.warden||e.fury||e.elite&&e.gunner?9:0);
+  box(c,e.x-22,barY,44,5,ink);box(c,e.x-21,barY+1,Math.ceil(42*e.hp/e.max),3,hot);
+  if(e.ward>0)box(c,e.x-21,barY+1,21,3,'#89f6ff')
  }
 }
 // Put combat text on top of the flashes. Reserve space around the player's
@@ -590,6 +632,17 @@ function renderWorld(c,g,p,width,height,zoom,full,shake){
   const x=Math.round(q.x),y=Math.round(q.y)+35;
   oval(c,x,y,13,12,ink);box(c,x-3,y-8,6,16,'#78ffbe');box(c,x-8,y-3,16,6,'#78ffbe');
   line(c,x-8,y+8,x+8,y-8,ink,7);line(c,x-8,y+8,x+8,y-8,'#ff475f',4)
+  if(q.heat>0){
+   // One gauge per player, independent of the number of overlapping fires.
+   const heat=Math.min(1,q.heat/overheatAt),red=heat>=1;
+   box(c,x-20,y+12,40,9,ink);
+   for(let i=0;i<6;i++){
+    const w=clamp(Math.round(5*(heat*6-i)),0,5),left=x-17+i*6;
+    box(c,left,y+14,5,5,'#59304b');
+    if(w)box(c,left,y+14,w,5,red?'#ff465e':i<3?'#ffde62':'#ff913e')
+   }
+   if(red)box(c,x-17,y+14,35,1,'#ffe6b3')
+  }
  }
  c.restore();
 }

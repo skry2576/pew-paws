@@ -52,19 +52,19 @@ document.addEventListener('keydown',e=>{
  if(next&&(screenName==='home'||screenName==='pause'||screenName==='setup'&&setupType==='solo')){e.preventDefault();next.click()}
 });
 // Only a same-origin build identifier is fetched. Never reload an active run.
-let lastCheck=0;
+let checkingBuild=false;
 async function checkWebBuild(){
- if(location.protocol!=='https:'||document.hidden||Date.now()-lastCheck<60000)return;
- lastCheck=Date.now();
+ if(location.protocol!=='https:'||document.hidden||checkingBuild)return;
+ checkingBuild=true;
  try{
-  const response=await fetch('./version.json?t='+lastCheck,{cache:'no-store',credentials:'omit',redirect:'error'});
+  const response=await fetch('./version.json?t='+Date.now(),{cache:'no-store',credentials:'omit',redirect:'error'});
   if(!response.ok)return;
   const {id}=await response.json();
   if(typeof id!=='string'||!/^[0-9a-f]{12}$/.test(id)||id===$('#desktop').dataset.build)return;
   $('#fresh').href='?v='+id;
   updatePanel()
- }catch{}
+ }catch{}finally{checkingBuild=false}
 }
 checkWebBuild();
 document.addEventListener('visibilitychange',checkWebBuild);
-setInterval(checkWebBuild,5*60*1000);
+setInterval(checkWebBuild,60000);

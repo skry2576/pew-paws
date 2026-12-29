@@ -15,7 +15,9 @@ body{background:radial-gradient(ellipse at top,#433068,#110f24 74%);display:grid
 .art{width:100%;height:102%;left:0;top:-2%;object-fit:fill}
 .titleimg{top:max(5.4cqh,var(--top));left:12%;width:76%;height:22cqh;object-fit:contain;filter:drop-shadow(0 1cqh 0 #62194966);animation:hover 4s ease-in-out infinite}
 @keyframes hover{50%{transform:translateY(-.7cqh)}}
-.homeTools{position:absolute;inset:var(--top) 3.5cqw auto;display:flex;justify-content:space-between}
+.homeTools{position:absolute;inset:var(--top) 3.5cqw auto;display:flex;justify-content:space-between;align-items:flex-start}
+#appUpdate{background:#251640e8;color:#fcf1ff;font-size:3.25cqw;min-height:8cqw;padding:.8cqw 2.7cqw;border-radius:2cqw}
+#appUpdate.newRelease{background:#ffe367;color:#32163f;border-color:#391b42;box-shadow:inset 0 -1cqw #ffae47,0 .8cqw #150c28}
 .actions{position:absolute;inset:auto 7cqw max(4cqh,var(--bottom));display:grid;gap:1.6cqh 1.3cqw;grid-template-columns:1fr 1.24fr 1fr}
 .actions button{height:7.3cqh;min-width:0;min-height:0;gap:.85cqw;padding:1cqw;font-size:min(3.2cqw,2.6cqh)}
 .actions button:not(.gold) svg{width:4cqw;height:4cqw}
