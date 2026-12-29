@@ -20,6 +20,8 @@ node test/classes.cjs
 node test/arsenal.cjs
 node test/tactics.cjs
 node test/pressure.cjs
+node test/balance.cjs
+node test/impact.cjs regular 2 0123456789 2 2 1
 node test/checkpoints.cjs
 node test/expansion.cjs
 node test/lan.cjs

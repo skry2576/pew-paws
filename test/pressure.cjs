@@ -100,9 +100,9 @@ for(const role of ['grunt','heavy','elite','chief','boss']){
  e.elite=role==='elite';e.chief=role==='chief';e.hp=100000;e.max=200000;
  p.up.dmg=420;p.up.elem=390;p.it.fin=4;p.it.quartz=3;p.glass=true;
  e.mark=2;e.ice=2;p.it.ember=1;g.ignite(p,e,0);g.updateEnemy(e,dt);
- near(e.hp,role==='grunt'?95000:99500);
+ near(e.hp,role==='grunt'?98500:99850);
  const before=e.hp;p.it.abyss=1;g.hurt(p,e,0,true);
- near(e.hp,before*(role==='grunt'?.91:.99))
+ near(e.hp,before*(role==='grunt'?.97:.997))
 }
 // Fixed party, same world and formation. Test beyond the last movement,
 // spawn and level caps, plus the transition from Journey to Endless.

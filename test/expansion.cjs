@@ -57,7 +57,7 @@ assert.equal(new Set(netActions).size,netActions.length);
  assert(p.hp>=54);assert.equal(attr(p,'regen'),4);
  const base=[attr(p,'dmg'),attr(p,'haste'),pace(p)];
  for(let i=1;i<boosts.length;i++)g.take(p,{boost:i});
- assert.equal(attr(p,'dmg'),base[0]+55);assert.equal(attr(p,'haste'),base[1]+65);assert.equal(pace(p),base[2]+35);assert(p.hp>=79);
+ assert.equal(attr(p,'dmg'),base[0]+20);assert.equal(attr(p,'haste'),base[1]+65);assert.equal(pace(p),base[2]+35);assert(p.hp>=79);
  const prev=p.hp;p.inv=0;g.damage(p,80);assert.equal(p.hp,prev);
  empty(g);g.loot=[{x:p.x+388,y:p.y,age:0,g:1,v:0}];g.step(dt,[{}]);assert(g.loot[0].pull);
  const prevBuff=p.boosts[1];checkWave(g);g.action(0,'ready');empty(g);assert(p.boosts[1]>prevBuff-.1);
@@ -86,8 +86,8 @@ assert.equal(new Set(netActions).size,netActions.length);
   g.action(0,'mutate',i);assert(p.labUsed);assert.equal(p.coins,prev-spent)
  }
  assert.equal(p.mutations.length,12);assert.equal(maxhp(p),135);assert.equal(attr(p,'regen'),2);
- assert.equal(attr(p,'armor'),12);assert.equal(attr(p,'haste'),30);assert.equal(attr(p,'mech'),40);
- assert.equal(attr(p,'dmg'),20);assert.equal(attr(p,'crit'),16);assert.equal(attr(p,'luck'),40);assert.equal(cool(p),10);
+ assert.equal(attr(p,'armor'),12);assert.equal(attr(p,'haste'),30);assert.equal(attr(p,'mech'),24);
+ assert.equal(attr(p,'dmg'),12);assert.equal(attr(p,'crit'),16);assert.equal(attr(p,'luck'),40);assert.equal(cool(p),10);
  g.action(0,'ready');empty(g);const z=g.spawn(0,20,0);z.hp=z.max=10000;
  p.thorns=p.arc=p.splinters=0;g.grow(p,dt);assert(z.hp<z.max);assert.equal(g.shots.length,9);
  for(let i=0;i<3;i++)g.launch(p,z,0,0,4,false);
@@ -108,7 +108,7 @@ console.log('Banked points, deferred choices, 8 boosts, real kill drops, 12 muta
 }
 {
  const [g]=start(Rule.swarms);assert.equal(g.en.length,56);
- assert.equal(g.en[0].hp,21*1.12*.5);assert.equal(g.spawn(0,200,4).hp,330*1.12);
+ assert.equal(g.en[0].hp,29*1.12*.5);assert.equal(g.spawn(0,200,4).hp,330*1.12);
  g.spawnCD=0;g.step(dt,[{}]);assert.equal(g.en.length,61)
 }
 {
@@ -117,7 +117,7 @@ console.log('Banked points, deferred choices, 8 boosts, real kill drops, 12 muta
  g.addItem(p,id('life'));assert.equal(p.hp,13);assert.equal(p.hp,maxhp(p))
 }
 {
- const [g]=start(Rule.honor);assert(g.en.every(e=>e.elite));assert.equal(g.en[0].hp,21*1.12*1.45);assert.equal(g.en[0].force,1.2)
+ const [g]=start(Rule.honor);assert(g.en.every(e=>e.elite));assert.equal(g.en[0].hp,29*1.12*1.45);assert.equal(g.en[0].force,1.2)
 }
 {
  const [g]=start(Rule.kin);assert.equal(new Set(g.en.map(e=>e.kind)).size,1);

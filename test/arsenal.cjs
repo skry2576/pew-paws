@@ -37,8 +37,8 @@ for(let h=0;h<5;h++){
   const {p,w,game}=start(h,i);
   assert.equal(list[w.g].name,list[i].name);
   p.coins=5000;game.phase='shop';game.offers(p);
-  assert(game.ps[0].shop.slice(0,3).every(o=>list[o.g]));
-  assert.equal(p.shop[0].g,i);game.action(0,'buy',0);
+  assert(p.shop.every(o=>o.key!==undefined||list[o.g]));
+  p.shop=[{g:i,r:0,cost:28}];game.action(0,'buy',0);
   game.action(0,'merge',1);assert.equal(p.ws.length,1);
   assert.equal(p.ws[0].r,1);assert.equal(p.ws[0].g,i);
   p.shop=[{g:(i+1)%10,r:2,cost:15},{g:i,r:1,cost:20}];
@@ -55,7 +55,7 @@ for(let h=0;h<5;h++){
  p.mount=1;near(shieldPct(p),12);near(rateScale(p),1);
  p.mount=2;near(shieldPct(p),0);assert.equal(meleeRange(p,w),140);
  p.up.range=1e6;assert.equal(meleeRange(p,w),178);
- p.up.ranged=5;p.up.melee=20;p.it.pierce=2;near(armBase(p,w),(29+5+7)*1.24)
+ p.up.ranged=5;p.up.melee=20;p.it.pierce=2;near(armBase(p,w),(15+5+7)*1.16)
 }
 assert(!inCut(0,0,0,50,100,{x:-23,y:0,rad:11}));
 assert(inCut(0,0,0,50,100,{x:52,y:0,rad:3}));
@@ -84,7 +84,7 @@ for(let i=0;i<10;i++){
 {
  const {p,w,game,dummy,frames}=start(2);
  const a=dummy(41);frames(39);assert.equal(w.n,3);
- near(1e6-a.hp,116);assert(a.knx>300);
+ near(1e6-a.hp,60);assert(a.knx>200);
  p.ws=[weapon(0),weapon(0),weapon(0)];game.fx=[];dummy(-40);
  frames(15,()=>p.ws.forEach((u,i)=>game.shoot(p,u,i,dt)));
  const starts=p.ws.map(v=>v.at);
@@ -99,7 +99,7 @@ for(const i of [1,2,3,4,5,7,8,9]){
  if(i===3)near(a.stasis,.42);
  if(i===4)assert(a.fire>0);
  if(i===7)assert(a.ice>0);
- if(i===8){near(1e6-a.hp,26);frames(7);near(1e6-a.hp,52)}
+ if(i===8){near(1e6-a.hp,12);frames(7);near(1e6-a.hp,24)}
 }
 {
  const {game,p,frames,dummy}=start(2,6);

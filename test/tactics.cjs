@@ -74,7 +74,7 @@ for(const plan of loadoutPlans.flat()){
  g.addItem(p,y);assert.equal(bondCount(p,b),2);assert(linked(p,b.key)&&!completesBond(p,y));
  p.it[b.a]=0;rebuildGear(p);assert(!linked(p,b.key))
 }
-for(const [i,mult] of [1.15,1.25,1.12,1.15,1.15].entries()){
+for(const [i,pct] of [15,25,12,15,15].entries()){
  const [g,p]=init(0),b=bonds[i],e=g.spawn(0,54,2);
  p.motion=1;g.addItem(p,b.ids[1]);
  function strike(){
@@ -86,14 +86,14 @@ for(const [i,mult] of [1.15,1.25,1.12,1.15,1.15].entries()){
  if(i===1){p.it.fin=1;p.it.lure=0}
  const plain=strike();
  p.it[b.a]=p.it[b.b]=1;rebuildGear(p);
- near(strike(),plain*mult);
+ near(strike(),plain+pct);
  if(i===4){e.x=p.x+96;near(strike(),plain)}
 }
 {
  const [g,p]=init(3);
  for(const b of bonds.slice(5))for(const i of b.ids)g.addItem(p,i);
  p.hp=25;g.damage(p,10);assert.equal(p.hp,25+Math.round(maxhp(p)*.08));
- assert.equal(attr(p,'mech'),40);p.it.mech=0;rebuildGear(p);assert.equal(attr(p,'mech'),20);
+ assert.equal(attr(p,'mech'),32);p.it.mech=0;rebuildGear(p);assert.equal(attr(p,'mech'),12);
  const list=[0,1,2,3].map(i=>g.spawn(0,20+i*40,2));
  g.lightning(p,list[0],4,1);
  assert(list[1].hit>0&&list[2].hit>0&&list[3].hit===0);

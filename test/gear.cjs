@@ -57,9 +57,9 @@ for(const [j,[key,,values]] of training.entries()){
 }
 {
  const [g,p]=setup('plush','match','straw','tea','amplify','battery','transmit','spring','scale','pearl','clover');
- assert.equal(maxhp(p),113);assert.equal(attr(p,'dmg'),57);assert.equal(attr(p,'harvest'),-2);
+ assert.equal(maxhp(p),113);assert.equal(attr(p,'dmg'),27);assert.equal(attr(p,'harvest'),-2);
  near(attr(p,'regen'),.8);assert.equal(attr(p,'range'),66);assert.equal(attr(p,'haste'),57);
- near(machine(p),1.35);
+ near(machine(p),1.2);
  p.up.evade=100;p.up.crit=100;p.up.armor=100;p.up.drain=100;
  assert.equal(dodgePct(p),70);assert.equal(critPct(p),100);assert.equal(shieldPct(p),75);
  p.spare=1;g.choose(p);
@@ -68,7 +68,7 @@ for(const [j,[key,,values]] of training.entries()){
 
 {
  const [g,p]=setup();g.startWave();assert.equal(g.en.length,28);assert.equal(g.wave,2);
- for(const e of g.en)near(e.hp,(e.kind===1?14:21)*1.132*1.12);
+ for(const e of g.en)near(e.hp,(e.kind===1?20:29)*1.12065*1.12);
  g.spawnCD=0;g.step(dt,[{}]);assert.equal(g.en.length,30);
  // The shop respects the earliest eligible wave, including its paired offer.
  for(const [wave,top] of [[1,0],[2,1],[3,1],[4,2],[7,2],[8,3]]){
@@ -79,13 +79,13 @@ for(const [j,[key,,values]] of training.entries()){
 }
 {
  const [g,p]=setup('locker','tongs','tongs','fare','crown','press','seed');
- p.coins=200;g.phase='shop';g.offers(p);assert.equal(p.shop[0].cost,22);
+ p.coins=200;g.phase='shop';rng=0;g.offers(p);assert.equal(p.shop[0].cost,22);
  p.shop=[{key:id('pin'),cost:17},{g:0,r:0,cost:20},{key:id('fare'),cost:20},{key:id('cannon'),cost:42}];
  g.action(0,'buy',0);assert.equal(p.it.pin,2);assert.equal(p.it.locker,0);assert.equal(p.coins,183);
  g.action(0,'buy',1);g.action(0,'merge',0);assert.equal(p.coins,179);assert.equal(p.ws[0].r,1);
  g.action(0,'buy',2);assert.equal(p.shop[3].cost,39);
  p.ws.push(weapon(3));g.rewardWave(p);assert.deepEqual(p.ws.map(a=>a.r),[1,1]);
- assert.equal(p.coins,159+33+3+7);assert.equal(maxhp(p),104);assert.equal(attr(p,'dmg'),2);
+ assert.equal(p.coins,159+33+3+7);assert.equal(maxhp(p),104);assert.equal(attr(p,'dmg'),0);
  // Auto-fusion with a full belt still credits the tongs.
  p.shop=[{g:0,r:1,cost:30}];const prev=p.coins;g.action(0,'buy',0);
  assert.equal(p.coins,prev-30+16);assert.equal(p.ws[0].r,2)
@@ -97,11 +97,11 @@ for(const [j,[key,,values]] of training.entries()){
  assert.equal(e.doses,8);assert.equal(e.poison,5);
  e.ice=2;g.ignite(p,e,5);g.ignite(p,e,5);assert.equal(g.blasts.length,1);
  g.hurt(p,e,20,true);assert.equal(e.mark,4);assert.equal(g.fx.at(-1).c,powerColors.crit);
- const before=e.hp;g.hurt(p,e,20);near(before-e.hp,25);
+ const before=e.hp;g.hurt(p,e,20);near(before-e.hp,22.4);
  for(const k of ['fire','poison','ice','shock','blast','normal','melee','mech','plasma']){
   const prev=e.hp;g.hurt(p,e,10,false,k);const f=g.fx.at(-1);
   assert.equal(f.k,'hit');assert.equal(f.c,powerColors[k]);
-  near(prev-e.hp,(10+(['fire','poison','shock'].includes(k)?9.6:0))*1.25)
+  near(prev-e.hp,(10+(['fire','poison','shock'].includes(k)?4.8:0))*1.12)
  }
  g.hurt(p,e,10000);assert(other.fire>0&&other.poison>0)
 }

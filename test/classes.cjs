@@ -52,7 +52,7 @@ for(let r=0;r<=4;r++){
   const list=Array.from({length:6},(_,j)=>target(g,98+j*10,j*12));
   g.skill(p);eq(p.inv,3+.5*r);eq(p.special,p.inv);
   g.shoot(p,p.ws[0],0,dt);assert(g.shots[0].crit);
-  const dmg=14*(2+.35*r);eq(g.shots[0].n,dmg);
+  const dmg=14*(2+.22*r);eq(g.shots[0].n,dmg);
   for(let k=0;k<14;k++)g.bullets(dt);
   eq(list[0].hp,1e6-dmg);
   for(let i=1;i<list.length;i++)eq(list[i].hp,1e6-(i<=r?dmg*.35:0));
@@ -74,7 +74,7 @@ for(let r=0;r<=4;r++){
    g.en=[];const e=target(g,d);p.ws=[weapon(2)];
    for(let k=0;k<18;k++){g.t+=dt;g.shoot(p,p.ws[0],0,dt)}
    assert.equal(g.shots.length,0);
-   eq(e.hp,d>224+e.rad?1e6:1e6-59*(d<=95?1+.2*r:1))
+   eq(e.hp,d>224+e.rad?1e6:1e6-25*(d<=95?1+.12*r:1))
   }
   const blasts=[];g.bomb=(...args)=>blasts.push(args);g.skill(p);
   eq(p.inv,3+.5*r);for(let k=0;k<190;k++)g.updateHero(p,{},dt);
@@ -122,16 +122,16 @@ let cases=0;
 for(let gun=0;gun<guns.length;gun++)for(let mount=0;mount<3;mount++)for(let rank=0;rank<=4;rank++){
  const [g,p]=start(3,gun,mount);p.talents=[0,rank,0];
  p.ws[0].r=rank;p.it.mech=1;p.it.power=1;p.it.pierce=2;p.up.mech=20;
- const def=machines[gun];eq(engineering(p),1.3*1.5);eq(machine(p),1.3*1.5*1.18);
+ const def=machines[gun];eq(engineering(p),1.3*1.34);eq(machine(p),1.3*1.42);
  const q=grip(p,0,g.t);assert(Math.hypot(q.x-p.x,q.y-p.y)>20);
- const dmg=def.damage*gpower(rank)*1.3*1.5*1.18*(1+rank*.2);
+ const dmg=def.damage*gpower(rank)*1.3*1.42*(1+rank*.14);
  const run=(o,scale)=>{
   g.shots=[];g.traps=[];g.en=[];
   const e=target(g,o.x-p.x+80,o.y-p.y);
   const w=o.k===0?o:p.ws[0];
   for(let k=0;k<20&&!w.n;k++)o.k===0?g.updatePets(dt):g.shoot(p,w,0,dt);
   assert.equal(w.n,1);
-  const expected=dmg*scale*([0,3].includes(gun)?1:1.24);
+  const expected=dmg*scale*([0,3].includes(gun)?1:1.16);
   if([0,1,3].includes(gun)){
    assert.equal(g.shots.length,def.count);
    for(const s of g.shots){

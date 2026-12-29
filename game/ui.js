@@ -71,7 +71,7 @@ const combos={
  sludge:['venom','Атаки отравляют одиночные цели, лужи цепляют всю толпу.'],
  skates:['speed','Забирай добычу на ходу и атакуй чаще.'],
  anchor:['shield','Купол даёт время закрепиться на месте.'],
- cracker:['life','Каждые 25 здоровья добавляют 10 урона за уровень хлопушки.'],
+ cracker:['life','Каждые 25 здоровья добавляют 4,5 урона за уровень хлопушки.'],
  vault:['voucher','Сэкономленные на витрине монеты приносят проценты.'],
  stasis:['quartz','Замороженные враги получают дополнительный урон.'],
  echo:['multi','Эхо повторяет весь залп вместе с дополнительными снарядами.'],
@@ -237,7 +237,7 @@ function guide(){
  const grade=tiers.map((_,r)=>'<div class="rule '+tierCss(r)+'">'+tierChip(r)+'<b>с '+[1,2,4,8][r]+'-й волны</b></div>').join('');
  const effects=hitLegend.map(([k,note,help,icon])=>'<div class="legendLine">'+img(sigils[k]||itemSprites[icon])+'<div>'+tone(k,note)+'<p>'+help+'</p></div></div>').join('');
  const list=coursesFor(game?.ps[me]?.h??cfg.h).map(([,label,values,unit,sprite,desc,color])=>'<div class="legendLine">'+img(itemSprites[sprite])+'<div>'+tone(color,label)+'<p>'+desc+'</p><div class="values">'+values.map((v,j)=>'<span class="'+tierCss(j)+'">'+plus(v)+unit+'</span>').join('')+'</div></div>').join('');
- show('guide',top('Цвета и эффекты','toBook')+'<h2>Редкость в магазине</h2><div class="panel keyPanel">'+grade+'</div><p>Цвет рамки и цифра показывают редкость. При слиянии двух одинаковых образцов IV оружие получает усиление. Предел — IV +3.</p><h2>В бою</h2><div class="panel keyPanel">'+effects+'</div><h2>Рост героя</h2><p>Выбирай один из четырёх бонусов или предмет. На уровне 5 даётся II, на 10, 15 и 20 — III. С уровня 25 каждый пятый даёт IV. Цифры идут от I до IV.</p><div class="panel keyPanel">'+list+'</div>'+btn('toBook',back,'gold cta'),'codex')
+ show('guide',top('Цвета и эффекты','toBook')+'<h2>Редкость в магазине</h2><div class="panel keyPanel">'+grade+'</div><p>Цвет рамки и цифра показывают редкость. При слиянии двух одинаковых образцов IV оружие получает усиление. На ранге IV +3 этот вид оружия исчезает из магазина. Продай его, и он снова сможет выпасть.</p><p>Семь мест на витрине заполняются случайно. Иногда выпадают только предметы. Артефакт «Добыча» оставляет в продаже оружие и лечение.</p><h2>В бою</h2><p>Бонусы общего урона, стихий и эффектов по цели складываются. «Пасть бездны» и «Солнечная печь» берут долю оставшегося здоровья отдельно. У громил, вожаков, боссов и элиты эта доля в десять раз меньше.</p><div class="panel keyPanel">'+effects+'</div><h2>Рост героя</h2><p>Выбирай один из четырёх бонусов или предмет. На уровне 5 даётся II, на 10, 15 и 20 — III. С уровня 25 каждый пятый даёт IV. Цифры идут от I до IV.</p><div class="panel keyPanel">'+list+'</div>'+btn('toBook',back,'gold cta'),'codex')
 }
 let bookTab=0,bookTier=0,bookSelected=50;
 function book(group=0,chosen=-1,stay=false,filter=bookTier){
@@ -443,7 +443,7 @@ function buildStats(p,open=false){
   haste:attr(p,'haste')+p.it.rate*15+rackTempo(p)+(p.it.shelling?new Set(p.ws.map(w=>w.g)).size*12:0),
   regen:attr(p,'regen')+p.it.regen*.5+(p.h===4?2/3:0),
   drain:Math.min(100,attr(p,'drain')),mech:(machine(p)-1)*100,
-  dmg:(p.glass?400:0)+(p.glass?5:1)*(attr(p,'dmg')+p.it.pearl*Math.min(45,Math.floor(attr(p,'luck')/10)*3))
+  dmg:(p.glass?400:0)+(p.glass?5:1)*generalDamage(p)
  };
  const rows=coursesFor(p.h).map(([k,label,,unit,,,accent])=>{
   const value=stats[k]??attr(p,k);
@@ -467,19 +467,19 @@ function shop(p,keep){
  if(p.it.locker)h+='<p class="interest">Копировальная лапа готова · ищи ×2</p>';
  h+='<div class="label">'+armLabel(p.h)+' · '+p.ws.length+' / '+p.slots+'</div><div class="wrap racks">'+p.ws.map((a,i)=>armButton('selectGun',p.h,a,i,i===inventory)).join('')+'</div>';
  if(w){
-  const fusion=w.r<6&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
-  const next=fusion?' → '+tierChip(w.r+1)+(p.it.tongs?' +'+money(8*p.it.tongs):''):'';
-  h+='<div class="panel fuse">'+arsenal(p.h)[w.g].name+' · '+tierChip(w.r)+next+(specialRack(p.h)?'<p>'+tint(armDamage(arsenal(p.h)[w.g],armBase(p,w))+' · '+arsenal(p.h)[w.g].desc)+'</p>':'')+'<div class="bar">'+btn('main',p.h===3?'Первой':'В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
+  const fusion=w.r<maxRank&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
+  const next=w.r===maxRank?' · МАКС.':fusion?' → '+tierChip(w.r+1)+(p.it.tongs?' +'+money(8*p.it.tongs):''):'';
+  h+='<div class="panel fuse">'+arsenal(p.h)[w.g].name+' · '+tierChip(w.r)+next+'<p>'+tint(armDamage(arsenal(p.h)[w.g],attackPower(p,w,false))+' · '+(w.r===maxRank?'Снова выпадет только после продажи':arsenal(p.h)[w.g].desc))+'</p>'+'<div class="bar">'+btn('main',p.h===3?'Первой':'В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
  }
  if(specialRack(p.h))h+='<div class="rackNote">'+rackNote(p.h,p.mount)+'</div>';
  h+='<div class="bar">'+btn('style',mountNames(p.h)[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div><div class="stack">';
  p.shop.forEach((a,i)=>{
-  if(!a)return;
-  const isGun=a.g!==undefined,full=p.ws.length>=p.slots,match=isGun&&p.ws.some(w=>w.g===a.g&&w.r===a.r&&w.r<6);
+  if(!a||a.g!==undefined&&mastered(p,a.g))return;
+  const isGun=a.g!==undefined,full=p.ws.length>=p.slots,match=isGun&&p.ws.some(w=>w.g===a.g&&w.r===a.r&&w.r<maxRank);
   const r=isGun?a.r:items[a.key][5];
   let text;
   if(isGun){
-   const gun=arsenal(p.h)[a.g],damage=armDamage(gun,armBase(p,a));
+   const gun=arsenal(p.h)[a.g],damage=armDamage(gun,attackPower(p,a,false));
    const hint=match?(full?'Слияние сразу → '+rankLabel(r+1):'Есть пара'):full?'Нужен слот':gun.desc;
    text=thumb(armArt(p.h,a.g),r)+'<div><b>'+gun.name+'</b><p>'+tint(damage)+' · '+(match?tone('money',hint):tint(hint))+'</p></div>'
   }else text=itemInfo(p.h,a.key,canCopy(p,a.key));

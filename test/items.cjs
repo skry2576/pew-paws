@@ -37,13 +37,13 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
  assert.equal(g.pools.length,1);g.hazards(dt);assert(survivor.poison>0);
  for(let j=0;j<200;j++)g.hazards(dt);
  assert.equal(g.pools.length,0);
- for(let j=0;j<100;j++)g.hurt(p,g.spawn(0,70,0),30,false);
+ for(let j=0;j<100;j++)g.hurt(p,g.spawn(0,70,0),50,false);
  assert.equal(g.pools.length,8)
 }
 {
  const [g,p]=start({anchor:2,skates:1},1);
  for(let i=0;i<42;i++)g.updateHero(p,{},dt);
- g.spawn(0,110,0);let w=p.ws[0];g.shoot(p,w,0,dt);close(g.shots[0].n,48*1.7);close(w.cd,.81);
+ g.spawn(0,110,0);let w=p.ws[0];g.shoot(p,w,0,dt);close(g.shots[0].n,48*1.24);close(w.cd,.81);
  for(let i=0;i<7;i++)g.updateHero(p,{x:1},dt);
  w.cd=0;g.shoot(p,w,0,dt);close(g.shots[1].n,48);close(w.cd,.81/1.2);
 }
@@ -51,9 +51,9 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
  const [g,p]=start({cracker:1,life:1,compass:1});
  let e=g.spawn(0,30,2);e.hp=200;
  for(let i=0;i<5;i++)g.take(p,{g:0,v:1});
- close(e.hp,200-.4*maxhp(p));close(p.xp,5.5);
+ close(e.hp,200-.18*maxhp(p));close(p.xp,5.5);
  for(let i=0;i<5;i++)g.take(p,{g:0,v:1},false);
- close(e.hp,200-.4*maxhp(p));
+ close(e.hp,200-.18*maxhp(p));
  g.loot.push({x:90,y:20,g:1,v:1,age:0});p.compass=dt;g.updateHero(p,{},dt);
  assert(g.loot[0].pull);
 }
@@ -70,7 +70,7 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
  const x=e.x;g.skill(p);assert.equal(g.pets.length,3);assert.equal(g.pets.filter(o=>o.life===7).length,2);
  for(let i=0;i<90;i++)g.updateEnemy(e,dt);
  close(e.x,x);assert(!far.stasis);assert(!boss.stasis&&boss.ice===2);
- g.hurt(p,e,10,false);close(e.hp,e.max-14);for(let i=0;i<40;i++)g.updateEnemy(e,dt);assert(e.x<x);
+ g.hurt(p,e,10,false);close(e.hp,e.max-11.5);for(let i=0;i<40;i++)g.updateEnemy(e,dt);assert(e.x<x);
  g.updatePets(7.01);assert.equal(g.pets.length,1)
 }
 {

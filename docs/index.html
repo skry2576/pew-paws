@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-jp+J4t+c1NJbTvWTbEUk5Wc/s5NGAE9v2WpZeL+xXxw='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-XctvMLp3gsJlCgARP126zd70Rr1Y03R/5fRbovW69Go='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 body{background:radial-gradient(ellipse at top,#433068,#110f24 74%);display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;color:#fff6e4;margin:0;font-family:Arial,sans-serif;font-weight:700;overscroll-behavior:none}
@@ -544,8 +544,8 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
 <section id="view"></section><div id="toast" hidden></div>
 </div>
 <canvas aria-hidden="true" id="sky"></canvas>
-<aside id="desktop" data-build="fe7a4e5f6adb" aria-label="Веб-версия Pew Paws">
- <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 1.8.0</span></div></header>
+<aside id="desktop" data-build="1f2079d981eb" aria-label="Веб-версия Pew Paws">
+ <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 1.9.0</span></div></header>
  <section class="manual">
   <h2>Управление</h2>
   <dl>
@@ -560,10 +560,10 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
  <section class="changes">
   <h2>Что нового</h2>
   <ul id="webNews">
-   <li>Ёкодзуна бьёт вдвое дальше всеми десятью видами оружия. Попробуй посох или катану.</li>
-   <li>Уходи вбок от сиреневой линии. Обычные стрелки больше не оставляют огонь.</li>
-   <li>С 11-й волны появляются элитные миномётчики. Выйди из красного круга до перегрева.</li>
-   <li>В бесконечном режиме натиск растёт после 20-й волны. Голубой щит босса держится 3 секунды.</li>
+   <li>Ёкодзуна сохранил дальность. Бей сериями и отступай с жёлтой дорожки бегуна.</li>
+   <li>Здоровье новых врагов быстрее растёт с уровнем героя. Общий урон и бонусы по цели складываются.</li>
+   <li>Состав магазина случаен. Бывают волны без оружия в продаже.</li>
+   <li>Оружие IV +3 исчезает из магазина до продажи.</li>
   </ul>
  </section>
  <footer><a id="apk" href="https://github.com/skry2576/pew-paws/releases/latest/download/Pew-Paws.apk" rel="noreferrer"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 1h4v5h3v2h-2v2H9v2H7v-2H5V8H3V6h3zM1 11h2v2h10v-2h2v4H1z"/></svg>Скачать APK</a>
@@ -592,7 +592,7 @@ const modes=['Кампания','Путешествие','Бесконечный
 // phone which used to save only the hero, map and mode.
 const difficulties=[
  // name, tint, HP, hit, speed, spawn rate, mortar interval, warning, reward, extra roles
- ['Прогулка','#82efbc',.76,.66,.88,.81,6.6,1.55,0,-1],
+ ['Прогулка','#82efbc',.84,.8,.88,.81,4.3,1.55,0,-1],
  ['Охота','#6bdaff',1,1,1,1,4.05,1.32,0,0],
  ['Штурм','#febb57',1.22,1.21,1.09,1.14,3.6,1.17,6,1],
  ['Кошмар','#ff758a',1.47,1.46,1.18,1.28,3.15,1.04,12,2]
@@ -614,7 +614,7 @@ const talentMax=4;
 const skillTrees=[
  [
   ['Теневые клинки','Крит из оружия наносит 35% урона соседним целям раз в 0,35 с.',r=>'Доп. целей · '+r],
-  ['Острый край','Выстрелы из любого оружия сильнее при крите.',r=>'Урон крита +'+35*r+'%'],
+  ['Острый край','Выстрелы из любого оружия сильнее при крите.',r=>'Урон крита +'+22*r+'%'],
   ['Длинная ночь','Продлевает Тень и неуязвимость.',r=>'Тень · '+seconds(3+.5*r)]
  ],[
   ['Серия прыжков','Каждый прыжок заканчивается взрывом.',r=>'Прыжков · '+(3+r)],
@@ -622,11 +622,11 @@ const skillTrees=[
   ['Громкий след','Расширяет и усиливает взрыв при приземлении.',r=>'Радиус +'+12*r+' · урон +'+25*r+'%']
  ],[
   ['Эхо удара','После удара каждые 0,6 с расходится волна с половиной урона.',r=>'Доп. волн · '+r],
-  ['В упор','Удары оружием сильнее по врагам в радиусе 95.',r=>'Урон вблизи +'+20*r+'%'],
+  ['В упор','Удары оружием сильнее по врагам в радиусе 95.',r=>'Урон вблизи +'+12*r+'%'],
   ['Стойка','Добавляет здоровье, продлевает притяжение и неуязвимость.',r=>'Здоровье +'+15*r+' · '+seconds(3+r*.5)]
  ],[
   ['Батарея','За одно нажатие ставит больше копий твоих устройств.',r=>'Турелей за раз · '+(1+r)],
-  ['Крупный калибр','Усиливает мобильные и стационарные турели.',r=>'Урон турелей +'+20*r+'%'],
+  ['Крупный калибр','Усиливает мобильные и стационарные турели.',r=>'Урон турелей +'+14*r+'%'],
   ['Автономность','Увеличивает время работы установленных турелей.',r=>'Работа турели · '+seconds(18+3*r)]
  ],[
   ['Большая стая','С каждым вызовом приходит больше щенков.',r=>'Щенков · '+(3+r)],
@@ -640,7 +640,7 @@ const turretMounts=['Эскорт','Орбита','Манипуляторы'];
 const mountNames=h=>h===2?dojoStances:h===3?turretMounts:mounts;
 const batterySize=p=>1+talent(p,0);
 const serviceLife=p=>18+3*talent(p,2);
-const sentryPower=p=>p.h===3?1+talent(p,1)*.2:1;
+const sentryPower=p=>p.h===3?1+talent(p,1)*.14:1;
 const kennelSize=p=>3+talent(p,0);
 const rarities=['Обычная','Необычная','Редкая','Легендарная'];
 const tiers=['#f9f5ff','#6ebcff','#ce92ff','#ff6879'];
@@ -664,16 +664,16 @@ const dojoStances=['Натиск','Стойкость','Размах'];
 const stanceNotes=['+15% к скорости ударов','+12% к защите','+18% к радиусу ударов'];
 const martial=[
  // key, label, damage, seconds, reach, full arc in degrees, push, colour, description
- ['fists','Кулаки сумо',29,.28,59,103,78,'#ff9965','Каждый третий удар вдвое сильнее и отталкивает'],
- ['fan','Боевой веер',36,.45,77,192,194,'#ff89bf','Широкий взмах отбрасывает толпу перед тобой'],
- ['spear','Яри',59,.47,112,0,74,'#7df4ee','Длинный выпад пронзает весь ряд врагов'],
- ['maul','Молот ринга',86,.78,86,116,235,'#ffc357','Удар по земле оглушает врагов перед тобой'],
- ['claw','Огненные когти',24,.29,64,113,40,'#ff6a4b','Поджигают врагов на 3 с'],
- ['sword','Катана',49,.44,83,132,61,'#d19bff','Режущая дуга с +20% к шансу крита'],
- ['guard','Щит стража',44,.43,69,137,265,'#72cfff','Толчок щитом сбивает вражеские пули'],
- ['axe','Ледяная секира',62,.56,76,149,99,'#66edff','Рубящий удар замедляет врагов на 40%'],
- ['tonfa','Парные тонфа',26,.42,65,120,53,'#ffe482','Два удара крест-накрест с интервалом 0,18 с'],
- ['staff','Посох бо',47,.6,79,360,134,'#a3ef72','Круговой удар по всем врагам вокруг']
+ ['fists','Кулаки сумо',15,.28,59,103,78,'#ff9965','Каждый третий удар вдвое сильнее и отталкивает'],
+ ['fan','Боевой веер',17,.45,77,192,194,'#ff89bf','Широкий взмах отбрасывает толпу перед тобой'],
+ ['spear','Яри',25,.47,112,0,74,'#7df4ee','Длинный выпад пронзает весь ряд врагов'],
+ ['maul','Молот ринга',27,.78,86,116,235,'#ffc357','Удар по земле оглушает врагов перед тобой'],
+ ['claw','Огненные когти',13,.29,64,113,40,'#ff6a4b','Поджигают врагов на 3 с'],
+ ['sword','Катана',19,.44,83,132,61,'#d19bff','Режущая дуга с +20% к шансу крита'],
+ ['guard','Щит стража',17,.43,69,137,265,'#72cfff','Толчок щитом сбивает вражеские пули'],
+ ['axe','Ледяная секира',21,.56,76,149,99,'#66edff','Рубящий удар замедляет врагов на 40%'],
+ ['tonfa','Парные тонфа',12,.42,65,120,53,'#ffe482','Два удара крест-накрест с интервалом 0,18 с'],
+ ['staff','Посох бо',12,.6,79,360,134,'#a3ef72','Круговой удар по всем врагам вокруг']
 ].map(([key,name,damage,delay,reach,arc,push,color,desc])=>({key,name,damage,delay,reach,arc,push,color,desc,count:key==='tonfa'?2:1}));
 const machines=[
  // key, label, damage, seconds, reach, pulse count, colour, description
@@ -699,18 +699,18 @@ const rackTempo=p=>p.h===2?((p.mount===0?15:0)+p.it.shell*10):p.h===3?p.it.shell
 // retain the listed base reach. Preview and combat share the same calculation.
 const strikeRadius=(reach,stance,bonus=0)=>2*Math.round((reach+clamp(bonus*.12,-6,16))*(stance===2?1.18:1));
 const meleeRange=(p,w)=>strikeRadius(martial[w.g].reach,p.mount,attr(p,'range'));
-const armBase=(p,w)=>{
+const armBase=(p,w,bonus=0)=>{
  const v=arsenal(p.h)[w.g],rank=v.damage*gpower(w.r)+attr(p,'ranged');
- if(p.h===2)return (rank+attr(p,'melee')*.35)*(1+.12*p.it.pierce);
- return p.h===3?rank*engineering(p)*sentryPower(p):rank
+ if(p.h===2)return (rank+attr(p,'melee')*.35)*(1+bonus+.08*p.it.pierce);
+ return p.h===3?rank*engineering(p,bonus)*sentryPower(p):rank*(1+bonus)
 };
 const specialRack=h=>h===2||h===3;
 const items=[
  // key,name,effect,cost,max,rarity,modifiers
- ['power','Порох','+18% к урону всего оружия',18,15,0],
+ ['power','Порох','+8% к урону всего оружия',18,15,0],
  ['rate','Турбина','+15% к скорости стрельбы',19,10,0],
- ['crit','Прицел','+9% к шансу крита',16,8,0],
- ['force','Острый коготь','+55% к урону крита',18,9,1],
+ ['crit','Прицел','+6% к шансу крита',16,8,0],
+ ['force','Острый коготь','+24% к урону крита',18,9,1],
  ['speed','Кеды','+10% к скорости бега',15,6,0],
  ['life','Большое сердце','+25 к здоровью и лечение на 25',18,12,0],
  ['armor','Панцирь','−9% входящего урона, до 54%',23,6,0],
@@ -732,13 +732,13 @@ const items=[
  ['xp','Кристалл','+25% опыта за сбор осколков',18,6,0],
  ['gold','Копилка','+25% к доходу от монет',15,6,0],
  ['luck','Счастливый ус','+8% шанса уклониться от удара',24,5,1],
- ['fin','Палач','+35% урона боссам и элите',17,8,1],
+ ['fin','Палач','+15% урона громилам, вожакам, боссам и элите',17,8,1],
  ['heal','Аптечка','Восстанавливает 45 здоровья',11,9999,0],
  ['star','Сверхновая','Каждый 8-й выстрел запускает взрывной снаряд',31,4,2],
- ['rage','Последний шанс','+40% урона при здоровье ниже половины',18,5,1],
+ ['rage','Последний шанс','+18% урона оружия при здоровье ниже половины',18,5,1],
  ['nova','Контрудар','При получении урона срабатывает импульс',22,5,1],
  ['shell','Скоростной патрон','+22% к скорости полёта снарядов',14,4,0],
- ['mech','Редуктор','+30% урона турелей, дронов и щенков',17,8,0],
+ ['mech','Редуктор','+14% урона турелей, дронов и щенков',17,8,0],
  ['ric','Рикошет','+20% шанса отскока в соседнюю цель',27,5,2],
  ['mint','Снежная буря','Раз в 6 с вызывает волну холода',29,6,1],
  ['heart','Запасная жизнь','Одно возрождение с половиной здоровья',58,1,3],
@@ -748,12 +748,12 @@ const items=[
  ['gills','Жабры титана','−4% урона за каждого отравленного врага рядом, до −20%. При ранении выпускают яд',32,1,1],
  ['sludge','Бочка с тиной','Каждое 5-е убийство оставляет ядовитую лужу на 3 с. Уровень усиливает яд',30,3,1],
  ['skates','Огнеролики','+20% к скорости атаки на бегу',22,3,1],
- ['anchor','Чугунный якорь','+35% урона оружия после 0,6 с без движения',21,3,1],
- ['cracker','Хлопушка','Каждая 5-я находка в бою взрывается. Урон за уровень равен 40% макс. здоровья',28,3,1],
+ ['anchor','Чугунный якорь','+12% урона оружия после 0,6 с без движения',21,3,1],
+ ['cracker','Хлопушка','Каждая 5-я находка в бою взрывается. Урон за уровень равен 18% твоего макс. здоровья',28,3,1],
  ['vault','Золотой краб','В начале волны даёт 15% от остатка монет, до 20 за волну',29,1,1],
  ['stasis','Часы полярника','Способность замораживает врагов поблизости на 2 с и замедляет боссов',37,1,2],
  ['echo','Эхо глубин','Каждый 4-й залп повторяется через 0,18 с с 50% урона за уровень',42,2,2],
- ['quartz','Хрупкий кварц','+40% урона по замедленным и замороженным целям. Каждый 5-й залп охлаждает',23,3,1],
+ ['quartz','Хрупкий кварц','+15% урона по замедленным и замороженным целям. Каждый 5-й залп охлаждает',23,3,1],
  ['sentry','Запасной ствол','При активации способности ставит ещё одну турель на 7 с за уровень',40,2,2],
  ['urchin','Морской ёж','При ранении выпускает 10 пробивных игл. Урон игл растёт с уровнем',22,4,1],
  ['compass','Лунный компас','Каждые 8 с притягивает всю добычу на арене. +10% к опыту',26,1,1],
@@ -762,19 +762,19 @@ const items=[
  ['plush','Мягкая набивка','+18 к здоровью, −2% к скорости бега',14,4,0,{hp:18,pace:-2}],
  ['tea','Иван-чай','+0,8 здоровья в секунду, −3% к урону',15,4,0,{regen:.8,dmg:-3}],
  ['straw','Трубочка','+6% к вампиризму, −2 монеты за волну',17,4,0,{drain:6,harvest:-2}],
- ['match','Копчёный фитиль','+30% к урону стихий, −5 здоровья',15,4,0,{elem:30,hp:-5}],
- ['ram','Лапа боксёра','Удар лапой раз в 1,2 с. +18 к урону вблизи',17,6,0,{melee:18}],
- ['pin','Булавка','+2 урона каждой пуле, −3% к темпу стрельбы',17,5,0,{ranged:2,haste:-3}],
+ ['match','Копчёный фитиль','+16% к урону стихий, −5 здоровья',15,4,0,{elem:16,hp:-5}],
+ ['ram','Лапа боксёра','Удар лапой раз в 1,2 с. +12 к урону вблизи',17,6,0,{melee:12}],
+ ['pin','Булавка','+1 к урону каждой пули, −3% к темпу стрельбы',17,5,0,{ranged:1,haste:-3}],
  ['fan','Карманный фен','+22% к темпу стрельбы, −6% к урону',19,5,0,{haste:22,dmg:-6}],
  ['mintgum','Мятная жвачка','+6% к шансу крита, +10 к дальности',18,4,0,{crit:6,range:10}],
- ['spring','Заводной ключ','+20% к урону механизмов, +3% к темпу стрельбы',17,5,0,{mech:20,haste:3}],
+ ['spring','Заводной ключ','+12% к урону механизмов, +3% к темпу стрельбы',17,5,0,{mech:12,haste:3}],
  ['lens','Дальний глаз','+38 к дальности, −2% к скорости бега',16,4,0,{range:38,pace:-2}],
  ['bowl','Железная миска','−6% входящего урона, −3% к темпу стрельбы',18,4,0,{armor:6,haste:-3}],
  ['soap','Скользкое мыло','+6% к уклонению, +4% к скорости бега',18,4,0,{evade:6,pace:4}],
  ['sock','Гоночный носок','+14% к скорости бега, −10 к дальности',14,3,0,{pace:14,range:-10}],
  ['clover','Счастливый лист','+18 к удаче. Чаще встречаются редкие находки',15,6,0,{luck:18}],
  ['seed','Монетное семя','+7 монет за волну, −2% к урону',16,6,0,{harvest:7,dmg:-2}],
- ['pepper','Огненный перец','+24% к урону, −9 здоровья',19,4,0,{dmg:24,hp:-9}],
+ ['pepper','Огненный перец','+10% к урону, −6 здоровья',19,4,0,{dmg:10,hp:-6}],
  ['hook','Кошкин крюк','Каждая 3-я находка сразу летит к герою',17,1,0],
  ['juice','Сок в пакете','Каждая 8-я находка лечит на 2 за уровень',17,3,0],
  ['fare','Жетон метро','−5% к цене оружия и предметов',18,4,0],
@@ -786,24 +786,24 @@ const items=[
  ['bellows','Кузнечные мехи','Горение поражает врага вдвое чаще',30,1,1],
  ['wick','Шнур салюта','Когда горящий враг погибает, пламя переходит на соседа в радиусе 95',32,1,1],
  ['ribbon','Алая лента','Убийство критом даёт 1 монету с шансом 30% за уровень. До 2 раз в секунду',29,3,1],
- ['pearl','Лунная жемчужина','+3% к урону за каждые 10 удачи, до +45% за уровень',30,2,1],
+ ['pearl','Лунная жемчужина','+2% к урону за каждые 10 удачи, до +20% за уровень',30,2,1],
  ['boot','Шипованная подошва','Уклонение наносит 55 урона вокруг за уровень и отбрасывает врагов',29,3,1],
  ['pillow','Подушка путника','Уклонение лечит на 4 за уровень. +4% к уклонению',31,3,1,{evade:4}],
  ['coral','Белый коралл','Стоя на месте, восстанавливаешь 2 здоровья в секунду за уровень',27,3,1],
  ['bait','Мешок приманки','+12 монет за волну. В начале каждой волны выходят ещё 4 громилы',27,2,1,{harvest:12}],
  ['nail','Хищный шип','Крит пробивает ещё одну цель. −3% к темпу стрельбы',30,1,1,{haste:-3}],
- ['pawprint','След охотника','+30% урона по целям с полным здоровьем за уровень',26,3,1],
+ ['pawprint','След охотника','+12% урона по целям с полным здоровьем за уровень',26,3,1],
  ['plate','Бронедверь','−15% входящего урона за уровень после 0,6 с без движения',31,2,1],
  ['acorn','Янтарный орех','+4 к макс. здоровью при каждом новом уровне героя',32,1,1],
  ['rush','Баллон с газом','После ранения +25% к скорости бега на 3 с за уровень',25,2,1],
- ['lure','Лисья маска','Метка на 4 с после крита. По отмеченной цели +25% урона',33,1,1],
+ ['lure','Лисья маска','Метка на 4 с после крита. По отмеченной цели +12% урона',33,1,1],
  ['scale','Шестерня грозы','Механизмы получают половину бонуса к урону стихий',29,1,1],
  ['vial','Густой сироп','Яд складывается до 8 раз и остаётся на цели ещё 2 с',32,1,1],
  ['tongs','Щипцы мастера','При слиянии оружия возвращают 8 монет за уровень',30,3,1],
  // 90–107. Build-defining passives and three linked signal parts.
- ['cannon','Фарфоровая пушка','+55% к урону. Входящий урон выше на 10%',43,2,2,{dmg:55,armor:-10}],
+ ['cannon','Фарфоровая пушка','+24% к урону. Входящий урон выше на 10%',43,2,2,{dmg:24,armor:-10}],
  ['crowd','Громкоговоритель','+1% к темпу стрельбы за каждого врага в радиусе 200, до +60%',46,1,2],
- ['runner','Беговое колесо','Бонус к скорости бега также усиливает урон оружия',39,1,2],
+ ['runner','Беговое колесо','Половина бонуса к скорости бега усиливает урон оружия, до +25%',39,1,2],
  ['snow','Хрустальный снег','Убийство замедленной цели даёт ледяной взрыв на 38 урона за уровень',42,3,2],
  ['mist','Ядовитый туман','Убийство отравленной цели заражает врагов в радиусе 90',42,1,2],
  ['clock','Тахометр','+3% к темпу стрельбы в секунду, до +60%. Ранение сбрасывает бонус',42,1,2],
@@ -814,24 +814,24 @@ const items=[
  ['tower','Грозовой маяк','С начала волны ставит башню. Молния бьёт до 4 целей каждые 1,3 с',49,1,2],
  ['flask','Термошок','Огонь по охлаждённой цели вызывает взрыв на 60 урона раз в секунду',45,1,2],
  ['transmit','Сигнал • Антенна','+22 к дальности и ещё +22 за каждую другую часть «Сигнала»',38,1,2],
- ['amplify','Сигнал • Усилитель','+20% к урону и ещё +20% за каждую другую часть «Сигнала»',44,1,2],
+ ['amplify','Сигнал • Усилитель','+10% к урону и ещё +10% за каждую другую часть «Сигнала»',44,1,2],
  ['battery','Сигнал • Батарея','+18% к темпу стрельбы и ещё +18% за каждую другую часть «Сигнала»',43,1,2],
  ['meteor','Звёздный дождь','Каждое 12-е убийство вызывает 3 взрыва по 55 урона за уровень',46,2,2],
  ['shelling','Мастерская','+12% к темпу стрельбы за каждый разный вид оружия',45,1,2],
  ['carrot','Красный маячок','Один раз за волну при здоровье ниже 40% замораживает толпу на 3 с. Боссы замедляются',45,1,2],
  // 108–119. Legendary relics.
  ['press','Звёздный пресс','Перед каждым магазином бесплатно усиливает одно из самых слабых орудий',85,1,3],
- ['abyss','Пасть бездны','Крит снимает ещё 9% текущего здоровья цели. У боссов и элиты — 1%',76,1,3],
- ['ember','Солнечная печь','Каждый удар огня при горении снимает ещё 5% текущего здоровья. У боссов и элиты — 0,5%',75,1,3],
+ ['abyss','Пасть бездны','Крит снимает 3% текущего здоровья, у сильных врагов 0,3%. Раз в 0,5 с на цель',76,1,3],
+ ['ember','Солнечная печь','Горение снимает ещё 1,5% текущего здоровья, у сильных врагов 0,15%. Раз в 0,5 с на цель',75,1,3],
  ['pollen','Золотая пыльца','Вся добыча сразу летит к герою. +20 к удаче',68,1,3,{luck:20}],
  ['salvo','Орган залпа','Каждый 5-й выстрел выпускает 4 дополнительных снаряда',78,1,3],
  ['phoenix','Алый феникс','Раз за волну спасает от гибели, лечит на 30% и взрывается на 200 урона',88,1,3],
- ['crown','Солнечная корона','После каждой волны +4 к здоровью и +4% к урону до конца забега',71,1,3],
+ ['crown','Солнечная корона','После каждой волны +4 к здоровью и +2% к урону до конца забега',71,1,3],
  ['mirrorbot','Робот-двойник','Дрон копирует сильнейшую пушку и стреляет с 60% её базового урона',87,1,3],
  ['comet','Кометные коньки','На бегу оставляют огненный след. +12% к скорости бега',69,1,3,{pace:12}],
  ['mantle','Мантия затмения','+18% к уклонению. После уклонения все выстрелы критические в течение 1 с',76,1,3,{evade:18}],
  ['medal','Медаль наставника','+50% ко всем следующим улучшениям характеристик при повышении уровня',80,1,3],
- ['heartcore','Сердце реактора','+60 здоровья. Молния, яд и горение дополнительно наносят 6% твоего макс. здоровья',90,1,3,{hp:60}]
+ ['heartcore','Сердце реактора','+60 здоровья. Молния, яд и горение дополнительно наносят 3% твоего макс. здоровья',90,1,3,{hp:60}]
 ];
 const mod=(a,b)=>((a%b)+b)%b, clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),rand=(l,h)=>l+Math.random()*(h-l), pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -869,7 +869,7 @@ const enemyGifts=['Панцирь','Спринт','Ярость','Колчан']
 const boosts=[
  ['Регенерация',8,'#68f6b0',7,'+4 здоровья в секунду',1],
  ['Форсаж',7,'#ffd35b',1,'+65% к скорости атаки',1],
- ['Ярость',8,'#ff805d',0,'+55% к урону',1],
+ ['Ярость',8,'#ff805d',0,'+20% к урону',1],
  ['Щит',3,'#86d9ff',21,'Неуязвимость',2],
  ['Магнит',6,'#cf91ff',8,'Притягивает всю добычу',2],
  ['Спринт',7,'#5ffff5',4,'+35% к скорости бега',0],
@@ -879,22 +879,22 @@ const boosts=[
 // Mutation slots are permanent for the current run, unlike timed pick-ups.
 const mutations=[
  ['wings','Стрекоза','+22% к скорости бега и +8% к уклонению. За спиной вырастают крылья.','#6be4ff',{pace:22,evade:8}],
- ['horn','Таран','+32 к ближнему бою. Рога наносят дополнительный удар каждые 2 с.','#ffc674',{melee:32}],
+ ['horn','Таран','+20 к ближнему бою. Рога наносят дополнительный удар каждые 2 с.','#ffc674',{melee:20}],
  ['shell','Панцирь','+35 здоровья и +12% к защите. Спину закрывают костяные пластины.','#82f4b8',{hp:35,armor:12}],
  ['eye','Третий глаз','+16% к шансу крита и +55 к дальности. На лбу открывается глаз.','#ff9fc7',{crit:16,range:55}],
  ['tail','Ядовитое жало','Каждое третье попадание отравляет цель. Появляется хвост с жалом.','#b6ef5f',{}],
- ['prism','Кристаллы','+42% к силе стихий. Гребень каждые 4 с выпускает ледяные осколки.','#b6b4ff',{elem:42}],
+ ['prism','Кристаллы','+24% к силе стихий. Гребень каждые 4 с выпускает ледяные осколки.','#b6b4ff',{elem:24}],
  ['spore','Грибница','+2 здоровья в секунду. На голове растут светящиеся грибы.','#6bf8b0',{regen:2}],
- ['claw','Когти','+20% к урону и +10% к вампиризму. На лапах вырастают когти.','#ff8499',{dmg:20,drain:10}],
+ ['claw','Когти','+12% к урону и +10% к вампиризму. На лапах вырастают когти.','#ff8499',{dmg:12,drain:10}],
  ['gill','Жабры','Умение заряжается на 30% быстрее. На щеках появляются плавники.','#6ff7e0',{}],
- ['coil','Антенны','+40% к инженерии. Усики бьют цепной молнией каждые 3 с.','#fbda65',{mech:40}],
+ ['coil','Антенны','+24% к инженерии. Усики бьют цепной молнией каждые 3 с.','#fbda65',{mech:24}],
  ['fin','Реактор','+30% к скорости атаки. На спине пульсируют огненные лопасти.','#ff9352',{haste:30}],
  ['halo','Звёздная пыль','+40 к удаче, +12 монет после волны. Над головой вращается созвездие.','#ffe578',{luck:40,harvest:12}]
 ];
 const mutationCost=p=>p.mutations.length?Math.min(80,16+8*p.mutations.length):0;
 const mutated=(p,i)=>p.mutations?.includes(i);
 const activeBoost=(p,i)=>(p.boosts?.[i]||0)>0;
-const boostValue={regen:[0,4],haste:[1,65],dmg:[2,55],pace:[5,35]};
+const boostValue={regen:[0,4],haste:[1,65],dmg:[2,20],pace:[5,35]};
 const validGift=i=>Number.isInteger(i)&&i>=0&&i<items.length&&items[i][0]!=='heal';
 const claimable=(p,i)=>validGift(i)&&p.it[items[i][0]]<items[i][4];
 const usableSeal=(p,r)=>items.some((a,i)=>a[5]===r&&claimable(p,i));
@@ -906,9 +906,12 @@ const slotsCost=p=>20+(p.slots-2)*15;
 const rollCost=p=>p.it.voucher&&p.roll===0?0:6+p.roll*3;
 const interest=p=>p.it.vault?Math.min(20,Math.floor(p.coins*.15)):0;
 const gunCost=(g,r)=>Math.ceil((23+(g>=3?5:0))*1.52**r);
-const gpower=r=>[1,1.86,3.4,6.2,11.2,20,37][r];
+const rankPower=[1,1.55,2.55,4.4,7.7,13.6,24];
+const maxRank=rankPower.length-1,gpower=r=>rankPower[r];
+const mastered=(p,g)=>p.ws.some(w=>w.g===g&&w.r>=maxRank);
+const weaponPool=p=>arsenal(p.h).map((_,i)=>i).filter(i=>!mastered(p,i));
 // Four equipment rarities. Red weapons can be reinforced three more times.
-// Existing saves keep their weapon rank, damage and number of merges.
+// The last three upgrades keep a red border and add a reinforcement number.
 const rankTier=r=>Math.min(3,r), numerals=['I','II','III','IV'];
 const rankLabel=r=>numerals[rankTier(r)]+(r>3?' +'+(r-3):'');
 const rarityOf=r=>rankLabel(r)+' · '+rarities[rankTier(r)];
@@ -922,13 +925,13 @@ const training=[
  ['hp','Здоровье',[12,22,34,50],'',5,'Максимум и текущее здоровье','heal'],
  ['regen','Регенерация',[.5,1,1.5,2.4],'/с',7,'Восстановление здоровья в бою','heal'],
  ['drain','Вампиризм',[4,7,11,16],'%',15,'Шанс вернуть 1 здоровье при попадании, до 6 раз в секунду','heal'],
- ['dmg','Общий урон',[10,16,24,36],'%',0,'Усиливает любой урон героя','normal'],
- ['melee','Ближний бой',[14,28,46,72],'',54,'Удар лапой вокруг героя каждые 1,2 с. Усиливает лезвия','melee'],
+ ['dmg','Общий урон',[6,10,15,22],'%',0,'Усиливает любой урон героя','normal'],
+ ['melee','Ближний бой',[10,18,30,46],'',54,'Удар лапой вокруг героя каждые 1,2 с. Усиливает лезвия','melee'],
  ['ranged','Стрельба',[1,2,4,7],'',55,'Дополнительный урон каждой пуле','normal'],
- ['elem','Сила стихий',[20,36,55,85],'%',53,'Огонь, холод, яд, электричество и плазма','fire'],
+ ['elem','Сила стихий',[12,21,32,50],'%',53,'Огонь, холод, яд, электричество и плазма','fire'],
  ['haste','Скорострельность',[10,16,24,38],'%',1,'Чаще стреляет всё оружие','normal'],
  ['crit','Шанс крита',[4,7,11,16],'%',2,'Вероятность критического выстрела','crit'],
- ['mech','Инженерия',[22,40,65,100],'%',31,'Урон дронов, турелей, мин и щенков','mech'],
+ ['mech','Инженерия',[12,22,36,55],'%',31,'Урон дронов, турелей, мин и щенков','mech'],
  ['range','Дальность',[18,32,50,76],'',59,'Радиус поиска цели для оружия','normal'],
  ['armor','Защита',[4,7,11,16],'%',6,'Снижение входящего урона до 75%','evade'],
  ['evade','Уклонение',[4,7,11,16],'%',24,'Шанс избежать урона до 70%','evade'],
@@ -940,40 +943,40 @@ const training=[
 // The saved ID, price, stack cap and rarity stay stable when a new wave
 // changes class. Pick one description for every place an item is shown.
 const closeGear={
- crit:['Чутьё бойца','+9% к шансу крита'],
- ram:['Лапа боксёра','+18 к ближнему бою. Усиливает атаки оружия и удар лапой каждые 1,2 с'],
- power:['Мел сумоиста','+18% к урону всего оружия'],
- pierce:['Тяжёлый сердечник','+12% к силе каждого удара'],
- multi:['Раздвоитель','+45% к урону каждого удара'],
+ crit:['Чутьё бойца','+6% к шансу крита'],
+ ram:['Лапа боксёра','+12 к ближнему бою. Усиливает атаки оружия и удар лапой каждые 1,2 с'],
+ power:['Мел сумоиста','+8% к урону всего оружия'],
+ pierce:['Тяжёлый сердечник','+8% к силе каждого удара'],
+ multi:['Раздвоитель','+24% к урону каждого удара'],
  drone:['Железный спутник','Вращается вокруг тебя и таранит врагов вблизи'],
  star:['Сверхновая','Каждый 8-й удар взрывается вокруг тебя. Улучшения сокращают интервал'],
  shell:['Бинты бойца','+10% к скорости ударов'],
- mech:['Редуктор','+30% урона спутникам, питомцам, тяжёлой пяте, грозовой ладони и двойнику'],
+ mech:['Редуктор','+14% урона спутникам, питомцам, тяжёлой пяте, грозовой ладони и двойнику'],
  ric:['Отмашка','+20% шанса задеть ещё одну цель в пределах удара'],
  boom:['Топот','Если враг рядом, раз в 4 с наносит 65 урона за уровень и отталкивает'],
  sentry:['Барабан ринга','+1 дополнительная волна с половиной урона после «Землетрясения»'],
  urchin:['Морской ёж','При ранении отталкивает врагов вокруг и наносит по 38 урона за уровень'],
  mine:['Тяжёлая пята','Топот раз в 4 с. По 70 урона за уровень всем вокруг'],
- nail:['Хищный шип','+20% к силе критического удара, −3% к скорости атак'],
- cannon:['Фарфоровый кастет','+55% к урону. Входящий урон выше на 10%'],
+ nail:['Хищный шип','+12% к силе критического удара, −3% к скорости атак'],
+ cannon:['Фарфоровый кастет','+24% к урону. Входящий урон выше на 10%'],
  gyro:['Гиростабилизатор','+7% к шансу крита. Спутники и грозовая ладонь тоже могут наносить критический урон'],
  tower:['Грозовая ладонь','Раз в 1,3 с бьёт ближнюю цель и передаёт разряд ещё трём врагам'],
- salvo:['Тяжёлый замах','Каждый 5-й удар получает +180% к урону'],
+ salvo:['Тяжёлый замах','Каждый 5-й удар получает +96% к урону'],
  mirrorbot:['Теневой двойник','Вблизи повторяет атаку сильнейшего оружия с 60% базового урона']
 };
 const workshopGear={
- power:['Силовой привод','+18% к урону всех устройств'],
+ power:['Силовой привод','+8% к урону всех устройств'],
  boom:['Подрывной модуль','Каждые 4 с вызывает взрыв под ближайшим врагом. По 65 урона за уровень'],
- cannon:['Хрупкий реактор','+55% к урону. Входящий урон выше на 10%'],
- ram:['Гидравлическая клешня','+18 к гидравлике. Клешня бьёт вокруг тебя раз в 1,2 с'],
- mech:['Редуктор','+30% к урону всех установок, дронов и питомцев'],
- pierce:['Сердечник','+1 пробитие для гвоздей и ракет. +12% урона для остальных устройств'],
- multi:['Раздвоитель','+1 снаряд. Для устройств без снарядов +45% к урону'],
+ cannon:['Хрупкий реактор','+24% к урону. Входящий урон выше на 10%'],
+ ram:['Гидравлическая клешня','+12 к гидравлике. Клешня бьёт вокруг тебя раз в 1,2 с'],
+ mech:['Редуктор','+14% к урону всех установок, дронов и питомцев'],
+ pierce:['Сердечник','+1 пробитие для гвоздей и ракет. +8% урона для остальных устройств'],
+ multi:['Раздвоитель','+1 снаряд. Для устройств без снарядов +24% к урону'],
  star:['Сверхновая','Каждая 8-я атака вызывает взрыв. Улучшения сокращают интервал'],
  shell:['Сервопривод','+8% к темпу атаки устройств. Снаряды летят и мины взводятся на 22% быстрее'],
  sentry:['Запасная опора','За каждый уровень умение ставит ещё одну копию устройства на 7 с'],
- nail:['Хищный шип','Крит даёт +1 пробитие гвоздям и ракетам, остальным +20% урона. −3% к темпу атак'],
- salvo:['Орган залпа','Каждая 5-я атака даёт ещё 4 снаряда или +180% к урону для устройств без снарядов'],
+ nail:['Хищный шип','Крит даёт +1 пробитие гвоздям и ракетам, остальным +12% урона. −3% к темпу атак'],
+ salvo:['Орган залпа','Каждая 5-я атака даёт ещё 4 снаряда или +96% к урону для устройств без снарядов'],
  mirrorbot:['Робот-двойник','Дрон использует сильнейшее устройство с 60% его урона']
 };
 function rackItems(overrides){
@@ -1074,14 +1077,18 @@ function rebuildGear(p){
  if(linked(p,'drive'))m.mech=(m.mech||0)+20;
  const signal=a.transmit+a.amplify+a.battery;
  if(a.transmit)m.range=(m.range||0)+signal*22;
- if(a.amplify)m.dmg=(m.dmg||0)+signal*20;
+ if(a.amplify)m.dmg=(m.dmg||0)+signal*10;
  if(a.battery)m.haste=(m.haste||0)+signal*18
 }
 const pace=p=>p.it.speed*10+attr(p,'pace');
 const shieldPct=p=>Math.min(75,stanceGuard(p)+p.it.armor*9+attr(p,'armor')+(p.planted>=.6?p.it.plate*15:0));
 const dodgePct=p=>Math.min(70,p.it.luck*8+attr(p,'evade'));
-const critPct=p=>Math.min(100,5+(p.h===0?20:0)+9*p.it.crit+attr(p,'crit'));
-const element=p=>1+attr(p,'elem')/100;
+const critPct=p=>Math.min(100,5+(p.h===0?20:0)+6*p.it.crit+attr(p,'crit'));
+// Outgoing damage, target conditions and elements share one additive pool.
+// The attributes panel uses the same calculation as an unmarked hit.
+const generalDamage=p=>attr(p,'dmg')+p.it.pearl*clamp(Math.floor(attr(p,'luck')/10)*2,0,20);
+const powder=p=>p.it.power*.08;
+const critScale=(p,shot=false)=>2+p.it.force*.24+(shot&&p.h===0?talent(p,1)*.22:0);
 function canCopy(p,i){
  const [key,,,,cap]=items[i];
  return p.it.locker&&key!=='heal'&&key!=='locker'&&p.it[key]+1<cap
@@ -1198,10 +1205,35 @@ function rateScale(p){
   (it.clock?Math.min(.6,(p.unhurt||0)*.03):0)+(it.shelling?new Set(p.ws.map(x=>x.g)).size*.12:0);
  return Math.max(.4,1+haste)
 }
-function attackPower(p,w){
+function attackPower(p,w,standing=true){
  const it=p.it;
- return armBase(p,w)*(1+it.power*.18+(it.runner?Math.max(0,pace(p))*.01:0)+
-  (p.planted>=.6?it.anchor*.35:0)+(p.hp<maxhp(p)*.5?it.rage*.4:0))
+ const roll=it.runner?clamp(pace(p)*.005,0,.25):0;
+ const bonus=powder(p)+roll+(standing&&p.planted>=.6?it.anchor*.12:0)+(p.hp<maxhp(p)*.5?it.rage*.18:0);
+ return armBase(p,w,bonus)
+}
+// Only the source and the enemy share this cooldown. A shotgun or a row of
+// turrets can hit several targets, without stripping one life bar per volley.
+function healthSlice(p,e,key,t,fraction){
+ const k=key+p.id;
+ if(t+1e-7<e[k])return 0;
+ e[k]=t+.5;
+ return e.hp*fraction*(eliteTarget(e)?.1:1)
+}
+function hitBonus(p,e,crit,kind){
+ const it=p.it,cold=e.ice>0||e.stasis>0,elite=eliteTarget(e);
+ let pct=generalDamage(p);
+ if(crit&&linked(p,'duel'))pct+=15;
+ if(elite){
+  pct+=15*it.fin;
+  if(e.mark>0&&linked(p,'hunt'))pct+=25
+ }
+ if(p.motion>.6&&linked(p,'stride'))pct+=12;
+ if(cold)pct+=15*it.quartz+(linked(p,'ice')?15:0);
+ if(linked(p,'ring')&&dist(p,e)<=95)pct+=15;
+ if(e.mark>0)pct+=12;
+ if(e.hp===e.max)pct+=12*it.pawprint;
+ if(kind==='fire'||kind==='shock'||kind==='ice'||kind==='poison'||kind==='plasma')pct+=attr(p,'elem');
+ return Math.max(.2,1+pct*.01)
 }
 function inCut(x,y,dir,length,arc,e){
  const dx=e.x-x,dy=e.y-y,r=e.rad||0;
@@ -1215,6 +1247,12 @@ function inCut(x,y,dir,length,arc,e){
 }
 const fireDuration=3.64,beamDuration=5.4;
 const emberLife=z=>z.beam?beamDuration:z.hot?fireDuration:.14;
+// HP rises quickly with the early levels. Speed and damage keep the slower
+// curve, so picking up experience never causes a sudden jump in enemy hits.
+function levelHealth(gain){
+ return 1+.12*Math.min(gain,10)+.045*clamp(gain-10,0,10)+
+  .016*clamp(gain-20,0,50)+.003*Math.max(0,gain-70)
+}
 const eliteWave=11,wardTime=3,railWidth=17,railTail=96;
 // Ordinary marksmen fire a single telegraphed shot. The lane is fixed
 // at launch, including when its shooter moves or dies before impact.
@@ -1437,7 +1475,7 @@ class Game{
   this.dur=Math.min(34,21+this.wave);this.spawnCD=.4;this.bossIn=this.wave%5===0;this.elite=this.wave%((this.mode===0)?20:10)===0;
   this.d=this.wave;
   this.formation=formationFor(this.wave);
-  this.nextShell=[6,2.75,2.38,2][this.difficulty];this.volley=0;this.shells=[];
+  this.nextRush=2;this.nextShell=[3.2,2.75,2.38,2][this.difficulty];this.volley=0;this.shells=[];
   this.nextLeader=this.wave>=4-difficulties[this.difficulty].advance?this.dur*.31:this.dur+1;
   this.prepareWave();
   for(const p of this.ps){
@@ -1474,10 +1512,11 @@ class Game{
   const levels=.041*Math.min(20,party)+.012*Math.min(50,Math.max(0,party-20));
   const stage=Math.max(0,this.d-2);
   const heat=clamp((this.time/this.dur-.45)/.55,0,1);
-  const endless=Math.max(0,this.wave-40),depth=endlessDepth(this.mode,this.wave);
+  const age=this.d-1,depth=endlessDepth(this.mode,this.wave);
   const surge=Math.min(3.15,Math.max(0,this.wave-3)*.154)*[.52,1,1.16,1.30][this.difficulty];
   return {
-   health:(1+levels)*(1+.23*stage+.006*stage*stage)*(1+heat*.22)*(1+surge)*(1+endless*.02),
+   // One curve for waves, instead of multiplying several polynomial ramps.
+   health:levelHealth(party)*(1+age*(.105+age*(.014+.00165*age)))*(1+heat*.22),
    force:(1+.23*levels+.019*stage+heat*.14)*(1+.1*depth),
    pace:1+.055*levels+.058*surge+.12*depth/(2+depth),
    reload:1+.12*depth
@@ -1560,6 +1599,10 @@ class Game{
   const veteran=d>=eliteWave&&(this.volley%2===0||this.mode===2&&d>(this.difficulty?40:20)&&this.volley%6===3);
   const cross=this.volley%4>=2;
   const leader=this.time>=this.nextLeader;
+  // A yellow lane teaches side-stepping before ranged packs appear.
+  // Replace one normal spawn. A call from a marksman goes first.
+  const advance=d<=2&&this.time>=this.nextRush&&!squad;
+  if(advance)this.nextRush+=2.55;
   let made=0;
   for(let i=0;i<count&&this.en.length<swarmLimit;i++){
    const q=party[(this.volley+i)%party.length];
@@ -1569,7 +1612,8 @@ class Game{
    const ranged=band>=3?(f===2?.23:.082):0;
    const fast=this.time>4||band>1?(f===1?.41:.2):0;
    const gunner=squad&&i<party.length;
-   const kind=gunner?3:chance<heavy?2:chance<heavy+ranged?3:chance<heavy+ranged+fast?1:0;
+   const lead=advance&&i===0;
+   const kind=gunner?3:lead?1:chance<heavy?2:chance<heavy+ranged?3:chance<heavy+ranged+fast?1:0;
    const distance=gunner?187:Math.min(385,212/Math.max(.55,Math.abs(cos(a))));
    const e=this.spawn(a,distance,kind,false,q);
    if(!e)break;
@@ -1581,8 +1625,8 @@ class Game{
     e.chief=true;e.hp=e.max=e.max*(3.8+.35*this.difficulty);
     e.force*=1.22;e.speed*=1.09;e.rad+=3;
     this.nextLeader+=Math.max(4.8,10-this.difficulty*1.5-.15*d)
-   }else if(e.kind===1&&band>=2&&Math.random()<(f===1?.44:.18)){
-    e.rush=true
+   }else if(e.kind===1&&(lead||band>=2&&Math.random()<(f===1?.32:.13))){
+    e.rush=true;e.hp=e.max=e.max*3.2
    }
   }
   // At the mobile population limit, call on a living shooter instead of
@@ -1599,8 +1643,8 @@ class Game{
  spawn(a,d,kind,unique=false,target=null){
   if(kind!==4&&!unique&&this.kin>=0)kind=this.kin;
   let p=target??pick(this.ps.filter(p=>p.hp>0));if(!p)return;
-  let boss=kind===4,scalar=1+(this.d-1)*.132+Math.pow(Math.max(0,this.d-9),1.72)*.034;
-  let hp=[21,14,57,34,this.elite?610:330][kind]*scalar*(this.ps.length===2?1.45:1)*hpScale;
+  const boss=kind===4;
+  let hp=[29,20,72,43,this.elite?610:330][kind]*(this.ps.length===2?1.45:1)*hpScale;
   const scale=this.pressure(),profile=difficulties[this.difficulty];
   hp*=scale.health*profile.hp;
   if(boss)hp*=1+Math.min(4.8,(this.wave-1)*.62);
@@ -1662,29 +1706,16 @@ class Game{
  }
  hurt(p,e,n,crit=false,kind='normal',hpBonus=0){
   if(!e||e.hp<=0||!p)return;
-  const it=p.it,elite=eliteTarget(e);
-  if(crit&&linked(p,'duel'))n*=1.15;
-  if(elite&&e.mark>0&&linked(p,'hunt'))n*=1.25;
-  if(p.motion>.6&&linked(p,'stride'))n*=1.12;
-  if((e.ice>0||e.stasis>0)&&linked(p,'ice'))n*=1.15;
-  if(linked(p,'ring')&&dist(p,e)<=95)n*=1.15;
-  if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=maxhp(p)*.06;
-  if(elite)n*=1+it.fin*.35;
-  if(it.quartz&&(e.ice>0||e.stasis>0))n*=1+.4*it.quartz;
-  if(e.mark>0)n*=1.25;
-  if(it.pawprint&&e.hp===e.max)n*=1+.3*it.pawprint;
-  if(kind==='fire'||kind==='shock'||kind==='ice'||kind==='poison'||kind==='plasma'){
-   n*=element(p)
-  }
-  const luck=it.pearl?it.pearl*Math.min(.45,Math.floor(attr(p,'luck')/10)*.03):0;
-  n*=Math.max(.2,1+attr(p,'dmg')*.01+luck);
+  const it=p.it;
+  if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=maxhp(p)*.03;
+  n*=hitBonus(p,e,crit,kind);
   if(crit&&it.lure)e.mark=4;
   if(p.glass)n*=5;
   // Overtime is a duel. The boss continues attacking, but its defence
   // crumbles so underpowered loadouts are not stuck chipping at it forever.
   if(e.boss&&this.mode===2&&this.wave>20&&this.time>this.dur)n*=1+((this.time-this.dur)/10)**2;
   // The quoted fractions of remaining life do not scale with damage buffs.
-  if(crit&&it.abyss)n+=e.hp*(elite?.01:.09);
+  if(crit&&it.abyss)n+=healthSlice(p,e,'abyss',this.t,.03);
   n+=hpBonus;
   // The blue half of a late boss's bar is protected only during its entrance.
   if(e.ward>0){
@@ -1779,10 +1810,10 @@ class Game{
   this.effect('float',p.x+8,p.y-48,powerColors.ouch,lost,0);
   if(p.it.carrot&&!p.frozen&&p.hp<maxhp(p)*.4){p.frozen=true;this.freeze(p,350,3)}
   if(p.it.urchin){
-   if(p.h===2)this.bomb(p,p.x,p.y,82,38*p.it.urchin*(1+p.it.power*.18),'#ec89fa',176,'melee');
+   if(p.h===2)this.bomb(p,p.x,p.y,82,38*p.it.urchin*(1+powder(p)),'#ec89fa',176,'melee');
    else for(let i=0;i<10;i++){
     const a=i*TAU/10+this.t;
-    this.launch(p,p,a,2,19*p.it.urchin*(1+p.it.power*.18),false,false,true)
+    this.launch(p,p,a,2,19*p.it.urchin*(1+powder(p)),false,false,true)
    }
    this.effect('ring',p.x,p.y,'#ec89fa',52)
   }
@@ -1832,7 +1863,7 @@ class Game{
   if(p.h===2){
    p.special=p.inv=3+.5*talent(p,2);
    p.afters=talent(p,0)+p.it.sentry;p.afterCD=.6;
-   this.bomb(p,p.x,p.y,148,140*(1+p.it.power*.18),'#ffd461',0,'melee')
+   this.bomb(p,p.x,p.y,148,140*(1+powder(p)),'#ffd461',0,'melee')
   }
   if(p.h===3)this.deploy(p,batterySize(p),serviceLife(p));
   if(p.h!==2&&p.it.sentry)this.deploy(p,p.it.sentry,7,p.h===3?batterySize(p):0,true);
@@ -1895,7 +1926,7 @@ class Game{
     const crit=p.dark>0||Math.random()<(critPct(p)+(def.key==='sword'?20:0))*.01;
     const heavy=def.key==='fists'&&w.n%3===0;
     const extra=it.multi+(w.r>=5?1:0)+(it.salvo&&w.n%5===0?4:0);
-    const n=attackPower(p,w)*(heavy?2:1)*(crit?2+it.force*.55:1)*(1+extra*.45+(crit?it.nail*.2:0));
+    const n=attackPower(p,w)*(heavy?2:1)*(crit?critScale(p):1)*(1+extra*.24+(crit?it.nail*.12:0));
     const blow={g:w.g,a:w.a,n,crit,heavy,chill:it.quartz&&w.n%5===0,
      boost:it.star>0&&w.n%Math.max(2,9-it.star)===0,side:w.n%2?1:-1,off:i>0};
     this.strike(p,blow);
@@ -1941,11 +1972,11 @@ class Game{
   let first=null;
   for(const e of this.en){
    if(e.hp<=0||!inCut(p.x,p.y,v.a,length,d.arc,e))continue;
-   const n=v.n*(dist(p,e)<=95?1+talent(p,1)*.2:1);
+   const n=v.n*(dist(p,e)<=95?1+talent(p,1)*.12:1);
    if(!first)first=e;
    if(d.key==='maul'&&!e.boss)e.stasis=Math.max(e.stasis,.42);
    if(d.key==='claw')this.ignite(p,e,n*.24);
-   const push=d.push*(e.boss?.1:1)*(v.heavy?4:1),a=angle(p,e);
+   const push=d.push*(e.boss?.1:e.kind===2?.2:.68)*(v.heavy?4:1),a=angle(p,e);
    e.knx=cos(a)*push;e.kny=sin(a)*push;
    this.weaponHit(p,e,n,v.crit,'melee',cold)
   }
@@ -1976,7 +2007,7 @@ class Game{
    w.foe=e.id
   }
   const crit=p.dark>0||(!fixed||it.gyro>0)&&Math.random()<critPct(p)*.01;
-  const n=attackPower(p,w)*(mirror?.6:fixed?.72:1)*(crit?2+it.force*.55:1)*(1+(w.heat||0)*.125);
+  const n=attackPower(p,w)*(mirror?.6:fixed?.72:1)*(crit?critScale(p):1)*(1+(w.heat||0)*.125);
   const v={owner:p.id,x:o.x,y:o.y,a:w.a,g:w.g,n,crit,reach,foe:e.id,tx:e.x,ty:e.y,
    boost:it.star>0&&w.n%Math.max(2,9-it.star)===0,chill:it.quartz&&w.n%5===0,
    freeze:w.n%3===0,extra:it.multi+(w.r>=5?1:0)+(it.salvo&&w.n%5===0?4:0)};
@@ -2003,12 +2034,12 @@ class Game{
     if(z)used.push(z.id);
     this.shots.push({owner:p.id,x:v.x+dx*l-dy*separation,y:v.y+dy*l+dx*separation,a,
      dx:cos(a)*speed,dy:sin(a)*speed,g:saw?9:rocket?3:0,t:saw?run*2:run,hits:[],pet:true,
-     device:v.g,n:v.n*(saw?1+.12*it.pierce+(v.crit?it.nail*.2:0):1),crit:v.crit,chill:v.chill,blast:v.boost?62:rocket?43:0,
+     device:v.g,n:v.n*(saw?1+.08*it.pierce+(v.crit?it.nail*.12:0):1),crit:v.crit,chill:v.chill,blast:v.boost?62:rocket?43:0,
      pierce:saw?999:it.pierce+(v.crit?it.nail:0),turn:saw?run:0,seek:z?.id})
    }
    this.effect('pulse',ox,oy,d.color,v.a,v.g);return
   }
-  const n=v.n*(1+v.extra*.45+.12*it.pierce+(v.crit?it.nail*.2:0));
+  const n=v.n*(1+v.extra*.24+.08*it.pierce+(v.crit?it.nail*.12:0));
   const ray=(endX,endY,width)=>{
    this.effect('ray',ox,oy,d.color,endX,endY).size=width
   };
@@ -2100,7 +2131,7 @@ class Game{
   const damage=attackPower(p,w);
   for(let j=0;j<count;j++){
    const crit=(p.h===0&&p.special>0)||p.dark>0||Math.random()<critPct(p)*.01;
-   const dmg=damage*(crit?2+it.force*.55+(p.h===0?talent(p,1)*.35:0):1);
+   const dmg=damage*(crit?critScale(p,true):1);
    const dir=a+(j-(count-1)/2)*(g===1?.112:.061)+(g===6?rand(-.074,.074):0);
    const origin=close?o:tip;
    this.launch(p,origin,dir,g,dmg,crit,boost,false,chill);
@@ -2182,7 +2213,7 @@ class Game{
     const e=this.nearest(p,this.en,null,96);
     if(e){
      const crit=it.gyro&&Math.random()<critPct(p)/100;
-     const mul=machine(p)*(crit?2+it.force*.55:1);
+     const mul=machine(p)*(crit?critScale(p):1);
      p.thunderPalm=1.3;this.effect('zap',p.x,p.y-9,powerColors.shock,e.x,e.y);
      this.hurt(p,e,48*mul,!!crit,'shock');this.lightning(p,e,42*mul,3)
     }
@@ -2238,12 +2269,12 @@ class Game{
    step=dt*410;
    if(p.jump>0&&p.special-dt<=(p.jump-1)*.25+1e-9){
     p.jump--;const r=talent(p,2);
-    this.bomb(p,p.x,p.y,82+r*12,89*(1+.25*r)*(1+p.it.power*.18),'#c5ff54',125)
+    this.bomb(p,p.x,p.y,82+r*12,89*(1+.25*r)*(1+powder(p)),'#c5ff54',125)
    }
   }
   if(p.h===2&&p.afters>0&&(p.afterCD-=dt)<=1e-9){
    p.afters--;p.afterCD+=.6;
-   this.bomb(p,p.x,p.y,148,70*(1+p.it.power*.18),heroes[2][4],p.special>0?0:265,'melee')
+   this.bomb(p,p.x,p.y,148,70*(1+powder(p)),heroes[2][4],p.special>0?0:265,'melee')
   }
   p.x+=step*p.dx;p.y+=step*p.dy;p.walk+=Math.min(dt*15.4,step*(p.h===2?.054:.062));this.discover(p);
   p.inv-=dt;p.cd=Math.max(0,p.cd-dt);p.special=Math.max(0,p.special-dt);p.guard-=dt;
@@ -2267,14 +2298,14 @@ class Game{
    if(p.h===2){
     if(to){
      const crit=p.it.gyro&&Math.random()<critPct(p)/100;
-     this.hurt(p,to,26*machine(p)*(crit?2+p.it.force*.55:1),!!crit,'melee');
+     this.hurt(p,to,26*machine(p)*(crit?critScale(p):1),!!crit,'melee');
      this.effect('ring',o.x,o.y,powerColors.melee,18)
     }
     continue
    }
-   if(to){const crit=p.it.gyro&&Math.random()<critPct(p)/100;this.launch(p,o,angle(o,to),0,16*machine(p)*(crit?2+p.it.force*.55:1),!!crit,false,true)}
+   if(to){const crit=p.it.gyro&&Math.random()<critPct(p)/100;this.launch(p,o,angle(o,to),0,16*machine(p)*(crit?critScale(p):1),!!crit,false,true)}
   }p.drone=.35}
-  for(let i=0;i<p.it.orbit;i++){let o=satellite(p,i,this.t);for(let e of this.en)if(e.blade<=0&&dist(e,o)<e.rad+10){e.blade=.27;this.hurt(p,e,35+7*p.it.power+attr(p,'melee'),false,'melee')}}
+  for(let i=0;i<p.it.orbit;i++){let o=satellite(p,i,this.t);for(let e of this.en)if(e.blade<=0&&dist(e,o)<e.rad+10){e.blade=.27;this.hurt(p,e,35*(1+powder(p))+attr(p,'melee'),false,'melee')}}
  }
  updateEnemy(e,dt){
   let p=this.nearest(e,this.ps);if(!p||e.hp<=0)return;
@@ -2302,7 +2333,7 @@ class Game{
   if(e.fire>0){
    e.fire-=dt;e.tick-=dt;
    if(e.tick<=0){
-    const src=this.ps[e.arson],extra=src.it.ember?e.hp*(eliteTarget(e)?.005:.05):0;
+    const src=this.ps[e.arson],extra=src.it.ember?healthSlice(src,e,'ember',this.t,.015):0;
     this.hurt(src,e,e.burn,false,'fire',extra);e.tick=src.it.bellows?.25:.5
    }
   }
@@ -2315,7 +2346,7 @@ class Game{
   e.cd-=dt*e.reload;
   let d=dist(p,e);if(!e.boss&&d>670){let a=rand(0,TAU);e.x=p.x+cos(a)*460;e.y=p.y+sin(a)*460;d=460}
   if(e.rush&&!grapple){
-   if(!e.dash&&d<158&&d>74){
+   if(!e.dash&&d<188&&d>74){
     // Telegraph a fixed straight line. It never rotates after the warning.
     e.dash={a:angle(e,p),t:.86-.065*this.difficulty,length:d+38};
     e.face=cos(e.dash.a)<0?-1:1
@@ -2326,7 +2357,7 @@ class Game{
     if(z.t>=0)return;
     const step=Math.min(z.length,dt*(e.ice>0?224:390));
     e.x+=cos(z.a)*step;e.y+=sin(z.a)*step;e.phase+=step*.11;z.length-=step;
-    for(const h of this.ps)if(h.hp>0&&dist(e,h)<e.rad+9)this.damage(h,(14+this.d*.85)*e.force);
+    for(const h of this.ps)if(h.hp>0&&dist(e,h)<e.rad+9)this.damage(h,(32+this.d*.85)*e.force);
     if(z.length<=0){delete e.dash;delete e.rush}
     return
    }
@@ -2419,7 +2450,7 @@ class Game{
     const step=dt*195*(1+.1*talent(p,1));o.x+=cos(o.a)*step;o.y+=sin(o.a)*step
    }
    if(!e||o.cd>0)continue;
-   const crit=it.gyro>0&&Math.random()<critPct(p)/100,mul=machine(p)*(crit?2+it.force*.55:1);
+   const crit=it.gyro>0&&Math.random()<critPct(p)/100,mul=machine(p)*(crit?critScale(p):1);
    if(o.k===0){this.launch(p,o,o.a,0,22*mul,crit,false,true);o.cd=.21;this.effect('fire',o.x,o.y,'#ffd259',o.a,0)}
    if(o.k===1&&dist(o,e)<33){this.hurt(p,e,27*mul*(1+.25*talent(p,1)),crit,'melee');o.cd=.32}
    if(o.k===2){
@@ -2448,7 +2479,7 @@ class Game{
   }
   if(p.it.cracker&&inCombat){
    p.picked=((p.picked||0)+1)%5;
-   if(!p.picked)this.bomb(p,p.x,p.y,80,maxhp(p)*.4*p.it.cracker,'#ff95bc')
+   if(!p.picked)this.bomb(p,p.x,p.y,80,maxhp(p)*.18*p.it.cracker,'#ff95bc')
   }
   while(p.xp>=need(p)){p.xp-=need(p);p.lv++;p.spare++;p.levelAt=this.t;if(p.it.acorn){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}this.effect('ring',p.x,p.y,'#6ffeff',70)}
  }
@@ -2528,22 +2559,28 @@ class Game{
   for(const entry of p.shop)if(entry)entry.cost=priceFor(p,entry.g===undefined?items[entry.key][3]:gunCost(entry.g,entry.r))
  }
  offers(p){
-  const pool=this.pool(p),fortune=attr(p,'luck');
+  const pool=this.pool(p),arms=weaponPool(p),fortune=attr(p,'luck');
+  const weaponsOnly=hasRule(this,'sacrifice');
   p.shop=[];
-  for(let i=0;i<3;i++){
-   const match=i===0&&p.ws.length?pick(p.ws):null,g=match?match.g:Math.floor(rand(0,arsenal(p.h).length));
-   const r=match&&match.r<4&&[1,2,4,8][match.r]<=this.wave?match.r:rollTier(this.wave,fortune);
-   p.shop.push({g,r,cost:priceFor(p,gunCost(g,r))})
-  }
-  if(!hasRule(this,'sacrifice'))for(let j=0;j<4&&pool.length;j++){
-   // One shop offer may complete a pair. Keep the rolled rarity, never
-   // introduce duplicates, and leave the remaining slots independent.
-   const grade=rollTier(this.wave,fortune);
-   const match=j===0?pool.filter(i=>items[i][5]===grade&&completesBond(p,i)):[];
-   const key=match.length&&Math.random()<.65?pool.splice(pool.indexOf(pick(match)),1)[0]:drawItem(pool,grade);
-   if(key!==undefined)p.shop.push({key,cost:priceFor(p,items[key][3])})
+  // Draw without replacement. Neither the first slot nor an owned weapon
+  // gets priority. An ordinary shop can contain seven items and no weapon.
+  for(let i=0;i<(weaponsOnly?3:7);i++){
+   const r=rollTier(this.wave,fortune);
+   const id=weaponsOnly||arms.length&&Math.random()<.28?undefined:drawItem(pool,r);
+   if(id!==undefined)p.shop.push({key:id,cost:priceFor(p,items[id][3])});
+   else if(arms.length){
+    const g=arms.splice(Math.floor(rand(0,arms.length)),1)[0];
+    p.shop.push({g,r,cost:priceFor(p,gunCost(g,r))})
+   }
   }
   if(p.hp<maxhp(p))p.shop.push({key:26,cost:priceFor(p,items[26][3])})
+ }
+ reinforce(p,w){
+  if(w.r>=maxRank)return;
+  w.r++;
+  // Keep slot indices stable, including a remote player's pending tap.
+  if(w.r===maxRank)p.shop=p.shop.map(o=>o?.g===w.g?null:o);
+  p.coins+=8*p.it.tongs
  }
  addItem(p,i){
   const [k,,,,limit]=items[i],prev=maxhp(p);
@@ -2558,10 +2595,10 @@ class Game{
   p.hp=Math.min(current,p.hp+Math.max(0,current-prev))
  }
  rewardWave(p){
-  if(p.it.crown){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.up.dmg=(p.up.dmg||0)+4;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}
+  if(p.it.crown){const prev=maxhp(p);p.up.hp=(p.up.hp||0)+4;p.up.dmg=(p.up.dmg||0)+2;p.hp+=maxhp(p)-prev;p.wearVersion=(p.wearVersion||0)+1}
   if(p.it.press){
    let candidate=null;
-   for(const gun of p.ws)if(gun.r<6&&(!candidate||gun.r<candidate.r))candidate=gun;
+   for(const gun of p.ws)if(gun.r<maxRank&&(!candidate||gun.r<candidate.r))candidate=gun;
    if(candidate)candidate.r++
   }
   p.coins+=33+this.wave*3+this.oaths*20+attr(p,'harvest')+difficulties[this.difficulty].bonus;p.roll=0;p.ready=false;this.offers(p)
@@ -2612,9 +2649,9 @@ class Game{
   if(act==='buy'&&p.shop[n]){
    const a=p.shop[n],paid=a.cost;if(p.coins<paid)return;
    if(a.g!==undefined){
-    if(!Number.isInteger(a.g)||!arsenal(p.h)[a.g])return;
-    let old=p.ws.find(w=>w.g===a.g&&w.r===a.r&&w.r<6);
-    if(p.ws.length<p.slots)p.ws.push(weapon(a.g,a.r));else if(old){old.r++;p.coins+=8*p.it.tongs}else return
+    if(!Number.isInteger(a.g)||!arsenal(p.h)[a.g]||mastered(p,a.g))return;
+    let old=p.ws.find(w=>w.g===a.g&&w.r===a.r&&w.r<maxRank);
+    if(p.ws.length<p.slots)p.ws.push(weapon(a.g,a.r));else if(old)this.reinforce(p,old);else return
    }else{
     const [key,,,,cap]=items[a.key];if(key!=='heal'&&p.it[key]>=cap)return;
     if(key==='heal'&&p.hp>=maxhp(p))return;
@@ -2628,15 +2665,18 @@ class Game{
   let w=p.ws[n];if(!w)return;
   if(act==='main')p.ws.unshift(...p.ws.splice(n,1));
   if(act==='sell'&&p.ws.length>1){p.coins+=Math.ceil(gunCost(w.g,w.r)*.6);p.ws.splice(n,1)}
-  if(act==='merge'&&w.r<6){let other=p.ws.findIndex(x=>x!==w&&x.r===w.r&&x.g===w.g);if(other!==-1){w.r++;p.ws.splice(other,1);p.coins+=8*p.it.tongs}}
+  if(act==='merge'&&w.r<maxRank){
+   const other=p.ws.findIndex(x=>x!==w&&x.r===w.r&&x.g===w.g);
+   if(other!==-1){this.reinforce(p,w);p.ws.splice(other,1)}
+  }
  }
 }
 function satellite(p,i,t,isDrone=false){
  let a=(isDrone?-1.7:3.35)*t+i*TAU/(isDrone?p.it.drone:p.it.orbit),r=isDrone?42:64;
  return {x:p.x+cos(a)*r,y:p.y+sin(a)*r-(isDrone?22:0)}
 }
-function engineering(p){return (p.h===3?1.3:1)*(1+p.it.mech*.3+attr(p,'mech')*.01+(p.it.scale?attr(p,'elem')*.005:0))}
-function machine(p){return engineering(p)*(1+p.it.power*.18)}
+function engineering(p,bonus=0){return (p.h===3?1.3:1)*(1+bonus+p.it.mech*.14+attr(p,'mech')*.01+(p.it.scale?attr(p,'elem')*.005:0))}
+function machine(p){return engineering(p,powder(p))}
 
 // Sprites are authored directly on a coarse grid. All edges share a one-pixel ink line.
 const ink='#200f32',ivory='#fff2db',gold='#ffc537',hot='#ff726b',cy='#55f4ea',navy='#393563',black='#352743',pale='#c2b4db';
@@ -6670,7 +6710,7 @@ const combos={
  sludge:['venom','Атаки отравляют одиночные цели, лужи цепляют всю толпу.'],
  skates:['speed','Забирай добычу на ходу и атакуй чаще.'],
  anchor:['shield','Купол даёт время закрепиться на месте.'],
- cracker:['life','Каждые 25 здоровья добавляют 10 урона за уровень хлопушки.'],
+ cracker:['life','Каждые 25 здоровья добавляют 4,5 урона за уровень хлопушки.'],
  vault:['voucher','Сэкономленные на витрине монеты приносят проценты.'],
  stasis:['quartz','Замороженные враги получают дополнительный урон.'],
  echo:['multi','Эхо повторяет весь залп вместе с дополнительными снарядами.'],
@@ -6836,7 +6876,7 @@ function guide(){
  const grade=tiers.map((_,r)=>'<div class="rule '+tierCss(r)+'">'+tierChip(r)+'<b>с '+[1,2,4,8][r]+'-й волны</b></div>').join('');
  const effects=hitLegend.map(([k,note,help,icon])=>'<div class="legendLine">'+img(sigils[k]||itemSprites[icon])+'<div>'+tone(k,note)+'<p>'+help+'</p></div></div>').join('');
  const list=coursesFor(game?.ps[me]?.h??cfg.h).map(([,label,values,unit,sprite,desc,color])=>'<div class="legendLine">'+img(itemSprites[sprite])+'<div>'+tone(color,label)+'<p>'+desc+'</p><div class="values">'+values.map((v,j)=>'<span class="'+tierCss(j)+'">'+plus(v)+unit+'</span>').join('')+'</div></div>').join('');
- show('guide',top('Цвета и эффекты','toBook')+'<h2>Редкость в магазине</h2><div class="panel keyPanel">'+grade+'</div><p>Цвет рамки и цифра показывают редкость. При слиянии двух одинаковых образцов IV оружие получает усиление. Предел — IV +3.</p><h2>В бою</h2><div class="panel keyPanel">'+effects+'</div><h2>Рост героя</h2><p>Выбирай один из четырёх бонусов или предмет. На уровне 5 даётся II, на 10, 15 и 20 — III. С уровня 25 каждый пятый даёт IV. Цифры идут от I до IV.</p><div class="panel keyPanel">'+list+'</div>'+btn('toBook',back,'gold cta'),'codex')
+ show('guide',top('Цвета и эффекты','toBook')+'<h2>Редкость в магазине</h2><div class="panel keyPanel">'+grade+'</div><p>Цвет рамки и цифра показывают редкость. При слиянии двух одинаковых образцов IV оружие получает усиление. На ранге IV +3 этот вид оружия исчезает из магазина. Продай его, и он снова сможет выпасть.</p><p>Семь мест на витрине заполняются случайно. Иногда выпадают только предметы. Артефакт «Добыча» оставляет в продаже оружие и лечение.</p><h2>В бою</h2><p>Бонусы общего урона, стихий и эффектов по цели складываются. «Пасть бездны» и «Солнечная печь» берут долю оставшегося здоровья отдельно. У громил, вожаков, боссов и элиты эта доля в десять раз меньше.</p><div class="panel keyPanel">'+effects+'</div><h2>Рост героя</h2><p>Выбирай один из четырёх бонусов или предмет. На уровне 5 даётся II, на 10, 15 и 20 — III. С уровня 25 каждый пятый даёт IV. Цифры идут от I до IV.</p><div class="panel keyPanel">'+list+'</div>'+btn('toBook',back,'gold cta'),'codex')
 }
 let bookTab=0,bookTier=0,bookSelected=50;
 function book(group=0,chosen=-1,stay=false,filter=bookTier){
@@ -7042,7 +7082,7 @@ function buildStats(p,open=false){
   haste:attr(p,'haste')+p.it.rate*15+rackTempo(p)+(p.it.shelling?new Set(p.ws.map(w=>w.g)).size*12:0),
   regen:attr(p,'regen')+p.it.regen*.5+(p.h===4?2/3:0),
   drain:Math.min(100,attr(p,'drain')),mech:(machine(p)-1)*100,
-  dmg:(p.glass?400:0)+(p.glass?5:1)*(attr(p,'dmg')+p.it.pearl*Math.min(45,Math.floor(attr(p,'luck')/10)*3))
+  dmg:(p.glass?400:0)+(p.glass?5:1)*generalDamage(p)
  };
  const rows=coursesFor(p.h).map(([k,label,,unit,,,accent])=>{
   const value=stats[k]??attr(p,k);
@@ -7066,19 +7106,19 @@ function shop(p,keep){
  if(p.it.locker)h+='<p class="interest">Копировальная лапа готова · ищи ×2</p>';
  h+='<div class="label">'+armLabel(p.h)+' · '+p.ws.length+' / '+p.slots+'</div><div class="wrap racks">'+p.ws.map((a,i)=>armButton('selectGun',p.h,a,i,i===inventory)).join('')+'</div>';
  if(w){
-  const fusion=w.r<6&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
-  const next=fusion?' → '+tierChip(w.r+1)+(p.it.tongs?' +'+money(8*p.it.tongs):''):'';
-  h+='<div class="panel fuse">'+arsenal(p.h)[w.g].name+' · '+tierChip(w.r)+next+(specialRack(p.h)?'<p>'+tint(armDamage(arsenal(p.h)[w.g],armBase(p,w))+' · '+arsenal(p.h)[w.g].desc)+'</p>':'')+'<div class="bar">'+btn('main',p.h===3?'Первой':'В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
+  const fusion=w.r<maxRank&&p.ws.some(b=>b!==w&&b.g===w.g&&b.r===w.r);
+  const next=w.r===maxRank?' · МАКС.':fusion?' → '+tierChip(w.r+1)+(p.it.tongs?' +'+money(8*p.it.tongs):''):'';
+  h+='<div class="panel fuse">'+arsenal(p.h)[w.g].name+' · '+tierChip(w.r)+next+'<p>'+tint(armDamage(arsenal(p.h)[w.g],attackPower(p,w,false))+' · '+(w.r===maxRank?'Снова выпадет только после продажи':arsenal(p.h)[w.g].desc))+'</p>'+'<div class="bar">'+btn('main',p.h===3?'Первой':'В лапы','',inventory,inventory===0)+btn('merge','Слияние',fusion?'gold':'',inventory,!fusion)+btn('sell','Продать +'+Math.ceil(gunCost(w.g,w.r)*.6),'',inventory,p.ws.length===1)+'</div></div>'
  }
  if(specialRack(p.h))h+='<div class="rackNote">'+rackNote(p.h,p.mount)+'</div>';
  h+='<div class="bar">'+btn('style',mountNames(p.h)[p.mount]+' ↻')+(p.slots<8?btn('slot','+ Слот '+money(slotsCost(p)),'',0,p.coins<slotsCost(p)):'')+btn('roll',rollCost(p)?'Обновить '+money(rollCost(p)):'Бесплатно ↻','',0,p.coins<rollCost(p))+'</div><div class="stack">';
  p.shop.forEach((a,i)=>{
-  if(!a)return;
-  const isGun=a.g!==undefined,full=p.ws.length>=p.slots,match=isGun&&p.ws.some(w=>w.g===a.g&&w.r===a.r&&w.r<6);
+  if(!a||a.g!==undefined&&mastered(p,a.g))return;
+  const isGun=a.g!==undefined,full=p.ws.length>=p.slots,match=isGun&&p.ws.some(w=>w.g===a.g&&w.r===a.r&&w.r<maxRank);
   const r=isGun?a.r:items[a.key][5];
   let text;
   if(isGun){
-   const gun=arsenal(p.h)[a.g],damage=armDamage(gun,armBase(p,a));
+   const gun=arsenal(p.h)[a.g],damage=armDamage(gun,attackPower(p,a,false));
    const hint=match?(full?'Слияние сразу → '+rankLabel(r+1):'Есть пара'):full?'Нужен слот':gun.desc;
    text=thumb(armArt(p.h,a.g),r)+'<div><b>'+gun.name+'</b><p>'+tint(damage)+' · '+(match?tone('money',hint):tint(hint))+'</p></div>'
   }else text=itemInfo(p.h,a.key,canCopy(p,a.key));
@@ -7416,7 +7456,7 @@ cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.
 function currentPlan(h){return loadoutPlans[h]?.[cfg.plans[h]]}
 const enemyRoles=[
  ['Толпа','Обходит с флангов. Оставь себе просвет. Пробивай ряды насквозь или бей по площади.'],
- ['Бегун','У бойца со стрелками над головой есть рывок. Жёлтая дорожка фиксируется. Шагни поперёк неё.'],
+ ['Бегун','С первой волны ищи стрелки над головой. Этот бегун живучее обычного. Перед рывком он выбирает направление. Шагни поперёк жёлтой дорожки.'],
  ['Громила','Бьёт по красному кругу. Замедляй его и меняй позицию после замаха.'],
  ['Стрелок','Заходит на дистанцию выстрела. Двигайся поперёк огня или подойди с щитом.']
 ];
@@ -7518,7 +7558,7 @@ function riskPage(p){
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
    '<p>'+details[i]+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' '+waves(cfg.records[i])+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
-  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень.</p><h3>Бесконечный режим</h3><p>После 20-й волны враги с каждой волной быстрее атакуют и больнее бьют. При смене мира сила врагов сохраняется. Время от прицела до взрыва зависит только от сложности.</p><p>С 25-й волны первые 3 с голубой щит защищает половину здоровья босса. Если время вышло, босс продолжит стрелять, а твои атаки будут бить всё сильнее.</p><p>В конце волны ты получишь все предметы, но лишь половину несобранных монет и опыта, кроме «Прогулки». Временные усиления надо подобрать в бою.</p></div>'
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. На 11-м уровне новые враги получают в 2,2 раза больше здоровья, чем на первом при той же волне. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>После 20-й волны враги с каждой волной быстрее атакуют и больнее бьют. При смене мира сила врагов сохраняется. Время от прицела до взрыва зависит только от сложности.</p><p>С 25-й волны первые 3 с голубой щит защищает половину здоровья босса. Если время вышло, босс продолжит стрелять, а твои атаки будут бить всё сильнее.</p><p>В конце волны ты получишь все предметы, но лишь половину несобранных монет и опыта, кроме «Прогулки». Временные усиления надо подобрать в бою.</p></div>'
 }
 function fieldPage(tab){
  fieldTab=tab;
