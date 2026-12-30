@@ -114,7 +114,7 @@ const mountPower=(fixed,mirror,heavy,p)=>{
 const mountReach=(fixed,mirror,heavy)=>fixed&&!mirror?(heavy?1.02:.85):1;
 const deviceReach=(p,w,fixed=false,mirror=false,heavy=false)=>{
  const base=deviceDef(p,w.g).reach+attr(p,'range')+15*tuning(p,w.g);
- return Math.max(95,base*mountReach(fixed,mirror,heavy)+(fixed&&!mirror?8*talent(p,2):0))
+ return areaAt(p,Math.max(95,base*mountReach(fixed,mirror,heavy)+(fixed&&!mirror?8*talent(p,2):0)))
 };
 const harpoonFactor=.5;
 const turretMounts=['Эскорт','Орбита','Манипуляторы'];
@@ -300,7 +300,16 @@ martial.push(...weaponBooks[2].slice(10));
 // Current solo designs keep the old family numbers so legacy inventory and
 // the paired game can continue using their original weapon definitions.
 const dojoIds=[4,0,3,1,8,10,2,7,11,5,6,12,9,13,14];
-const dojoSchool=g=>Math.floor(dojoIds.indexOf(g)/3);
+// 2.7 changes only new Rush runs. In particular a resumed 2.6 run keeps
+// the stat budget, weapon geometry, perk pool and chest it was saved with.
+const trialRush=p=>p?.rushV===2;
+const isAura=g=>g>=15&&g<20;
+const dojoSchool=g=>isAura(g)?g-15:Math.floor(dojoIds.indexOf(g)/3);
+const forms=['Размах','Укол','Оборот','Аура'];
+const sumoArms=[4,0,3,15,1,8,10,16,7,2,11,17,5,12,6,18,14,13,9,19];
+const sumoForm=g=>sumoArms.indexOf(g)%4;
+const trialSumo=p=>p.h===2&&trialRush(p);
+const ringArm=(p,g)=>trialSumo(p)&&sumoForm(g)===2;
 const isDojo=p=>p?.h===2&&!!p.dojo;
 const kataWeapons=martial.slice();
 for(const [g,name,damage,delay,reach,arc,push,color,desc] of [
@@ -324,7 +333,28 @@ const dojoExtensions=[
 ];
 for(const [g,key,name,damage,delay,reach,arc,push,color,desc] of dojoExtensions)
  kataWeapons[g]={key,name,damage,delay,reach,arc,push,color,desc,count:1};
-const dojoArm=(p,g)=>isDojo(p)?kataWeapons[g]:martial[g];
+const rushKata=kataWeapons.slice();
+const auraList=[
+ ['Кагура','По краю растёт огненный венок. Каждая третья волна поджигает врагов.',7,.89,62,'#ff965c'],
+ ['Сад гадюк','Каждый второй пульс добавляет дозу яда. Пятая доза даёт ещё 5 урона.',6,.93,68,'#b6f65d'],
+ ['Снежный лотос','Замедляет на 0,6 с. Каждая четвёртая волна сковывает рядовых на 0,4 с.',8,1.1,66,'#72dfff'],
+ ['Новолуние','Отталкивает тех, кто стоит близко. Каждая третья волна ставит метку Бездны.',8,1.04,61,'#bd8dff'],
+ ['Цветение','Каждая третья волна заражает. Если поражены три носителя, восстанавливает 2 HP.',6,1.01,64,'#ff87ba']
+];
+for(const [s,[name,desc,damage,delay,reach,color]] of auraList.entries())
+ rushKata[15+s]={key:'aura'+s,name,desc,damage,delay,reach,color,count:1,push:0,arc:360};
+for(const [g,damage,delay,reach,arc,desc] of [
+ [0,18,.39,88,0,'Прямой удар пробивает строй. Каждый третий вдвое сильнее, поджигает и оглушает.'],
+ [3,29,1.07,79,360,'Крутит молот вокруг себя. Горящая цель оглушается и вызывает вспышку.'],
+ [8,23,.43,92,0,'Саи бьют в одну линию. Добавляют дозу яда и по 4 урона за предыдущие дозы.'],
+ [10,20,1.02,96,360,'Серп обходит полный круг. Подтягивает врагов и переносит яд с цели на соседа.'],
+ [11,17,.99,83,360,'Зонт вращается вокруг героя. За оборот ловит один снаряд и лечит на 3 HP.'],
+ [6,18,1,82,360,'Зеркало проходит круг и стягивает врагов. Три метки дают защиту на 0,5 с раз в 4 с.'],
+ [12,17,.87,118,0,'Метает острое колесо по прямой. Возвращаясь, оно схлопывает метку Бездны.'],
+ [9,15,.91,87,360,'Две тени обегают героя с сюрикенами. Переносят заразу при гибели врага.'],
+ [13,32,.58,101,0,'Клюв тэнгу пронзает врагов по прямой. Укол носителя лечит на 3 раз в 2 с и заражает соседа.']
+])rushKata[g]={...kataWeapons[g],damage,delay,reach,arc,desc};
+const dojoArm=(p,g)=>trialSumo(p)?rushKata[g]:isDojo(p)?kataWeapons[g]:martial[g];
 const dojoGear=s=>dojoIds[s*3];
 const dojoChoice=g=>dojoIds.includes(g)?g:dojoGear(schoolOf(2,g))??0;
 // The advancing edge of the slash is shared by hit detection and art.
@@ -340,6 +370,9 @@ const sweepAngle=(w,u)=>{
 const dojoArc=g=>g===1||g===4||g===5||g===7||g===8||g===9||g===10||g===14;
 const dojoEdge=g=>g===9?.18:g===12?.16:dojoArc(g)?.205:g===3?.44:.36;
 const dojoEnd=g=>g===9?.89:g===12?.83:dojoArc(g)?.64:dojoEdge(g);
+const fullTurn=u=>clamp((u-.13)/.70,0,1);
+const attackEdge=(p,g)=>ringArm(p,g)?.13:trialSumo(p)&&(g===8||g===13)?.35:dojoEdge(g);
+const attackEnd=(p,g)=>ringArm(p,g)?.83:trialSumo(p)&&(g===8||g===13)?.41:dojoEnd(g);
 const discPhase=u=>Math.sin(Math.PI*clamp((u-.16)/.67,0,1));
 const slotLimit=p=>p.armory&&p.rush?6:8;
 const mastery=(path,s,h)=>s<0?0:(path?.[byLine(h,s*2,0)]||0)+(path?.[byLine(h,s*2+1,0)]||0);
@@ -419,10 +452,11 @@ const rushKit=p=>!!(p.armory&&p.rush);
 const gunIds=[0,3,10,1,6,11,7,2,12,5,9,13,4,8,14];
 const dockIds=[15,13,23,10,20,30,17,12,27,19,29,16,18,24,28];
 const soloIds=[gunIds,[],dojoIds,dockIds,gunIds];
-const kitSlot=(h,g)=>soloIds[h].indexOf(g);
-const kitSchool=(h,g)=>Math.floor(kitSlot(h,g)/3);
+const armIds=(h,trial)=>h===2&&trial?sumoArms:soloIds[h];
+const kitSlot=(h,g)=>h===2&&isAura(g)?15+(g-15):soloIds[h].indexOf(g);
+const kitSchool=(h,g)=>h===2?dojoSchool(g):Math.floor(kitSlot(h,g)/3);
 const gearFor=(h,s,i=0)=>soloIds[h][s*3+i];
-const soloChoice=(h,g)=>soloIds[h].includes(g)?g:h===3&&!g?dockIds[0]:gearFor(h,Math.max(0,schoolOf(h,g)||0))??0;
+const soloChoice=(h,g,trial=false)=>armIds(h,trial).includes(g)?g:h===2&&isAura(g)?dojoGear(g-15):h===3&&!g?dockIds[0]:gearFor(h,Math.max(0,schoolOf(h,g)||0))??0;
 const fieldWeapons=[
  // id, name, damage, delay, projectiles, speed, pierce, area, passive action
  [0,'Жар-птица',13,.16,1,580,0,0,'Каждый третий выстрел оставляет ожог. Пули пробивают горящих врагов.'],
@@ -471,7 +505,7 @@ for(const [h,list] of [[0,fieldWeapons],[4,columnWeapons]]){
   fieldSpecs[h][g]=[name,damage,delay,count,speed,pierce,blast,color,desc]
  }
 }
-const armDef=(p,g)=>p.armory?fieldBooks[p.h][g]:p.h===3?deviceDef(p,g):p.h===2?dojoArm(p,g):arsenal(p.h)[g];
+const armDef=(p,g)=>trialSumo(p)?rushKata[g]:p.armory?fieldBooks[p.h][g]:p.h===3?deviceDef(p,g):p.h===2?dojoArm(p,g):arsenal(p.h)[g];
 const shotSpec=(p,g)=>p.armory?fieldSpecs[p.h][g]:gunSpec(p.h,g);
 const supportTraits={
  guard:['Броня от здоровья','guard',1],blade:['+4 к уклонению','evade',4],vigor:['+22 к запасу HP','hp',22],
@@ -485,13 +519,13 @@ const supportTraits={
 };
 const supportByHero=[
  'haste vigor fire toxic pace leech armor critical ice void blade skill bloom regen aim','',
- 'fire vigor guard toxic blade leech critical ice heal blade shield void pace regen bloom',
+ 'fire vigor guard toxic blade leech critical ice heal blade shield void pace regen bloom fire toxic armor skill burden',
  'fire guard vigor toxic critical leech ice scope armor void skill shield haste burden bloom',
  'armor guard fire toxic haste leech ice critical vigor void blade skill bloom pace heal'
 ].map(row=>row.split(' '));
 const supportKey=(h,g)=>supportByHero[h][kitSlot(h,g)];
 const armPerk=(h,g)=>supportKey(h,g)==='guard'?'+1 к защите от удара за 90 HP':supportTraits[supportKey(h,g)]?.[0]||'';
-const siblingId=(h,g)=>{const n=kitSlot(h,g);return gearFor(h,Math.floor(n/3),(n+1)%3)};
+const siblingId=(h,g)=>{if(h===2&&isAura(g))return sumoArms[4*(g-15)+2];const n=kitSlot(h,g);return gearFor(h,Math.floor(n/3),(n+1)%3)};
 const passiveNames=[
  ['titan','Сердце великана','Сразу даёт запас HP. Каждые 10 убийств он растёт, вплоть до 750 убийств.','honeyCore'],
  ['mass','Тяжёлый удар','Запас HP усиливает весь урон.','life'],
@@ -509,10 +543,39 @@ const passiveNames=[
  ['stride','С разбега','Скорость передвижения усиливает удары на бегу.','speed'],
  ['rally','Боевой клич','Больше оружия — чаще умение. После умения растёт темп атак.','hourHand']
 ];
+const previousSeals=passiveNames.length;
+passiveNames.push(
+ ['space','Широкий размах','Увеличивает радиус умений, аур, ударов и взрывов. Стрелкам и технике добавляет дальность.','mag'],
+ ['rhythm','Ритм боя','Оружие атакует чаще, а активное умение быстрее перезаряжается.','cell'],
+ ['endure','Послевкусие','Продлевает горение, яд, холод и заражение. Срабатывает и от аур.','timeBand'],
+ ['echoCast','Второй такт','Каждый шестой удар оружия повторяет часть урона и накладывает свою стихию.','batteryCore'],
+ ['harvest','Собиратель','Притягивает опыт и монеты издалека. Каждая подобранная сотня монет лечит.','sprout'],
+ ['riposte','Расплата','При потере HP наносит удар по кругу. Броня усиливает его, размах расширяет.','spikeMask']
+);
 const passiveByKey=Object.fromEntries(passiveNames.map((r,i)=>[r[0],i]));
 const traitUnits=[1,1.35,1.8,2.45,3.3];
 const traitLevel=(p,k)=>p.forceKit?.[k]||0;
 const traitAmp=points=>Math.sqrt(Math.max(0,points));
+const sealPower=(p,pts)=>trialRush(p)?Math.min(4,Math.pow(Math.max(0,pts),.42)):traitAmp(pts);
+const skillSize=p=>1+.06*traitLevel(p,'space');
+const skillTempo=p=>5*traitLevel(p,'rhythm');
+const linger=p=>.5*traitLevel(p,'endure');
+const countAuras=p=>trialSumo(p)?p.ws.reduce((n,w)=>n+Number(isAura(w.g)),0):0;
+const auraSize=(p,w)=>Math.min(1.58,.67+.33*clamp((w.bloom||0)/6,0,1)+.055*(w.r||0)+.06*Math.max(0,countAuras(p)-1));
+const areaAt=(p,r)=>skillSize(p)*r;
+const wider=p=>Math.round(100*(skillSize(p)-1));
+const ripostePower=p=>Math.round(traitLevel(p,'riposte')*(13+shieldPct(p)*.65+flatGuard(p)*2));
+const rollableTraits=p=>passiveNames.slice(0,trialRush(p)?passiveNames.length:previousSeals);
+const titanMax=p=>trialRush(p)?600:750;
+const echoHit=p=>Math.min(.68,.28*traitLevel(p,'echoCast'));
+const rhythmBonus=p=>trialRush(p)?7:22;
+const marksPower=p=>trialRush(p)?1.8:8.5;
+const windRate=p=>trialRush(p)?.38:.7;
+const choirRate=p=>trialRush(p)?2:9;
+const fangRate=p=>trialRush(p)?.006:.018;
+const scarRate=p=>trialRush(p)?.007:.027;
+const bloodLimit=p=>trialRush(p)?10:65;
+const strideRate=p=>trialRush(p)?.075:.32;
 function refreshKit(p){
  if(!p.armory)return;
  const values=p.forceKit={},types=[0,0,0,0,0],seen=new Set(),m=p.mods;
@@ -525,25 +588,25 @@ function refreshKit(p){
  values.elements=types.filter(Boolean).length;
  values.schools=types;
  values.pairs=types.reduce((v,n)=>v+n*(n-1)/2,0);
- for(const r of p.traits||[])values[passiveNames[r.id][0]]=traitAmp(r.points);
- if(values.wind)m.evade=(m.evade||0)+6*values.wind;
- if(values.plating)m.armor=(m.armor||0)+8*values.plating;
- if(values.sight)m.crit=(m.crit||0)+9*values.sight;
- if(values.stride)m.pace=(m.pace||0)+7*values.stride;
- if(values.choir)m.elem=(m.elem||0)+9*values.choir*values.elements
+ for(const r of p.traits||[])values[passiveNames[r.id][0]]=sealPower(p,r.points);
+ if(values.wind)m.evade=(m.evade||0)+(trialRush(p)?4:6)*values.wind;
+ if(values.plating)m.armor=(m.armor||0)+(trialRush(p)?4:8)*values.plating;
+ if(values.sight)m.crit=(m.crit||0)+(trialRush(p)?4:9)*values.sight;
+ if(values.stride)m.pace=(m.pace||0)+(trialRush(p)?3:7)*values.stride;
+ if(values.choir)m.elem=(m.elem||0)+choirRate(p)*values.choir*values.elements
 }
-const giantLife=(p,t=traitLevel(p,'titan'))=>Math.floor(t*(40+Math.min(150,2*Math.floor((p.kills||0)/10))));
+const giantLife=(p,t=traitLevel(p,'titan'))=>trialRush(p)?Math.floor(t*(20+Math.min(30,Math.floor((p.kills||0)/20)))):Math.floor(t*(40+Math.min(150,2*Math.floor((p.kills||0)/10))));
 const woundFactor=p=>clamp(1-p.hp/maxhp(p),0,1);
 const traitPower=(p,k,t=traitLevel(p,k))=>{
  if(!t)return 0;
  const mounted=p.forceKit||{};
  switch(k){
- case 'mass':return Math.min(200,t*maxhp(p)/10);
- case 'blood':return Math.min(65*t,(p.bloodFed||0)*t*.18);
- case 'scar':return 65*woundFactor(p)*t;
- case 'twins':return (mounted.pairs||0)*10*t;
- case 'stride':return p.motion>.35?Math.max(0,moveSpeed(p)-120)*.32*t:0;
- case 'plating':return (shieldPct(p)+Math.max(0,flatGuard(p))*3)*.86*t;
+ case 'mass':return trialRush(p)?Math.min(26,t*maxhp(p)/45):Math.min(200,t*maxhp(p)/10);
+ case 'blood':return Math.min(bloodLimit(p)*t,(p.bloodFed||0)*t*(trialRush(p)?.045:.18));
+ case 'scar':return (trialRush(p)?13:65)*woundFactor(p)*t;
+ case 'twins':return (trialRush(p)?Math.min(9,(mounted.pairs||0)*2.5):(mounted.pairs||0)*10)*t;
+ case 'stride':return p.motion>.35?Math.max(0,moveSpeed(p)-120)*strideRate(p)*t:0;
+ case 'plating':return (shieldPct(p)+Math.max(0,flatGuard(p))*3)*(trialRush(p)?.32:.86)*t;
  default:return 0
  }
 };
@@ -553,14 +616,14 @@ function buildPower(p){
  for(const v of p.traits)total+=traitPower(p,passiveNames[v.id][0]);
  return total
 }
-const traitRegen=(p,t=traitLevel(p,'sap'))=>t?Math.min(24,maxhp(p)*t/64):0;
-const traitCooldown=(p,t=traitLevel(p,'rally'))=>Math.min(4,(p.ws?.length||0)*t*.32);
-const traitLeech=p=>.018*traitLevel(p,'fang')+(traitLevel(p,'scar')?.027*traitLevel(p,'scar')*woundFactor(p):0);
-const traitLeechLimit=p=>Math.max(4,maxhp(p)*.085);
+const traitRegen=(p,t=traitLevel(p,'sap'))=>t?(trialRush(p)?Math.min(4,maxhp(p)*t/195):Math.min(24,maxhp(p)*t/64)):0;
+const traitCooldown=(p,t=traitLevel(p,'rally'))=>Math.min(4,(p.ws?.length||0)*t*(trialRush(p)?.17:.32));
+const traitLeech=p=>fangRate(p)*traitLevel(p,'fang')+(traitLevel(p,'scar')?scarRate(p)*traitLevel(p,'scar')*woundFactor(p):0);
+const traitLeechLimit=p=>trialRush(p)?Math.max(1.25,Math.min(3,maxhp(p)*.009)):Math.max(4,maxhp(p)*.085);
 const dodgeBurst=(p,t=traitLevel(p,'counter'))=>Math.round(t*(24+2*dodgePct(p)));
 const targetMarks=e=>Number(e.fire>0)+Number(e.poison>0)+Number(e.ice>0)+Number(e.void>0)+Number(e.blight>0);
 const canUseWeapon=(p,g)=>Number.isInteger(g)&&g>=0&&g<armCount&&
- (p.armory?soloIds[p.h].includes(g):g<10||(p.path?.[familyOf(g)]||0)>=designDepth(g));
+ (p.armory?armIds(p.h,trialRush(p)).includes(g):g<10||(p.path?.[familyOf(g)]||0)>=designDepth(g));
 const arsenal=h=>weaponBooks[h];
 const armLabel=h=>h===2?'Ближний бой':h===3?'Инженерные установки':'Оружие';
 const handHeld=(p,i)=>!p.convoy&&p.h!==3&&(p.h===2||p.mount===0)&&i===0;
@@ -581,9 +644,10 @@ const calibration=(p,g)=>{
  const d=armDef(p,g);
  return (p.armory?Math.ceil(mastery(p.path,kitSchool(p.h,g),p.h)/2):0)+tuning(p,g)*2*d.delay/d.count
 };
-const meleeRange=(p,w)=>strikeRadius(dojoArm(p,w.g).reach,p.mount,attr(p,'range'))+6*tuning(p,w.g);
+const meleeRange=(p,w)=>areaAt(p,strikeRadius(dojoArm(p,w.g).reach,p.mount,attr(p,'range'))+6*tuning(p,w.g))*(trialSumo(p)&&isAura(w.g)?auraSize(p,w):1);
+const rankDamage=(p,r)=>trialRush(p)?trialPower[r]:rushKit(p)?rushPower[r]:gpower(r);
 const armBase=(p,w,bonus=0)=>{
- const v=armDef(p,w.g),rank=v.damage*(rushKit(p)?rushPower[w.r]:gpower(w.r))+(p.temper||0)*2+attr(p,'ranged')+calibration(p,w.g);
+ const v=armDef(p,w.g),rank=v.damage*rankDamage(p,w.r)+(p.temper||0)*2+attr(p,'ranged')+calibration(p,w.g);
  if(p.h===2)return (rank+attr(p,'melee')*.35)*(1+bonus)+p.it.pierce;
  return p.h===3?rank*engineering(p,bonus)*sentryPower(p):rank*(1+bonus)
 };
@@ -999,6 +1063,47 @@ const fieldGear=[
 ];
 for(const row of fieldGear)relic(...row,4);
 const fieldItem=i=>i>=convoyStart&&i<convoyStart+fieldGear.length;
+// Append-only. Existing gifts and checkpoints retain their original indices.
+// Trials use short, explicit effects instead of an extra percentage per item.
+const trialStart=items.length;
+const trialRelics=[
+ ['rice','Овсянка','+14 к максимуму HP. Сразу восполняет прибавку.',0,5,'pot',{hp:14}],
+ ['cell','Батарейка','+3 к темпу атаки. Ускоряет и пульсацию аур.',0,5,'tank',{haste:3}],
+ ['sauce','Силовой соус','+1 к базовому урону оружия.',0,4,'bottle',{ranged:1}],
+ ['timeBand','Браслет времени','Каждый 16-й шарик опыта даёт ещё 1 очко за копию.',0,4,'clock'],
+ ['sprout','Счастливый лист','+6 к удаче. Повышает шансы редких наград.',0,4,'bud',{luck:6}],
+ ['runnerSocks','Турбоноски','+4 к скорости движения.',0,4,'boots',{stridePoint:4}],
+ ['cactus','Колючий кактус','Получив урон, выпускаешь по 2 иглы за копию. Каждая бьёт на 11.',0,4,'bud'],
+ ['fruitIce','Льдинка','Каждое 12-е попадание замораживает обычную цель на 0,7 с. За копию +1 заряд за попадание.',0,3,'crystal'],
+ ['cheese','Сыр с плесенью','Каждые 7 попаданий накладывают дозу яда. За копию +1 заряд за попадание.',1,3,'fruit'],
+ ['optic','Тактические очки','+3 урона по цели с полным здоровьем.',1,3,'eye'],
+ ['brass','Кастет','+2 урона за попадание оружием в пределах 72 шагов.',1,3,'glove'],
+ ['trophy','Гроза великанов','+4 урона за попадание оружием по элите, стражам и боссам.',1,3,'badge'],
+ ['skipRing','Скользкое кольцо','+3 к уклонению.',1,4,'seal',{evade:3}],
+ ['juiceRed','Запретный сок','+3 к шансу крита.',1,4,'flask',{crit:3}],
+ ['bullRing','Бычий перстень','+10 HP. Каждые 100 максимальных HP дают +1 урона оружию, до +4.',2,1,'locket',{hp:10}],
+ ['bloodGlass','Кристалл пиявки','+32 к максимуму HP. Восстановление замедляется на 0,5 HP/с. Вампиризм сохраняет силу.',2,1,'crystal',{hp:32,regen:-.5}],
+ ['plug','Разрядник','Получив урон, бьёшь током до четырёх врагов рядом на 17.',2,1,'bolt'],
+ ['filterMask','Противогаз','+1 к броне за каждого отравленного врага рядом, до +6.',2,1,'mask'],
+ ['rollers','Ролики','На бегу +5 к темпу атак. При скорости выше 175 бонус растёт до +8.',2,1,'boots'],
+ ['stoker','Душа кузнеца','За каждые 30 убийств после подбора +1 к урону оружия, до +8.',3,1,'flame'],
+ ['spikeMask','Маска шипов','Получив урон, бьёшь по кругу на 14 плюс 3 за единицу защиты от удара.',3,1,'mask'],
+ ['spice','Бабушкина настойка','+2 к шансу крита. Каждый четвёртый крит взрывается на 18 урона.',3,1,'flask',{crit:2}],
+ ['fangBlade','Голодный клинок','Каждый шестой удар оружием восстанавливает 2 HP. Не чаще раза в секунду.',3,1,'tooth'],
+ ['scripture','Книга жизни','+18 HP. Каждые 15 фактически восстановленных HP вызывают волну на 32 урона.',4,1,'seal',{hp:18}],
+ ['fork','Исполинская вилка','+4 к шансу крита. Каждый пятый крит наносит ещё 40 урона основной цели.',4,1,'staff',{crit:4}],
+ ['batteryCore','Энергоядро','Раз в 4 с бьёт по 4 ближайшим врагам на 28 урона каждому.',4,1,'coil']
+];
+for(const [key,name,desc,r,limit,form,mods={}] of trialRelics){
+ items.push([key,name,desc,0,limit,r,mods,{h:-1,s:-1,form,mode:'trial',v:0,lore:''}])
+}
+// Hide shop-only rolls and the unbounded status-chain items. The convoy
+// keeps its own tools, and rare rescues retain their lower roll weight.
+const trialCommons=new Set(('power crit speed life armor regen mag skill leech fire frost shock venom orbit '+
+ 'aura quartz wick echo sock pillow vial mintgum patch comet star multi amplify heartcore '+
+ 'lifeVest trailShoes firstAid freshFlask medallion fieldMed hourHand royalJelly '+
+ 'smelter bloodPearl iceTank bathy graft').split(' '));
+const trialEligible=i=>i>=trialStart||fieldItem(i)||lastChance(i)||trialCommons.has(items[i][0]);
 // Rush percentages are additive per stat. Keep the catalogue immutable
 // so equipment in a paused siege or a LAN session has its original effect.
 const rushBoosts=items.map(([k,,,,,tier,m,meta])=>{
@@ -1016,7 +1121,7 @@ const rushBoosts=items.map(([k,,,,,tier,m,meta])=>{
 });
 const rushExcluded=new Set(['fare','voucher','locker']);
 const rushRulesOff=['command','devotion','delusion','prestige','metamorph','vengeance'];
-const kitBonus=(p,i)=>p?.rush&&validGift(i)?rushBoosts[i].text:'';
+const kitBonus=(p,i)=>p?.rush&&!trialRush(p)&&validGift(i)?rushBoosts[i].text:'';
 const emergencyHeal=p=>p.it.honeyCore?2:1;
 function recovery(p){
  const a=p.it;
@@ -1027,7 +1132,7 @@ function recovery(p){
  if(a.freshFlask&&p.unhurt>=4)rate+=2;
  if(a.medallion)rate+=Math.min(4,Math.floor(maxhp(p)/100));
  if(a.sampler&&3*p.hp<maxhp(p))rate+=4;
- return rate
+ return Math.max(0,rate)
 }
 const hpSteps=(p,size=50)=>2*Math.min(300/size,Math.floor(maxhp(p)/size));
 const vitalSource=['smelter','bloodPearl','iceTank','bathy','graft'];
@@ -1064,7 +1169,7 @@ function syncElements(p){
  }
 }
 const blockedRescue=(p,i)=>lastChance(i)&&(p.oneLife||p.usedSaves?.includes(i));
-const regularSlot=(p,i)=>(i<aidStart||!!p.trio)&&(!fieldItem(i)||!!p.convoy)&&(!p.rush||!rushExcluded.has(items[i][0]))&&(i<dockItemStart||p.solo!==false)&&fitsClass(p.h,i)&&!blockedRescue(p,i);
+const regularSlot=(p,i)=>(trialRush(p)?trialEligible(i):i<trialStart)&&(i<aidStart||!!p.trio)&&(!fieldItem(i)||!!p.convoy)&&(!p.rush||!rushExcluded.has(items[i][0]))&&(i<dockItemStart||p.solo!==false)&&fitsClass(p.h,i)&&!blockedRescue(p,i);
 const triggerGroups=['tale0','tale1','tale2','tale3','channel0','channel1','channel2','channel3','channel4'];
 const mod=(a,b)=>((a%b)+b)%b, clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),rand=(l,h)=>l+Math.random()*(h-l), pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -1250,7 +1355,7 @@ function oldPerks(a){
 const echoStep=[3,2,6];
 const echoStat=['к максимальному здоровью','к урону','к радиусу сбора добычи'];
 const echoPct=(p,i)=>p.classicEcho?0:(p.echo?.[i]||0)*echoStep[i];
-const lootRadius=p=>(80+p.it.mag*55+(mutated(p,24)?48:0))*(1+echoPct(p,2)/100)+(p.classicEcho?9*p.echo[2]:0);
+const lootRadius=p=>(80+32*traitLevel(p,'harvest')+p.it.mag*55+(mutated(p,24)?48:0))*(1+echoPct(p,2)/100)+(p.classicEcho?9*p.echo[2]:0);
 const studyCosts=[4,9];
 const echoNodes=[
  ['Пульс','Горячая кровь','Второе сердце','Стальная воля'],
@@ -1461,8 +1566,8 @@ function awardRun(a,p){
  return {add,badges,total}
 }
 const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+giantLife(p)+p.it.life*25+attr(p,'hp')+baseValue(0,p.core?.[0]||0)+(p.classicEcho?3*(p.echo?.[0]||0):0)+(p.h===2?15*talent(p,2):0))*(1+(echoPct(p,0)+attr(p,'vitality'))/100)*(p.glass?.1:1)));
-const cool=p=>Math.max(6,heroes[p.h][8]-attr(p,'skillTime')-traitCooldown(p)-p.it.skill*.35-p.it.hourHand-Number(!!mutated(p,29)))/(1+(mutated(p,8)?.1:0));
-const need=p=>Math.floor(8+4*p.lv+Math.pow(p.lv,1.32));
+const cool=p=>Math.max(6,heroes[p.h][8]-attr(p,'skillTime')-traitCooldown(p)-p.it.skill*.35-p.it.hourHand-Number(!!mutated(p,29)))/(1+(mutated(p,8)?.1:0)+skillTempo(p)*.01);
+const need=p=>Math.floor(trialRush(p)?(11+4.6*p.lv+Math.pow(p.lv,1.39)):(8+4*p.lv+Math.pow(p.lv,1.32)));
 const slotsCost=p=>20+(p.slots-2)*15;
 const rollCost=p=>p.it.voucher&&p.roll===0?0:6+p.roll*3;
 const interest=p=>p.it.vault&&p.coins>=30?5:0;
@@ -1470,12 +1575,13 @@ const interest=p=>p.it.vault&&p.coins>=30?5:0;
 const priceStep=r=>r<3?r:r===3?2.5:r-1;
 const gunCost=(g,r)=>Math.ceil((23+(familyOf(g)>=3?5:0))*1.52**priceStep(r));
 const followerPower=r=>[20,32,44,50,56][r];
+const trialPower=[1,1.16,1.33,1.51,1.7,1.92,2.15,2.4];
 const rushPower=[1,1.29,1.62,2.04,2.54,3.12,3.83,4.66];
 const rankPower=[1,1.55,2.55,3.35,4.4,7.7,13.6,24];
 const reinforced=r=>r>=redTier+2;
 const maxRank=rankPower.length-1,gpower=r=>rankPower[r];
 const mastered=(p,g)=>p.ws.some(w=>w.g===g&&w.r>=maxRank);
-const weaponPool=p=>(p.armory?soloIds[p.h]:arsenal(p.h).map((_,i)=>i)).filter(i=>canUseWeapon(p,i)&&!mastered(p,i));
+const weaponPool=p=>(p.armory?armIds(p.h,trialRush(p)):arsenal(p.h).map((_,i)=>i)).filter(i=>canUseWeapon(p,i)&&!mastered(p,i));
 // Five equipment rarities. Red weapons can be reinforced three more times.
 const rankTier=r=>Math.min(redTier,r), numerals=['I','II','III','IV','V'];
 const rankLabel=r=>numerals[rankTier(r)]+(r>redTier?' +'+(r-redTier):'');
@@ -1670,7 +1776,7 @@ function rebuildGear(p){
  for(const [key,,,,,,mods] of items)if(mods&&a[key]){
   for(const k in mods)m[k]=(m[k]||0)+a[key]*mods[k]
  }
- if(p.rush)for(let i=0;i<items.length;i++){
+ if(p.rush&&!trialRush(p))for(let i=0;i<items.length;i++){
   const count=a[items[i][0]];if(!count)continue;
   const {stat,n}=rushBoosts[i];m[stat]=(m[stat]||0)+count*n
  }
@@ -1681,7 +1787,7 @@ const signalCount=a=>a.transmit+a.amplify+a.battery;
 // Coins, seconds, points and event counters below never feed percentage stats.
 // Red/gold equipment, level choices, mutations and permanent traits can do so.
 const pace=p=>attr(p,'pace');
-const shieldPct=p=>Math.min(75,stanceGuard(p)+attr(p,'armor'));
+const shieldPct=p=>Math.min(75,stanceGuard(p)+attr(p,'armor')+(p.filterBonus||0));
 const flatGuard=p=>attr(p,'shell')+attr(p,'guard')*Math.floor(maxhp(p)/90)+p.it.armor+p.it.bowl+(p.planted>=.6?p.it.plate*(soloEngineer(p)?1:2):0)-p.it.cannon;
 const dodgePct=p=>Math.min(70,attr(p,'evade'));
 const critPct=p=>Math.min(100,5+(p.h===0?20:0)+attr(p,'crit'));

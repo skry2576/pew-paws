@@ -1,5 +1,5 @@
 // Diamond seals visually separate passive skills from square loot icons.
-const sealPalette=['#fd586e','#ffac4e','#69ffbb','#e54869','#ff627e','#dc4d9b','#98edfc','#b189ff','#ffba6d','#ac83fd','#9de75f','#e9a8fa','#ffbd55','#72e8ff','#ffdc70'];
+const sealPalette=['#fd586e','#ffac4e','#69ffbb','#e54869','#ff627e','#dc4d9b','#98edfc','#b189ff','#ffba6d','#ac83fd','#9de75f','#e9a8fa','#ffbd55','#72e8ff','#ffdc70','#59ecff','#ffd74a','#89fc84','#c298ff','#ffa458','#ff945f'];
 const skillSeals=passiveNames.map(([key,,,icon],i)=>{
  const color=sealPalette[i],out=pixels(44,44,(R,E,L,P,S)=>{
   P('#21112c',22,0,43,22,22,43,0,22);P(color,22,2,41,22,22,41,2,22);
@@ -14,6 +14,11 @@ const skillSeals=passiveNames.map(([key,,,icon],i)=>{
  return out
 });
 
+function sealDesc(p,id){
+ if(trialRush(p)&&id===0)return 'Сразу даёт запас HP. Он растёт каждые 20 убийств вплоть до '+titanMax(p)+'.';
+ if(trialRush(p)&&id===11)return 'Каждая пара оружия одной стихии усиливает урон. Учитывается и четвёртое оружие.';
+ return passiveNames[id][2]
+}
 function buildLine(p,id){
  const key=passiveNames[id][0],t=traitLevel(p,key),v=traitPower(p,key,t);
  const num=n=>numText(Math.round(n*10)/10);
@@ -21,18 +26,27 @@ function buildLine(p,id){
  case 'titan':return 'Сейчас +'+giantLife(p)+' HP · максимум '+maxhp(p);
  case 'mass':return maxhp(p)+' HP → +'+num(v)+'% урона';
  case 'sap':return maxhp(p)+' HP → +'+num(traitRegen(p))+' HP/с';
- case 'fang':return 'Вампиризм '+num(t*1.8)+'% · до '+num(traitLeechLimit(p))+' HP/с';
- case 'blood':return '+'+num(v)+'% урона · до +'+num(65*t)+'%';
- case 'scar':return 'Сейчас +'+num(v)+'% урона · до +'+num(t*2.7)+'% вампиризма';
- case 'wind':return num(dodgePct(p))+'% уклонения → +'+num(dodgePct(p)*.7)+'% темпа';
+ case 'fang':return 'Вампиризм '+num(t*100*fangRate(p))+'% · до '+num(traitLeechLimit(p))+' HP/с';
+ case 'blood':return '+'+num(v)+'% урона · до +'+num(bloodLimit(p)*t)+'%';
+ case 'scar':return 'Сейчас +'+num(v)+'% урона · до +'+num(t*100*scarRate(p))+'% вампиризма';
+ case 'wind':return num(dodgePct(p))+'% уклонения → +'+num(dodgePct(p)*windRate(p))+'% темпа';
  case 'counter':return num(dodgePct(p))+'% уклонения → '+dodgeBurst(p)+' урона';
  case 'plating':return num(shieldPct(p))+'% брони → +'+num(v)+'% урона';
- case 'choir':return 'Стихий '+p.forceKit.elements+' → +'+num(9*t*p.forceKit.elements)+'% урона стихий';
- case 'pest':return '+'+num(8.5*t)+'% урона за эффект';
+ case 'choir':return 'Стихий '+p.forceKit.elements+' → +'+num(choirRate(p)*t*p.forceKit.elements)+'% урона стихий';
+ case 'pest':return '+'+num(marksPower(p)*t)+'% урона за эффект';
  case 'twins':return 'Пар '+p.forceKit.pairs+' → +'+num(v)+'% урона';
  case 'sight':return num(critPct(p))+'% критов · сила ×'+num(critScale(p,p.h===0));
- case 'stride':return 'На бегу +'+num(Math.max(0,moveSpeed({...p,motion:1})-120)*.32*t)+'% урона';
- case 'rally':return 'Откат '+num(cool(p))+' с · +'+num(t*22)+'% темпа на 4 с';
+ case 'stride':return 'На бегу +'+num(Math.max(0,moveSpeed({...p,motion:1})-120)*strideRate(p)*t)+'% урона';
+ case 'rally':return 'Откат '+num(cool(p))+' с · +'+num(t*rhythmBonus(p))+'% темпа на 4 с';
+ case 'space':{
+  const w=p.ws[0],reach=p.h===2?meleeRange(p,{...w,bloom:6}):0;
+  return 'Радиус +'+num((skillSize(p)-1)*100)+'%'+(reach?' · '+armDef(p,w.g).name+' до '+Math.round(reach):'')
+ }
+ case 'rhythm':return 'Темп +'+num(skillTempo(p))+'% · откат умения '+num(cool(p))+' с';
+ case 'endure':return 'Длительность +'+num(linger(p))+' с';
+ case 'echoCast':return 'Каждое 6-е попадание · повтор '+num(echoHit(p)*100)+'%';
+ case 'harvest':return 'Радиус сбора '+Math.round(lootRadius(p))+' · +'+Math.round(5*t)+' HP за 100 монет';
+ case 'riposte':return 'Ответ на '+ripostePower(p)+' урона · радиус '+Math.round(areaAt(p,140));
  default:return ''
  }
 }
@@ -58,7 +72,7 @@ function sealSlots(p,detail=false){
   const r=p.traits[i];
   if(!r)row+='<div class="vacantTrait">◇ <span>Свободно</span></div>';
   else{
-   const [,name,desc]=passiveNames[r.id];
+   const name=passiveNames[r.id][1],desc=sealDesc(p,r.id);
    row+='<div class="'+tierCss(r.tier)+'">'+img(skillSeals[r.id])+'<div><b>'+name+' · '+r.rank+'</b>'+
     (detail?'<p>'+desc+'</p><strong>'+tint(buildLine(p,r.id))+'</strong>':'')+'</div></div>'
   }
@@ -78,7 +92,7 @@ function rewardCard(p,v,j){
  let title,desc,kind;
  if(trait!==undefined){
   title=passiveNames[trait][1];kind=old?'Пассивка '+old.rank+' → '+(old.rank+1):'Пассивка';
-  desc=passiveNames[trait][2]+'<strong class="kitBoost">'+nextTrait(p,trait,tier)+'</strong>'
+  desc=sealDesc(p,trait)+'<strong class="kitBoost">'+nextTrait(p,trait,tier)+'</strong>'
  }else{
   const key=items[item][0],q={...p,it:{...p.it,[key]:p.it[key]+1}};
   rebuildGear(q);
@@ -120,7 +134,7 @@ function kitLink(h,g,p){
  const same=partner??siblingId(h,g);
  const note=partner!==undefined?' · '+pairTechniques[h][s][0]:'';
  return '<span class="perkLine">'+tint(armPerk(h,g)+intro)+'</span><span class="comboLine" style="color:'+schools[s][1]+'">'+
-  (partner!==undefined?'✓ ':'')+'Связка · '+fieldBooks[h][same].name+' · +'+schoolDamage[s]+' к урону стихии'+note+'</span>'
+  (partner!==undefined?'✓ ':'')+'Связка · '+rackUI(h)[same].name+' · +'+schoolDamage[s]+' к урону стихии'+note+'</span>'
 }
 function fieldLevel(p){
  const h=p.h,open=p.choices.filter(g=>g>=0&&!p.ws.some(w=>w.g===g));
@@ -128,7 +142,8 @@ function fieldLevel(p){
  const current=p.ws.map(w=>{
   const d=armDef(p,w.g),ready=p.choices.includes(w.g),later=ready?{...w,r:w.r+1}:w;
   const next=ready?rankLabel(w.r)+' → '+rankLabel(w.r+1):'Макс.';
-  const detail=ready?'Урон '+numText(attackPower(p,w,false))+' → '+numText(attackPower(p,later,false)):'Максимум';
+  const extra=trialSumo(p)&&isAura(w.g)?' · радиус '+Math.round(meleeRange(p,{...w,bloom:6}))+' → '+Math.round(meleeRange(p,{...later,bloom:6})):'';
+  const detail=ready?'Урон '+numText(attackPower(p,w,false))+' → '+numText(attackPower(p,later,false))+extra:'Максимум';
   return btn('forge',img(armArt(h,w.g))+'<span>'+tracked(w.g)+d.name+'</span><strong>'+next+'</strong><small>'+detail+'</small>','forgeHeld '+tierCss(later.r),w.g,!ready)
  }).join('');
  const cards=open.map(g=>{

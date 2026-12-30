@@ -404,7 +404,157 @@ function drawFieldKit(key,R,E,L,P,S){
  default:throw Error('Unknown field kit '+key)
  }
 }
+// Rush relics. Keep the metal, food and glass silhouettes readable at 24 px.
+function drawTrialItem(key,R,E,L,P,S){
+ const [ink,dk,purple,grey,light,iv]=iron,[wood,rust,orange,yellow,lemon]=brass;
+ const red='#be2948',coral='#ff5154',pink='#ff91be',wine='#751c4a',lime='#afff69',green='#53c259',leaf='#207563',jade='#53f0be',sea='#285386',blue='#4888f0',aqua='#5ee6ff',snow='#d5fffc',violet='#b35aee';
+ const star=(x,y,c=lemon)=>{L(x-2,y,x+2,y,c);L(x,y-2,x,y+2,c);R(x,y,1,1,iv)};
+ const band=(x,y,w,c=orange)=>{R(x,y,w,3,wood);R(x,y,w-1,2,c);R(x+1,y,2,1,lemon)};
+ const heart=(x,y)=>{P(wine,x-4,y-1,x-2,y-3,x,y-2,x+2,y-3,x+4,y-1,x+4,y+1,x,y+5,x-4,y+1);
+  P(coral,x-3,y-1,x-2,y-2,x,y,x+2,y-2,x+3,y-1,x+3,y+1,x,y+3,x-3,y+1);R(x-2,y-1,2,1,iv)};
+ const bolt=(x,y,c)=>P(c,x+2,y-6,x-4,y+1,x,y+1,x-2,y+6,x+4,y-1,x,y-1);
+ switch(key){
+ case 'rice':
+  L(14,12,20,3,grey,3);L(14,11,20,2,snow,2);E(20,3,2,2,light);R(19,2,2,1,iv);
+  E(11,11,9,5,rust);E(11,10,8,5,lemon);E(10,9,6,4,iv);
+  for(const [x,y] of [[9,8],[5,10],[12,9],[10,6],[16,10]])R(x,y,2,1,orange);
+  P(sea,2,12,20,12,18,18,14,21,8,21,4,18);P(blue,3,12,17,12,15,18,11,20,6,18);
+  R(2,12,19,2,snow);R(5,14,2,3,aqua);P(iv,10,14,13,14,14,16,11,18,9,16);break;
+ case 'cell':
+  R(10,1,5,4,grey);R(10,1,4,2,snow);R(6,4,13,17,purple);R(7,4,10,16,leaf);
+  R(7,7,9,11,green);R(8,8,2,9,lime);band(6,3,13);band(6,18,13);
+  bolt(12,12,dk);bolt(13,11,lemon);star(19,7);break;
+ case 'sauce':
+  P(wine,5,10,9,6,9,4,15,4,15,6,18,10,18,21,5,21);
+  P(coral,6,10,10,6,13,6,16,10,16,20,6,20);R(9,2,7,4,red);R(10,2,4,3,orange);
+  R(7,9,2,11,pink);R(6,11,11,7,lemon);R(7,11,3,7,iv);R(10,12,3,5,red);R(9,13,6,2,red);S(iv,8,9,10,7,12,7);break;
+ case 'timeBand':
+  P(wood,4,16,8,20,17,9,21,4,16,1,12,5);L(4,18,17,5,rust,6);L(3,19,17,5,coral,4);
+  E(11,12,8,8,rust);E(11,11,8,8,yellow);E(11,11,6,6,dk);E(11,11,5,5,aqua);E(12,11,4,4,snow);
+  S(purple,11,7,11,11,14,13);R(10,10,3,3,red);R(10,10,1,1,iv);star(18,5);break;
+ case 'sprout':
+  S(leaf,12,10,11,17,7,21,5,21);S(lime,12,12,12,17,9,20);
+  for(let j=0;j<4;j++){
+   const x=[7,16,7,16][j],y=j<2?6:14;
+   E(x,y,5,4,leaf);E(x,y-1,4,3,green);R(x-2,y-3,4,2,lime);R(x-2,y-3,2,1,iv);
+   L(11,10,x,y,lime)
+  }
+  E(11,10,2,2,yellow);star(19,18);break;
+ case 'runnerSocks':case 'rollers':
+  for(const x of [1,7]){
+   const y=key==='rollers'?1:x===1?5:2,c=key==='rollers'?violet:coral;
+   P(purple,x,y,x+9,y,x+8,y+9,x+14,y+12,x+14,y+15,x+1,y+15,x,y+13);
+   P(key==='rollers'?blue:light,x+1,y+1,x+8,y+1,x+7,y+10,x+13,y+12,x+12,y+14,x+1,y+14);
+   R(x+1,y+1,4,10,iv);R(x,y,10,3,c);R(x+1,y+4,7,1,c);R(x+10,y+11,4,4,c);R(x+1,y+11,3,3,c);
+   if(key==='rollers'){
+    R(x,y+15,14,2,grey);
+    for(const u of [3,10]){E(x+u,19,3,3,wine);E(x+u,19,2,2,orange);R(x+u-1,18,2,2,lemon)}
+   }
+  }
+  break;
+ case 'cactus':
+  for(const [x,y,w,h] of [[2,7,5,6],[17,5,4,7],[4,11,14,4],[8,2,8,17]]){
+   R(x,y,w,h,leaf);R(x,y,w-1,h-1,green);R(x+1,y,2,h-1,lime)
+  }
+  for(const [x,y] of [[11,4],[10,9],[13,12],[3,8],[19,8]])R(x,y,1,2,iv);
+  E(15,3,3,2,coral);E(14,2,2,1,pink);R(14,3,2,1,yellow);
+  R(7,16,10,6,wood);R(8,16,7,5,rust);band(5,15,14);break;
+ case 'fruitIce':
+  P(sea,3,7,13,2,21,6,21,16,12,22,3,18);
+  P(blue,3,7,12,11,12,21,3,17);P(aqua,12,11,20,7,20,16,12,20);P(snow,3,7,13,2,20,6,12,11);
+  P(aqua,6,7,13,4,17,6,12,9);S(iv,4,16,4,8,12,11,20,7);L(12,11,12,20,snow);
+  S(snow,7,11,9,14,7,16,10,18);star(18,3,iv);break;
+ case 'cheese':
+  P(rust,2,12,16,3,21,7,21,18,3,21);P(yellow,3,11,20,7,20,17,3,20);P(lemon,2,11,16,3,20,7);
+  for(const [x,y] of [[12,8],[6,14],[17,11],[12,16],[19,17]]){E(x,y,2,2,orange);E(x,y-1,2,1,x%2?leaf:rust);R(x,y-1,1,1,lime)}
+  R(3,11,4,1,iv);break;
+ case 'optic':
+  S(grey,1,11,4,5,7,5,8,6);S(grey,18,6,20,6,22,11);
+  R(1,9,22,4,dk);R(1,9,22,1,light);
+  for(const x of [2,13]){
+   P(dk,x,9,x+8,9,x+8,14,x+6,17,x+2,17,x,14);
+   P(sea,x+1,10,x+7,10,x+7,14,x+5,16,x+2,16,x+1,13);L(x+2,14,x+6,10,aqua,2);R(x+1,10,3,1,snow)
+  }
+  star(19,8);break;
+ case 'brass':
+  L(6,18,19,11,wood,6);L(5,17,18,11,orange,4);L(6,18,16,13,yellow);
+  for(let j=3;j>=0;j--){
+   const x=5+4*j,y=13-2*j;E(x,y,4,4,rust);E(x,y-1,4,3,yellow);E(x,y,2,2,dk);R(x-2,y-3,3,1,iv)
+  }
+  star(17,3);break;
+ case 'trophy':
+  for(const x of [6,17]){E(x,8,4,5,orange);E(x,8,2,3,dk)}
+  R(10,13,4,7,rust);R(10,14,2,5,yellow);R(5,19,13,3,wood);band(6,18,11);
+  P(rust,5,3,18,3,17,11,11,16,6,11);P(yellow,6,4,16,4,15,11,11,14,7,10);R(8,5,2,5,lemon);
+  band(4,2,16,yellow);E(12,9,3,3,red);star(12,9);break;
+ case 'skipRing':case 'bullRing':
+  E(11,13,9,8,rust);E(11,12,9,8,yellow);E(11,13,6,6,wood);E(11,14,5,5,dk);S(lemon,3,10,4,8,6,7);
+  if(key==='bullRing'){
+   P(iv,1,2,7,7,16,7,22,2,20,8,14,11,7,11,3,8);P(wine,6,4,17,4,14,12,9,12);
+   R(8,4,7,4,coral);R(9,6,1,2,ink);R(13,6,1,2,ink);band(9,9,6)
+  }else{
+   P(leaf,5,5,8,2,14,2,17,5,11,11);P(jade,6,5,9,2,14,2,16,5,11,9);P(snow,7,5,10,2,12,5);star(18,5)
+  }
+  break;
+ case 'juiceRed':case 'spice':{
+  const spicy=key==='spice';
+  R(9,4,6,7,light);E(12,15,8,7,purple);E(11,14,7,7,snow);E(12,15,6,6,spicy?rust:wine);
+  E(11,15,5,5,spicy?yellow:coral);R(6,10,11,2,spicy?lemon:pink);S(iv,6,15,6,12,9,9,9,7);
+  R(10,2,4,4,rust);band(8,4,8);R(8,13,2,2,iv);
+  if(spicy){P(red,19,7,16,16,13,17,14,13,15,8);S(green,16,9,19,7,20,4);R(17,8,2,2,leaf)}
+  else star(18,5,pink);
+  break
+ }
+ case 'bloodGlass':
+  P(wine,2,14,5,2,11,5,16,1,21,14,12,22);P(red,3,14,6,4,11,8,16,3,20,13,12,20);
+  P(coral,3,14,6,4,11,10,11,18);P(pink,6,5,8,8,6,13,4,13);S(iv,4,11,6,5,8,7);
+  P(wine,12,18,12,10,17,5,18,12);R(14,9,2,3,coral);star(18,6);break;
+ case 'plug':
+  for(const x of [7,15]){R(x,2,3,10,grey);R(x,2,2,7,snow);R(x,2,2,2,orange)}
+  L(12,18,12,22,sea,4);P(sea,4,8,20,8,18,16,15,19,9,19,5,16);P(blue,4,8,17,8,16,16,10,18,6,15);
+  R(4,8,16,2,aqua);R(5,8,4,1,iv);bolt(12,13,lemon);break;
+ case 'filterMask':
+  E(12,10,9,8,leaf);E(12,9,8,7,green);R(9,12,7,9,grey);band(9,16,7);R(10,19,5,1,dk);
+  for(const x of [7,16]){
+   E(x,10,4,4,dk);E(x,10,3,3,sea);R(x-2,8,3,2,aqua);R(x-2,8,1,1,snow)
+  }
+  for(const x of [2,17]){R(x,14,5,6,purple);R(x,14,4,5,light);R(x+1,15,2,3,dk)}
+  R(10,3,4,2,lime);break;
+ case 'stoker':
+  P(red,3,15,6,5,8,10,12,1,16,10,19,7,21,16,16,21,8,21);
+  P(orange,4,16,7,10,9,14,12,6,15,14,18,11,20,15,15,20,9,20);
+  P(lemon,8,18,12,10,16,17,14,21,10,21);
+  L(6,20,15,11,wood,4);L(6,20,15,11,orange);
+  L(9,9,17,17,dk,6);L(9,9,17,17,grey,4);L(10,7,19,16,snow);R(11,10,3,3,iv);star(5,7);break;
+ case 'spikeMask':
+  for(const [x,y] of [[2,2],[11,1],[21,2],[2,13],[21,13]])P(yellow,x,y,x<10?9:14,10,x<10?8:10,16);
+  P(wine,4,5,19,5,18,16,12,22,5,16);P(coral,5,6,18,6,17,15,12,20,6,15);
+  P(dk,5,8,10,11,10,14,6,12);P(dk,18,8,13,11,13,14,17,12);
+  L(6,10,9,12,lemon);L(17,10,14,12,lemon);R(11,6,2,5,orange);
+  P(iv,7,14,9,15,9,19);P(iv,16,14,14,15,14,19);R(11,15,2,3,wine);break;
+ case 'fangBlade':
+  L(3,21,10,14,wood,4);L(3,20,10,13,red,2);
+  P(wine,6,13,13,11,21,1,21,9,17,15,10,18);P(light,7,13,14,11,20,3,19,10,15,15,10,17);
+  P(iv,8,14,15,10,20,3,17,11,12,15);P(coral,10,16,14,11,13,14,17,12,14,15);
+  L(4,11,12,19,rust,3);L(4,10,13,19,yellow);E(8,15,2,2,red);R(7,14,2,1,snow);
+  E(19,18,2,2,coral);L(19,15,19,18,coral);R(18,18,1,1,iv);break;
+ case 'scripture':
+  P(wine,3,4,17,1,21,18,6,22,3,20);P(lemon,4,5,17,2,20,17,5,20);
+  P(leaf,3,4,17,1,20,15,5,19);P(green,6,5,16,2,19,14,8,17);S(jade,7,16,5,5,16,2);
+  S(yellow,7,18,5,5,16,2,19,14,8,17);heart(12,9);P(red,13,17,16,16,17,21,15,20,14,22);star(18,4);break;
+ case 'fork':
+  L(3,21,12,12,wood,5);L(3,20,12,11,red,3);L(3,19,12,10,pink);
+  for(const [x,y] of [[14,2],[18,5],[21,9]]){L(x,y,x-6,y+6,rust,3);L(x,y,x-6,y+6,yellow,2);L(x-1,y,x-6,y+5,lemon)}
+  L(8,9,14,15,orange,4);L(8,8,15,15,lemon);E(10,13,3,3,wood);E(10,13,2,2,yellow);R(9,12,2,2,snow);star(5,5);break;
+ case 'batteryCore':
+  E(12,12,10,10,purple);E(12,12,9,9,grey);E(12,12,8,8,dk);E(12,12,7,7,sea);
+  for(const [x,y] of [[2,4],[16,4],[2,16],[16,16]]){R(x,y,6,4,rust);R(x,y,5,3,yellow);R(x+1,y,2,2,lemon)}
+  E(12,12,6,6,blue);E(12,12,5,5,aqua);bolt(12,12,iv);star(15,4,aqua);star(7,18);break;
+ default:throw Error('Unknown Rush relic '+key)
+ }
+}
 const itemSprites=items.map(([key],i)=>pixels(24,24,(R,E,L,P,S)=>{
+ if(i>=trialStart)return drawTrialItem(key,R,E,L,P,S);
  if(fieldItem(i))return drawFieldKit(key,R,E,L,P,S);
  if(i>=aidStart&&i<aidStart+aidKit.length)return drawSupply(key,R,E,L,P,S);
  if(i>=oldItemCount)return drawRelic(i,R,E,L,P,S);

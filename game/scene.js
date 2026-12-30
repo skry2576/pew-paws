@@ -176,7 +176,7 @@ function rearWeapon(p,i,t){
 function body(c,p,t,fx=true){
  const h=p.h,m=p.motion,v=heroes[h][4],y=p.y-hopHeight(p);
  const held=h===2&&fx&&p.ws.length?p.ws[0]:null;
- const dir=held?guardSide(p,held,t):p.face,lean=held?weightPose(held,t):0;
+ const dir=held?guardSide(p,held,t):p.face,lean=held&&!(trialSumo(p)&&isAura(held.g))?weightPose(held,t):0;
  if(p.hp<=0){print(c,'✚',p.x,p.y,32,hot);return}
  if(fx)oval(c,p.x,p.y+13,19,6,'#160c2a94');
  if(fx&&p.flight>0){
@@ -290,7 +290,7 @@ function drawShell(c,z,t,top,full){
  const {x,y,r,line:a}=z,live=z.t>0,progress=clamp(1-z.t/z.span,0,1);
  if(!z.hot){
   // A marksman's sight line, followed by a single flash. No ground fire.
-  const len=Math.hypot(x-z.ox,y-z.oy)+railTail,w=railWidth;
+  const len=railLength(z),w=railWidth;
   c.save();c.translate(z.ox,z.oy);c.rotate(Math.atan2(y-z.oy,x-z.ox));
   if(!top&&live)box(c,0,-w,len,w*2,z.beam?'#61f3ff42':'#c897ff38');
   if(top&&live){

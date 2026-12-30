@@ -322,9 +322,10 @@ function showPath(stay=false){
 }
 function weaponChoices(h,g){
  if(modernUI()){
-  const s=kitSchool(h,g);
-  return schoolTabs(s,'rackPage')+'<div class="kitPick" style="--element:'+schools[s][1]+'">'+
-   soloIds[h].slice(3*s,3*s+3).map(id=>btn('gun',img(armArt(h,id))+'<span>'+rackUI(h)[id].name+'</span>',id===g?'selectedKit':'',id)).join('')+'</div>'
+  const s=kitSchool(h,g),quad=h===2&&trialUI();
+  return schoolTabs(s,'rackPage')+'<div class="kitPick'+(quad?' four':'')+'" style="--element:'+schools[s][1]+'">'+
+   armIds(h,trialUI()).filter(id=>kitSchool(h,id)===s).map(id=>btn('gun',img(armArt(h,id))+
+    (quad?'<small>'+forms[sumoForm(id)]+'</small>':'')+'<span>'+rackUI(h)[id].name+'</span>',id===g?'selectedKit':'',id)).join('')+'</div>'
  }
  const ids=armPage<0?Array.from({length:10},(_,i)=>i):mainGear(h,armPage);
  const button=i=>ownsGun(h,i)?armButton('gun',h,{g:i,r:0},i,i===g):
@@ -392,7 +393,7 @@ function pathTap(act,n){
    if(!game){fieldBack=null;selectHero(fieldHero);persist();setup('solo');if(fieldHero===3)armPage=planSchool;openPath(1)}
    return;
   case 'rackPage':armPage=n;
-    if(modernUI()&&smallInt(n,4)){currentArm(cfg.h,gearFor(cfg.h,n));persist()}
+    if(modernUI()&&smallInt(n,4)){currentArm(cfg.h,cfg.h===2&&trialUI()?sumoArms[n*4]:gearFor(cfg.h,n));persist()}
     return setup(setupType,true);
   case 'lockArm':return openPath(1,n);
   case 'bookHero':selectHero(n);persist();return book(bookTab,-1,false,bookTier)

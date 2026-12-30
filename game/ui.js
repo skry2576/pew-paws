@@ -72,7 +72,7 @@ function syncSparks(){
  const p=game?.ps?.[me];if(p)bankProgress(p)
 }
 function currentArm(h,g){
- if(modernUI()?!soloIds[h].includes(g):!ownsGun(h,g))return false;
+ if(modernUI()?!armIds(h,trialUI()).includes(g):!ownsGun(h,g))return false;
  cfg.byHero[h]=g;cfg.byRack[rackType(h)]=familyOf(g);
  if(h===cfg.h)cfg.g=g;
  return true
@@ -143,12 +143,12 @@ function migrateSettings(){
  cfg.byHero=heroes.map((_,h)=>{
   if(!ownedLook(account,h,cfg.looks[h]))cfg.looks[h]=defaultLooks[h];
   const g=cfg.byHero?.[h]??(h===cfg.h?cfg.g:cfg.byRack[rackType(h)]);
-  return (ownsGun(h,g)||soloIds[h]?.includes(g))?g:0
+  return (ownsGun(h,g)||armIds(h,true)?.includes(g))?g:0
  });
  cfg.world=knownIndex(cfg.world,4);cfg.mode=knownIndex(cfg.mode,3);
  cfg.styles=heroes.map((_,h)=>knownIndex(cfg.styles?.[h],3));
  selectHero(roster.includes(cfg.h)?cfg.h:0);
- if(!validGift(cfg.legacy)||lastChance(cfg.legacy))cfg.legacy=-1;
+ if(!validGift(cfg.legacy)||cfg.legacy>=trialStart||lastChance(cfg.legacy))cfg.legacy=-1;
  if(!writeProfile())progressNotice='Хранилище недоступно. Прогресс сохранится только до закрытия игры.'
 }
 migrateSettings();
@@ -164,18 +164,20 @@ const clockText=t=>{
 };
 function validFieldRun(p,s){
  if(!p.armory)return true;
- if(!roster.includes(p.h)||!p.ws.every(w=>soloIds[p.h].includes(w.g)))return false;
+ if(!roster.includes(p.h)||trialRush(p)&&!s.rush)return false;
+ const ids=armIds(p.h,trialRush(p));
+ if(!p.ws.every(w=>ids.includes(w.g)))return false;
  if(!s.rush)return true;
  if(!p.rush||p.ws.length>6||new Set(p.ws.map(w=>w.g)).size!==p.ws.length||
-  !Array.isArray(p.traits)||p.traits.length>3||p.traits.some(t=>!t||!smallInt(t.id,passiveNames.length-1)||!Number.isFinite(t.points)||t.points<=0||!Number.isSafeInteger(t.rank)||t.rank<=0||!smallInt(t.tier,4))||
+  !Array.isArray(p.traits)||p.traits.length>3||p.traits.some(t=>!t||!smallInt(t.id,rollableTraits(p).length-1)||!Number.isFinite(t.points)||t.points<=0||!Number.isSafeInteger(t.rank)||t.rank<=0||!smallInt(t.tier,4))||
   new Set(p.traits.map(t=>t.id)).size!==p.traits.length)return false;
  if(s.rift&&(!s.rift.frozen||!s.rift.plan||!Number.isFinite(s.rift.age)||
    !['en','crates','loot','flights','shots','echoes'].every(k=>Array.isArray(s.rift.frozen[k]))))return false;
- if(s.phase==='upgrade'&&(!Array.isArray(p.choices)||p.choices.some(g=>g!==-1&&!soloIds[p.h].includes(g))))return false;
+ if(s.phase==='upgrade'&&(!Array.isArray(p.choices)||p.choices.some(g=>g!==-1&&!ids.includes(g))))return false;
  if(s.phase!=='reel')return true;
  const r=s.reel;
  return r&&smallInt(r.free,3)&&Array.isArray(r.options)&&r.options.length===3&&r.options.every(v=>
-  v&&smallInt(v.tier,4)&&(r.source!=='rift'||v.tier>=3)&&(v.item!==undefined?r.source!=='captain'&&validGift(v.item)&&items[v.item][5]===v.tier:smallInt(v.trait,passiveNames.length-1)&&
+  v&&smallInt(v.tier,4)&&(r.source!=='rift'||v.tier>=3)&&(v.item!==undefined?r.source!=='captain'&&validGift(v.item)&&items[v.item][5]===v.tier:smallInt(v.trait,rollableTraits(p).length-1)&&
   (p.traits.length<3||p.traits.some(t=>t.id===v.trait))))
 }
 const sceneRecord=v=>{
@@ -302,7 +304,8 @@ function convoyUI(){
 const vehicleJobs=['Танк ведёт частый огонь из пушки.','Броневик бьёт веером из семи дробин.','Рельсотрон пробивает пять целей в ряд.','Ракетная батарея накрывает толпу взрывом.','Излучатель перебрасывает ток на две соседние цели.','Штурмовик выпускает плазму с двойным пробитием.','Ударный вертолёт поливает цель огнём.','Снегоход замедляет противника на 40%.','Истребитель ведёт огонь из двух пушек.','Гусеничный резак запускает сквозные диски.'];
 const columnRack=arsenal(4).map((d,g)=>({...d,name:g<10?Garage.names[g]:Garage.names[g%10]+' · '+d.name,desc:vehicleJobs[g%10]+(g>=10?' '+d.desc:'')}));
 function modernUI(){return game?!!game.ps[me]?.armory:!['host','join'].includes(setupType)}
-const rackUI=h=>modernUI()&&roster.includes(h)?fieldBooks[h]:h===4&&convoyUI()?columnRack:arsenal(h);
+function trialUI(){return game?trialRush(game.ps[me]):modernUI()&&cfg.mode===0}
+const rackUI=h=>trialUI()&&h===2?rushKata:modernUI()&&roster.includes(h)?fieldBooks[h]:h===4&&convoyUI()?columnRack:arsenal(h);
 const convoySkills=[
  ['Резерв','К подкреплению присоединяется ещё одна машина за ранг.',r=>'В резерве · '+(3+r)],
  ['Огневая связь','Отряд быстрее перестраивается и бьёт сильнее.',r=>'Урон техники +'+8*r+'%'],
@@ -314,7 +317,11 @@ const styleTrigger=(h,i)=>h===4&&convoyUI()&&i===2?'После 230 шагов п
 const mountsUI=h=>h===4&&convoyUI()?['Клин','Карусель','Колонны']:mountNames(h);
 function demoHero(){
  const p=hero(config(),0);
- if(modernUI()){p.armory=1;p.dojo=true;p.solo=true;rebuildGear(p)}
+ if(modernUI()){
+  p.armory=1;p.dojo=true;p.solo=true;
+  if(trialUI()){p.rush=true;p.rushV=2;p.traits=[];p.ws[0].bloom=6}
+  rebuildGear(p)
+ }
  if(p.h===4&&convoyUI()){p.convoy=p.preview=p.solo=true;formColumn(p,0)}
  return p
 }
@@ -340,10 +347,10 @@ function modeMenu(){
  const cards=modes.map((name,i)=>{
   const v=saved(i),resume=v&&heroes[v.p.h][0]+' · '+stageName(v);
   const stamp=v?.scene?.phase;
-  const state=stamp==='shop'?'Магазин':stamp==='upgrade'?'Усиление':stamp==='reel'?'Сундук':v?.scene?.collection?'Сбор':v?'Ур. '+v.p.lv:'';
+  const state=stamp==='shop'?'Магазин':stamp==='upgrade'?'Усиление':stamp==='reel'?'Сундук':v?.scene?.collection?'Сбор':v?(i===0&&!trialRush(v.p)?'Старые правила':'Ур. '+v.p.lv):'';
   const status=v?'<div class="slotStatus">'+img(Wardrobe.portrait(v.p.h,v.p.skin))+'<span>'+resume+'</span><b>'+state+'</b></div>':'';
   const go=btn('newMode',v?'Заново':'Новый забег',v?'startOver':'modeNew',i);
-  return '<article class="modeCard" style="--tone:'+tints[i]+'"><header>'+img(icons[i])+'<div><h2>'+name+'</h2><small>'+['5 МИН + НАТИСК','10 ВОЛН × 60 С','БЕЗ ЛИМИТА'][i]+'</small></div></header><p>'+modeLead[i]+'</p>'+status+
+  return '<article class="modeCard" style="--tone:'+tints[i]+'"><header>'+img(icons[i])+'<div><h2>'+name+'</h2><small>'+['ТЕСТ · 5 МИН + НАТИСК','10 ВОЛН × 60 С','БЕЗ ЛИМИТА'][i]+'</small></div></header><p>'+modeLead[i]+'</p>'+status+
    '<div class="slotButtons">'+go+(v?btn('continue','Продолжить','modeNew',i):'')+'</div></article>'
  }).join('');
  const old=saved(3);
@@ -553,7 +560,7 @@ function guide(){
  const effects=hitLegend.map(([k,note,help,icon])=>'<div class="legendLine">'+img(sigils[k]||itemSprites[icon])+'<div>'+tone(k,note)+'<p>'+help+'</p></div></div>').join('');
  const list=coursesFor(game?.ps[me]?.h??cfg.h).map(([,label,values,unit,sprite,desc,color])=>'<div class="legendLine">'+img(itemSprites[sprite])+'<div>'+tone(color,label)+'<p>'+desc+'</p><div class="values">'+values.map((v,j)=>'<span class="'+tierCss(j)+'">'+plus(v)+unit+'</span>').join('')+'</div></div>').join('');
  const rush=game?rushKit(game.ps[me]):modernUI()&&cfg.mode===0;
- const growth=rush?'<h2>Разгон</h2><p>За уровень усиль оружие в верхнем ряду или возьми новое. Максимум шесть видов. На последнем ранге всех шести открывается закалка всего арсенала.</p><p>Каждый сундук даёт одну награду на выбор и три бесплатные перекрутки. Пассивок может быть три. Затем выпадают улучшения уже выбранных. Мини-босс оставляет только пассивки. В разломе время останавливается до победы над стражами. Награды разлома всегда жёлтые или красные.</p>':'';
+ const growth=rush?'<h2>Разгон</h2>'+(trialUI()?'<p>Вещи дают только указанный эффект. Подбирай пассивки под свою сборку. «Широкий размах» расширяет удары и ауры, «Ритм боя» ускоряет оружие и умение, а «Послевкусие» продлевает эффекты.</p>':'')+'<p>За уровень усиль оружие в верхнем ряду или возьми новое. Максимум шесть видов. На последнем ранге всех шести открывается закалка всего арсенала.</p><p>Каждый сундук даёт одну награду на выбор и три бесплатные перекрутки. Пассивок может быть три. Затем выпадают улучшения уже выбранных. Мини-босс оставляет только пассивки. В разломе время останавливается до победы над стражами. Награды разлома всегда жёлтые или красные.</p>':'';
  show('guide',top('Цвета и эффекты','toBook')+growth+'<h2>Редкость в магазине</h2><div class="panel keyPanel">'+grade+'</div><p>Цвет рамки и цифра показывают редкость. При слиянии двух одинаковых образцов IV получается красный V. Дальше доступны ещё три усиления. На ранге V +3 этот вид оружия исчезает из магазина. Продай его, и он снова сможет выпасть.</p><p>Семь мест на витрине заполняются случайно.'+(modernUI()?' В «Осаде» и «Бесконечности» нажми на замок у товара, чтобы оставить его на витрине при обновлении и следующем визите.':'')+' Иногда выпадают только предметы. Артефакт «Добыча» оставляет в продаже оружие и лечение.</p><h2>В бою</h2><p>Обычные, синие и фиолетовые вещи дают фиксированные эффекты. Процентные прибавки есть у жёлтых и красных вещей, у мутаций и в навыках. Счётчики зарядов видны при нажатии на предмет. «Пасть бездны» и «Солнечная печь» берут долю оставшегося здоровья отдельно. У громил, вожаков, боссов и элиты эта доля в десять раз меньше.</p><div class="panel keyPanel">'+effects+'</div><h2>Усиления в «Осаде» и «Бесконечности»</h2><p>Выбирай один из четырёх бонусов или предмет. На уровне 5 даётся II, на 10 — III, на 15 и 20 — IV. С уровня 25 каждый пятый даёт V.</p><div class="panel keyPanel">'+list+'</div>'+btn('toBook',back,'gold cta'),'codex')
 }
 let bookTab=0,bookTier=0,bookSelected=50;
@@ -562,8 +569,8 @@ function book(group=0,chosen=-1,stay=false,filter=bookTier){
  const list=gearList(cfg.h),icon=i=>gearIcon(cfg.h,i);
  const ids=items.map((_,i)=>i).filter(i=>{
   const [key,,,,,tier]=items[i];
-  if(filter&&tier!==filter-1||relicClass(i)===1||fieldItem(i)&&cfg.h!==4)return false;
-  if(group===0)return i>=dockItemStart&&fitsClass(cfg.h,i);
+  if(i>=trialStart&&!modernUI()||filter&&tier!==filter-1||relicClass(i)===1||fieldItem(i)&&cfg.h!==4)return false;
+  if(group===0)return modernUI()?i>=trialStart:i>=dockItemStart&&fitsClass(cfg.h,i);
   if(group===5)return relicClass(i)===cfg.h;
   if(group===4)return true;
   return group===(i>=aidStart&&i<convoyStart||defenseKeys.has(key)||lastChance(i)||['barkskin','waders'].includes(key)?2:utilityKeys.has(key)||['supply','hourHand'].includes(key)?3:1)
@@ -576,7 +583,7 @@ function book(group=0,chosen=-1,stay=false,filter=bookTier){
  if(bookItem>=0){
   const [key,name,desc,cost,cap,r]=list[bookItem],bond=bondFor[bookItem];
   const combo=bond?[bond.a===key?bond.b:bond.a,bond.desc]:classPair(cfg.h,key);
-  detail='<div class="panel detail '+tierCss(r)+'"><div class="relic">'+img(icon(bookItem))+'</div><div><div class="row"><h2>'+name+'</h2>'+money(cost)+'</div><p>'+itemText({h:cfg.h,convoy:cfg.h===4&&convoyUI()},bookItem,desc)+'</p><small>'+tierChip(r)+' · '+(key==='heal'?'Расходник':'Макс. ур. '+cap)+'</small></div></div>';
+  detail='<div class="panel detail '+tierCss(r)+'"><div class="relic">'+img(icon(bookItem))+'</div><div><div class="row"><h2>'+name+'</h2>'+(bookItem>=trialStart?'<small>Разгон</small>':money(cost))+'</div><p>'+itemText({h:cfg.h,convoy:cfg.h===4&&convoyUI()},bookItem,desc)+'</p><small>'+tierChip(r)+' · '+(key==='heal'?'Расходник':'Макс. ур. '+cap)+'</small></div></div>';
   const meta=items[bookItem][7];
   if(meta?.h>=0){
    const h=meta.h;
@@ -597,7 +604,7 @@ function lookTabs(){
  const picks=Array.from({length:6},(_,i)=>'<button data-go="look" data-n="'+i+'" aria-pressed="'+(v===i)+'" aria-label="'+suitName(h,i)+'" class="'+(v===i?'on ':'')+(ownedLook(account,h,i)?'':'locked')+'">'+img(Wardrobe.portrait(h,i))+(ownedLook(account,h,i)?'<small>0'+(i+1)+'</small>':img(lockIcon))+'</button>').join('');
  return '<div class="lookName row"><strong>'+suitName(h,v)+'</strong>'+btn('paths','Достижения ›','learnClass',3)+'</div><div class="looks">'+picks+'</div>'
 }
-const heroText=a=>tint((a===heroes[4]&&convoyUI()?'Три машины с начала боя. Вызови резерв на 16 с. +2 здоровья каждые 3 с.':a===heroes[0]?(modernUI()?'15':'50')+' видов оружия. +20% к шансу крита. В тени все попадания критические в течение 3 с.':a[3]).replace(/(\d) (с|ед)(?=\.| )/g,'$1\u00a0$2'));
+const heroText=a=>tint((a===heroes[4]&&convoyUI()?'Три машины с начала боя. Вызови резерв на 16 с. +2 здоровья каждые 3 с.':a===heroes[2]&&trialUI()?'20 приёмов. В каждой стихии можно взять размах, укол, оборот или растущую ауру.':a===heroes[0]?(modernUI()?'15':'50')+' видов оружия. +20% к шансу крита. В тени все попадания критические в течение 3 с.':a[3]).replace(/(\d) (с|ед)(?=\.| )/g,'$1\u00a0$2'));
 function heroPicks(){return rosterButtons('hero',cfg.h)}
 function gallery(stay=false){
  const a=heroes[cfg.h],armed=galleryPose===2,running=galleryPose===1;
@@ -614,10 +621,11 @@ function gallery(stay=false){
  d.imageSmoothingEnabled=false;
  p.motion=running?1:0;p.ws[0].a=.01;
  const rig=armed&&!handHeld(p,0),big=p.h===2;
- const testing=armed&&isDojo(p),wide=[0,2,3,12,13].includes(cfg.g);
- const stageX=testing?([6,9].includes(cfg.g)?160:81):160;
- const center=testing?111:rig?109:big?(armed?111:143):armed?134:roofFor(p)>60?142:138;
- const scale=testing?Math.min(wide?1.14:.85,(wide?205:95)/(meleeRange(p,p.ws[0])+15)):Math.min(p.convoy&&armed?1.04:rig?1.45:big?(armed?1.16:2.03):armed?2.02:2.4,(center-6)/roofFor(p));
+ const testing=armed&&isDojo(p),round=trialSumo(p)?sumoForm(cfg.g)>=2:[6,9].includes(cfg.g);
+ const wide=trialSumo(p)?sumoForm(cfg.g)===1:[0,2,3,12,13].includes(cfg.g);
+ const stageX=testing?(round?160:81):160;
+ const center=testing?(round?98:111):rig?109:big?(armed?111:143):armed?134:roofFor(p)>60?142:138;
+ const scale=testing?Math.min(wide?1.14:.85,(wide?205:round?86:95)/(meleeRange(p,p.ws[0])+15)):Math.min(p.convoy&&armed?1.04:rig?1.45:big?(armed?1.16:2.03):armed?2.02:2.4,(center-6)/roofFor(p));
  // Paint the static backdrop once. It does not run the combat simulation.
  const bg=sheet(320,196),b=bg.getContext('2d'),tone=a[4];
  let grad=b.createLinearGradient(0,0,0,196);
@@ -718,14 +726,15 @@ function armoryUI(h,g,m){
  const buttons=weaponChoices(h,g);
  const notes=modernUI()||specialRack(h)||h===4&&convoyUI()?'<div class="rackNote"><span>'+rackNote(h,m)+'</span>'+btn('testArm','Испытать ›','learnClass')+'</div>':'';
  const speed=a.delay/(h===2&&m===0?1.15:1);
- const plan={h,study:account.studies[h],path:account.path[h],armory:modernUI()},rank=tuning(plan,g);
+ const plan={h,study:account.studies[h],path:account.path[h],armory:modernUI(),rushV:trialUI()?2:0},rank=tuning(plan,g);
+ const aura=trialSumo(plan)&&isAura(g),tip=aura?'<p class="auraNote">Растёт 6 с. Каждая другая аура даёт +6% к радиусу. Пока это единственное оружие, ближняя цель получает ещё 13 урона.</p>':'';
  const stats=specialRack(h)?'<small>Раз в '+seconds(+speed.toFixed(2))+' · '+(h===2?'Радиус '+(strikeRadius(a.reach,m)+6*rank):'Дальность '+(a.reach+15*rank))+'</small>':'';
- return notes+buttons+'<div class="gdesc"><span>'+a.name+' · '+armDamage(a,(a.damage+calibration(plan,g))*unit)+'</span> '+tierChip(0)+' '+stats+'<p>'+tint(a.desc)+'</p>'+(modernUI()?kitLink(h,g):'')+'</div>'
+ return notes+buttons+'<div class="gdesc"><span>'+a.name+' · '+armDamage(a,(a.damage+calibration(plan,g))*unit)+'</span> '+tierChip(0)+' '+stats+'<p>'+tint(a.desc)+'</p>'+tip+(modernUI()?kitLink(h,g):'')+'</div>'
 }
 function setup(type,stay=false){
  setupType=type;if(!['host','join'].includes(type)&&!roster.includes(cfg.h))selectHero(0);
  if(modernUI()){
-  cfg.g=soloChoice(cfg.h,cfg.g);
+  cfg.g=soloChoice(cfg.h,cfg.g,trialUI());
   if(!stay||!smallInt(armPage,4))armPage=kitSchool(cfg.h,cfg.g)
  }else if(!ownsGun(cfg.h,cfg.g)){cfg.g=familyOf(cfg.g);armPage=-1}
  if(type==='heroes')return gallery(stay);

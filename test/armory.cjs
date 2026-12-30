@@ -35,7 +35,7 @@ function verify(){
    field.weaponHit(hero,victim,4,false,'normal',false,group[2]);near(hero.proc[proc],4.01);
    assert(Number.isFinite(hero.hp+victim.hp));eq(victim.duets[s],null)
   }
-  for(const g of soloIds[h]){
+  for(const g of armIds(h,true)){
    const [game,p]=start(h,g),d=armDef(p,g),tag=h+'/'+g+' '+d.name;
    assert(d.desc&&armPerk(h,g)&&siblingId(h,g)!==g,tag);
    names.add(d.name);eq(p.ws[0].g,g,tag);eq(p.slots,6);
@@ -50,11 +50,11 @@ function verify(){
    assert(Number.isFinite(game.measuredLoad(p).hp),tag+' rift')
   }
  }
- eq(names.size,60);
+ eq(names.size,65);
  {
   const [game,p]=start(2,3),initial=maxhp(p);
   pickTrait(game,p,0);pickTrait(game,p,1);pickTrait(game,p,2);
-  eq(maxhp(p),initial+40);eq(flatGuard(p),Math.floor(maxhp(p)/90));
+  eq(maxhp(p),initial+20);eq(flatGuard(p),Math.floor(maxhp(p)/90));
   const tag=JSON.stringify(p.traits);
   for(const source of ['captain','field','rift']){
    let prior=[];
@@ -71,17 +71,17 @@ function verify(){
    }
   }
   eq(tag,JSON.stringify(p.traits));
-  p.kills=100;eq(maxhp(p),initial+60);
-  near(recovery(p),maxhp(p)/64);near(generalDamage(p),maxhp(p)/10);
+  p.kills=100;eq(maxhp(p),initial+25);
+  near(recovery(p),maxhp(p)/195);near(generalDamage(p),maxhp(p)/45);
   const target=game.spawn(0,69,0);target.hp=1000;game.hurt(p,target,100);
-  near(1000-target.hp,100+maxhp(p)/10);
-  pickTrait(game,p,0,3);eq(p.traits.length,3);eq(p.traits[0].rank,2);assert(maxhp(p)>initial+60);
+  near(1000-target.hp,100+maxhp(p)/45);
+  pickTrait(game,p,0,3);eq(p.traits.length,3);eq(p.traits[0].rank,2);assert(maxhp(p)>initial+25);
   const [,blade]=start(2,5);eq(dodgePct(blade),4)
  }
  {
   const [game,p]=start();pickTrait(game,p,3);pickTrait(game,p,4);
   p.hp=20;const target=game.spawn(0,50,0);target.hp=10000;
-  game.hurt(p,target,200);eq(p.hp,23);eq(p.bloodFed,3);assert(generalDamage(p)>0);
+  game.hurt(p,target,200);eq(p.hp,21);eq(p.bloodFed,1);assert(generalDamage(p)>0);
   game.hurt(p,target,100000);assert(p.hp-20<=traitLeechLimit(p));
   const first=p.hp;game.hurt(p,game.spawn(0,50,0),100000);eq(p.hp,first,'overkill cannot drain a dead foe')
  }
@@ -119,7 +119,7 @@ function verify(){
  }
  {
   const [game,p]=start(4),[other,q]=start(0);
-  for(let i=convoyStart;i<items.length;i++){
+  for(let i=convoyStart;i<trialStart;i++){
    assert(game.pool(p).includes(i));assert(!other.pool(q).includes(i));game.addItem(p,i)
   }
   const e=game.spawn(0,110,2);e.elite=true;p.inv=0;game.skill(p);game.updateColumn(p,dt);
@@ -133,6 +133,6 @@ function verify(){
   eq(p.hp,prior+2);const o=p.escorts[0];
   game.shots=[{x:o.x,y:o.y,t:1,dx:0,dy:0,enemy:true}];game.bullets(dt);eq(game.shots.length,0)
  }
- console.log('60 weapons, 20 elemental trios, HP/leech, 3 reels, captain, frozen rift, both stores and convoy OK')
+ console.log('65 weapons, 20 school groups, HP/leech, 3 reels, captain, frozen rift, both stores and convoy OK')
 }
 new Function('Math','assert',source+'\n;('+verify.toString()+')()')(rng,assert);

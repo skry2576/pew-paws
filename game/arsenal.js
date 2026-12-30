@@ -453,6 +453,7 @@ function previewAttack(p,w,t,o,target){
  w.n++;
  if(p.h===2){
   w.at=t;w.span=isDojo(p)?.76:.41;w.hand=side;
+  if(trialSumo(p)&&isAura(w.g))return {...f,k:'pulse',b:meleeRange(p,w)};
   return {...f,k:'cut',kata:isDojo(p),b:meleeRange(p,w),side:w.n%2?1:-1,t:t+w.span*.36,heavy:w.n%3===0}
  }
  const x=o.x+cos(a)*14,y=o.y+sin(a)*14;

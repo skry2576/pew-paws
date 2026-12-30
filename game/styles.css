@@ -978,11 +978,11 @@ details.videoHelp{padding:2.6cqw}
 
 /* Three independently stopping drums. All actions remain reachable on
    short screens and continue to work with reduced motion enabled. */
-.tripleBox,.forgePanel{width:100%;min-width:0;max-width:100%;box-sizing:border-box;gap:1.85cqw;--prize:#fec35f}
+.tripleBox,.forgePanel{flex:none;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;max-width:100%;box-sizing:border-box;gap:1.85cqw;--prize:#fec35f}
 .rollHead{display:flex;justify-content:center;align-items:center;gap:3cqw;text-align:left}
 .rollHead img{width:13cqw;height:12cqw;object-fit:contain}
 .rollHead small,.passiveHint,.rollInvite{font-size:3.2cqw;color:#d6c7eb}
-.tripleWindow{display:grid;grid-template-columns:repeat(3,1fr);padding:1cqw;gap:1.3cqw;min-height:0;border-radius:3cqw;background:#150d25;border:.55cqw solid #8362ac}
+.tripleWindow{display:grid;grid-template-columns:repeat(3,1fr);padding:1cqw;gap:1.3cqw;min-height:24.2cqw;border-radius:3cqw;background:#150d25;border:.55cqw solid #8362ac}
 .drum{position:relative;display:block;min-width:0;height:21cqw;background:radial-gradient(#513876,#2e1d4b);overflow:hidden;border-radius:1.8cqw;border:.55cqw solid #77559a}
 .revealed .drum{border-color:var(--tier);box-shadow:inset 0 -.7cqw 2cqw #0a081988}
 .drumLane{display:block;width:100%;height:100%;animation:drumSlide calc(.64s + var(--drum)*.19s) cubic-bezier(.16,.45,.21,1) both}
@@ -1031,3 +1031,9 @@ button.drumChoice small{display:block;font-size:2.75cqw;color:var(--tier);font-w
 .kitPick img{display:block;width:17cqw;height:10.8cqw;object-fit:contain}
 .kitPick .selectedKit{border-color:var(--element);color:var(--element);background:#452e63;box-shadow:0 0 0 .45cqw var(--element), inset 0 0 3cqw #a363972e}
 .kitPick button span{display:block;word-wrap:break-word}
+
+.kitPick.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:1.12cqw}
+.kitPick.four button{align-content:start;font-size:2.9cqw;line-height:1.14;min-height:24cqw}
+.kitPick.four img{max-width:95%;height:10.5cqw}
+.kitPick.four small{font-size:2.75cqw;font-weight:700;color:var(--element);margin:.6cqw 0}
+.gdesc .auraNote{color:#ffe7a8}

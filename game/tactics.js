@@ -14,28 +14,47 @@ const fieldPlans=soloIds.map((ids,h)=>ids.map((g,i)=>{
  const pair=bonds.findIndex(b=>b.ids.includes(items.findIndex(t=>t[0]===planEquipment[traits[1]])));
  return {g,h,partner,traits,style:i,skill:i%3,name:fieldBooks[h][g].name,pair:Math.max(0,pair),extra:items.findIndex(t=>t[0]===kit)}
 }));
-function guidePlans(h){return modernUI()?fieldPlans[h]:loadoutPlans[h]}
+// Plan IDs 0..14 are also used by veteran profiles. Append the auras, then
+// order the cards by shape only when presenting the Rush school.
+const trialPlans=fieldPlans.map((row,h)=>row.map(a=>{
+ const traits=[...a.traits];
+ if(h===2&&sumoForm(a.g)===2&&traits[0]!==0)traits[2]=15;
+ else if((h===3||h===4)&&traits[0]!==0)traits[2]=a.g%2?16:18;
+ else if([0,1,4].includes(kitSchool(h,a.g))&&traits[0]===11)traits[2]=17;
+ const plan={...a,traits};
+ if(h===2)plan.name=rushKata[a.g].name;
+ return plan
+}));
+for(let s=0;s<5;s++){
+ const g=15+s,partner=siblingId(2,g),extra=['cell','cheese','fruitIce','plug','scripture'][s];
+ const traits=[[15,16,17],[15,17,10],[15,16,20],[15,18,19],[15,2,4]][s];
+ trialPlans[2].push({h:2,g,partner,style:g,name:rushKata[g].name,extra:items.findIndex(v=>v[0]===extra),traits})
+}
+function guidePlans(h){return trialUI()?trialPlans[h]:modernUI()?fieldPlans[h]:loadoutPlans[h]}
 function buildPage(p,h){
  const {rush}=fieldMode(),accent=schools[planSchool][1];
- const cards=fieldPlans[h].slice(3*planSchool,3*planSchool+3).map(plan=>{
-  const {g,partner,extra,traits,style}=plan,def=fieldBooks[h][g];
+ const plans=guidePlans(h),quad=trialUI()&&h===2;
+ const row=plans.filter(a=>kitSchool(h,a.g)===planSchool);
+ if(quad)row.sort((a,b)=>sumoForm(a.g)-sumoForm(b.g));
+ const cards=row.map(plan=>{
+  const {g,partner,extra,traits,style}=plan,def=rackUI(h)[g];
   const active=cfg.plans[h]===style;
-  const parts=[g,partner].map(i=>'<span class="part'+(p?.ws.some(w=>w.g===i)?' owned':'')+'">'+img(armArt(h,i))+'<span>'+fieldBooks[h][i].name+'</span></span>');
+  const parts=[g,partner].map(i=>'<span class="part'+(p?.ws.some(w=>w.g===i)?' owned':'')+'">'+img(armArt(h,i))+'<span>'+rackUI(h)[i].name+'</span></span>');
   const seals=traits.map(id=>'<span class="part'+(p?.traits?.some(r=>r.id===id)?' owned':'')+'">'+img(skillSeals[id])+'<span>'+passiveNames[id][1]+'</span></span>');
   return '<article class="panel route'+(active?' routeOn':'')+'" style="--accent:'+accent+'">'+
-   '<div class="routeTitle">'+img(armArt(h,g))+'<div><h2>'+def.name+'</h2><strong>'+tint(armPerk(h,g))+'</strong></div></div>'+
+   '<div class="routeTitle">'+img(armArt(h,g))+'<div><h2>'+(quad?forms[sumoForm(g)]+' · ':'')+def.name+'</h2><strong>'+tint(armPerk(h,g))+'</strong></div></div>'+
    '<div class="parts">'+parts.join('<b>+</b>')+'</div><p>'+tint(def.desc)+'</p>'+
-   '<p>'+tint(fieldBooks[h][partner].desc)+'</p>'+
+   '<p>'+tint(rackUI(h)[partner].desc)+'</p>'+
    (rush?'<h3>Три пассивки</h3><div class="parts">'+seals.join('')+'</div>':'<p>Талант · '+talentUI({h,convoy:h===4})[plan.skill][0]+'</p>')+
    '<div class="lastPart"><span>Ищи в '+(rush?'сундуке':'магазине')+'</span>'+pairArt(h,extra,p)+'</div>'+
    btn('trackPlan',p?active?'Снять отметку':'Отмечать в наградах':active&&cfg.h===h&&cfg.g===g?'✓ Выбрано':'Начать с этим оружием',active?'on':'',style)+'</article>'
  }).join('');
- return (p?'':rosterButtons('planHero',h))+'<div class="row fieldTitle"><h2 style="color:'+heroes[h][4]+'">'+heroes[h][0]+'</h2><span>15 сборок</span></div>'+
-  schoolTabs(planSchool,'planSchool')+'<p>Два разных вида оружия школы «'+schools[planSchool][0]+'» дают +'+schoolDamage[planSchool]+' к урону стихии. Три дают +'+schoolDamage[planSchool]*2+'.</p>'+
+ return (p?'':rosterButtons('planHero',h))+'<div class="row fieldTitle"><h2 style="color:'+heroes[h][4]+'">'+heroes[h][0]+'</h2><span>'+plans.length+' сборок</span></div>'+
+  schoolTabs(planSchool,'planSchool')+'<p>Два разных вида оружия школы «'+schools[planSchool][0]+'» дают +'+schoolDamage[planSchool]+' к урону стихии. Три дают +'+schoolDamage[planSchool]*2+(quad?', четыре дают +'+schoolDamage[planSchool]*3:'')+'.</p>'+
   '<div class="panel duetHelp"><b style="color:'+accent+'">Парный удар</b> · '+pairTechniques[h][planSchool][0]+
   '<p>Возьми два разных вида оружия этой школы и порази обоими одну цель за 2 с. Откат приёма 2 с.</p></div>'+cards
 }
-cfg.plans=heroes.map((_,h)=>smallInt(cfg.plans?.[h],Math.max(loadoutPlans[h].length,fieldPlans[h].length)-1)?cfg.plans[h]:-1);
+cfg.plans=heroes.map((_,h)=>smallInt(cfg.plans?.[h],Math.max(loadoutPlans[h].length,trialPlans[h].length)-1)?cfg.plans[h]:-1);
 cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.max(0,cfg.records[i]):0);
 function currentPlan(h){return guidePlans(h)?.[cfg.plans[h]]}
 function planStart(h,a){
@@ -50,7 +69,7 @@ function planWeapon(p,g){
 }
 function focusPlans(){
  const i=currentPlan(fieldHero)?.style??(game?.ps[me]?.style??account.using[fieldHero]);
- planSchool=i>=0?planBranch(i):0
+ planSchool=trialUI()&&fieldHero===2&&i>=15?i-15:i>=0?planBranch(i):0
 }
 const enemyRoles=[
  ['Толпа','Обходит с флангов. Оставь себе просвет. Пробивай ряды насквозь или бей по площади.'],
@@ -87,10 +106,10 @@ function trackPlan(i){
  if(!game){
   const g=planStart(h,plan);
   selectHero(h);currentArm(h,g);armPage=g<10?-1:schoolOf(h,g);
-  if(plan.style!==undefined&&ownsStyle(account,h,plan.style)){
+  if(plan.style!==undefined&&plan.style<15&&ownsStyle(account,h,plan.style)){
    account.using[h]=plan.style;writeProfile()
   }
-  if(h===2)cfg.styles[h]=i%3
+  if(h===2&&i<15)cfg.styles[h]=i%3
  }
  persist();
  if(!game&&fieldBack?.page==='book'){fieldBack=null;setup('solo')}
@@ -161,6 +180,7 @@ function enemyPage(){
   row(skillSeals[0],'Мини-босс несёт пассивку','В 00:35 на поле выходит первый вожак. Следующий приходит через 55 с, если предыдущий побеждён. Если заняты все три места, одно улучшение будет как минимум фиолетовым.','#e5acff')+
   row(arches[0][0],'Разлом','Первый разлом в 00:50. Войди внутрь. Внешний бой и часы замрут, а стражи подстроятся под твою сборку. В награду выбери жёлтый или красный трофей. Следующий разлом через 65 с.',tiers[3]):
   row(Garage.chest[0],'Сундук каждые 10 с','Подойди, чтобы забрать усиленный предмет.',gold))+
+  (trialUI()?row(foes[w][4],'Щитоносцы и стрелки','На высоких сложностях щитоносцы идут парой наперерез. Меняй направление. Стрелку нужно попасть в кадр и подойти на дистанцию атаки. Убей его, чтобы погасить снаряды.',ivory):'')+
   row(crest,'Натиск с 05:00','В 05:00 награда за забег удвоится. Начиная с 05:10 каждые 10 с удваиваются скорость, здоровье и сила врагов, а также множитель Искр.','#ff8794'):
   landmarks.map((a,k)=>row(stationArt[k],a.name,'Останься в круге '+seconds(a.time)+' · '+a.reward,a.color)).join('')+
   (endless?row(hoardCrown,'Хранитель сундука','Каждую пятую волну ищи золотую корону. Подойди и победи хранителя. Сундук даёт редкую вещь, 25 монет и 2 мутагена.','#ffd068')+
@@ -188,14 +208,14 @@ function riskPage(p){
   'Дольше видно прицел. Враги медленнее, а их удары слабее.',
   'Стартовый баланс. Есть время среагировать на прицел и сменить позицию.',
   'Громилы крепче, а вожаки появляются чаще.',
-  'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
+  trialUI()?'Щитоносцы выбирают точку впереди героя. Сила ударов растёт с прокачкой дерева.':'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
  ];
  return '<p>Показатели врагов по сравнению с «Охотой». Выбор действует до конца забега. Вдвоём сложность задаёт хозяин комнаты.</p>'+
   difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за '+unit:'')+'</strong></div>'+
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
    '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+stageRate(i)+' · '+waveSparks(length,i)+' за '+length+(rush?' минут до множителя':endless?' порталов':' волн')+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' этапов'+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
-  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Разгон</h3><p>Выбери до шести оружий за уровни. Три пассивки можно развивать дальше в сундуках. Каждые 10 секунд натиска после пятой минуты удваивают множитель Искр.</p><h3>Осада</h3><p>По одному усилению после каждой из десяти минутных волн. В конце волны у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За оставшиеся монеты ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Разгон</h3>'+(trialUI()?'<p>Новым врагам добавляют здоровье время боя, уровень, мощь оружия и развитие героя. Уже раненые враги сохраняют текущее здоровье. Бонусы от вещей указаны целиком.</p>':'')+'<p>Выбери до шести оружий за уровни. Три пассивки можно развивать дальше в сундуках. Каждые 10 секунд натиска после пятой минуты удваивают множитель Искр.</p><h3>Осада</h3><p>По одному усилению после каждой из десяти минутных волн. В конце волны у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За оставшиеся монеты ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
 }
 function fieldPage(tab){
  fieldTab=tab;
