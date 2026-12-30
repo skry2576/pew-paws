@@ -201,7 +201,13 @@ const installationIcons=modulesArt.map((img,g)=>{
  const out=sheet(44,40),c=out.getContext('2d');c.imageSmoothingEnabled=false;
  pic(c,turretBase,22,28,1.21);pic(c,img,22,15,1);return out
 });
-const armArt=(h,g)=>h===2?dojoIcons[g]:h===3?installationIcons[g]:h===4&&convoyUI()?Garage.sprite(g):ordnance[h][g];
+const armArt=(h,g)=>{
+ const current=typeof modernUI==='function'&&modernUI();
+ if(h===2)return current&&Kata.icons[g]||dojoIcons[g];
+ if(h===3)return installationIcons[g];
+ if(h===4&&convoyUI())return current&&g>=10&&g<=14?FieldArt.vehicle(g):Garage.sprite(g);
+ return current&&h===0&&g>=10&&g<=14?FieldArt.gun(g):ordnance[h][g]
+};
 
 // Small carried items are still identifiable when copied onto the outfit.
 const dojoTokens={
@@ -379,7 +385,7 @@ function sumoArm(c,p,rig,wrist,j){
   draw(shoulder,top,ex,ey);draw(ex,ey,wrist.x,wrist.y)
  }
 }
-function drawMelee(c,p,w,t){Dojo.wield(c,p,w,t)}
+function drawMelee(c,p,w,t){if(isDojo(p))return Kata.draw(c,p,t);Dojo.wield(c,p,w,t)}
 // A fixed base and a mobile sled use the same bearings and attack frames.
 // Articulated legs use a stance phase followed by a short, raised swing.
 // They stay anchored to the same chassis across recoil and aim changes.
@@ -442,12 +448,12 @@ function drawModule(c,o,w,t,i=0,fixed=false,crawler=false,legacy=false){
 }
 
 function previewAttack(p,w,t,o,target){
- const d=arsenal(p.h)[w.g],a=w.a,side=Math.abs(cos(a))<.25?p.face:Math.sign(cos(a));
+ const d=armDef(p,w.g),a=w.a,side=Math.abs(cos(a))<.25?p.face:Math.sign(cos(a));
  const f={id:1,k:'pulse',x:o.x,y:o.y,c:d.color,r:a,b:w.g,g:w.g,t};
  w.n++;
  if(p.h===2){
-  w.at=t;w.span=.41;w.hand=side;
-  return {...f,k:'cut',b:meleeRange(p,w),side:w.n%2?1:-1,t:t+w.span*.36,heavy:w.n%3===0}
+  w.at=t;w.span=isDojo(p)?.76:.41;w.hand=side;
+  return {...f,k:'cut',kata:isDojo(p),b:meleeRange(p,w),side:w.n%2?1:-1,t:t+w.span*.36,heavy:w.n%3===0}
  }
  const x=o.x+cos(a)*14,y=o.y+sin(a)*14;
  if(d.program==='smoker')return {...f,k:'smoke',r:91};
@@ -475,6 +481,7 @@ function arcBand(c,x,y,r,start,end,color,w){
 }
 function swingFx(c,f,u,full){Dojo.effect(c,f,u,full)}
 function classFx(c,f,t,full,g){
+ if(f.kata)return true;
  if(f.k!=='cut')return PixelFire.play(c,f,t,full,g)||crewFx(c,f,t,full);
  const u=(t-f.t)/(familyOf(f.g)===9?.49:.225);
  if(u>=0&&u<1)swingFx(c,f,u,full);

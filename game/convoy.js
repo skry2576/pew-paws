@@ -169,14 +169,14 @@ const Garage=(()=>{
   E(20,z,6,6,rust);E(20,z,5,5,gold);E(20,z,4,4,cream);E(20,z,2,2,dark);R(19,z+1,3,3,dark);
   R(16,z-3,2,2,ivory)
  }));
- function draw(c,o,t,full=true,scale=1){
+ function draw(c,o,t,full=true,scale=1,current=false){
   const g=o.g||0,n=g%10,a=o.a||0,kick=clamp((o.pop||0)*8,0,1);
-  const air=n===5||n===6||n===8;
+  const air=current&&g>=10?g===14:n===5||n===6||n===8;
   const f=mod(Math.floor(t*(air?16:10)+g),4);
   const v=scale*(o.reserve?.68:o.escort?.75:.94);
   const x=Math.round(o.x-2*kick*cos(a)),y=Math.round(o.y+(air?-9+Math.round(2*sin(6*t+n)):0));
   oval(c,o.x,o.y+12,18*v,4*v,'#140e2f75');
-  pic(c,sprite(g,f,kick>.48),x,y,v,cos(a)<0);
+  pic(c,current&&g>=10?FieldArt.vehicle(g,f,kick>.48):sprite(g,f,kick>.48),x,y,v,cos(a)<0);
   if(kick>0){
    const dx=cos(a),dy=sin(a),q=x+dx*22*v,z=y+dy*13*v;
    c.save();c.globalAlpha*=fxOpacity(c);light(c,q,z,28*v,'#ffae51',.75*kick*flashLevel(c));
@@ -206,7 +206,7 @@ function drawFormation(c,p,t,behind){
   if((o.y<p.y-7)!==behind||!Number.isFinite(o.x))continue;
   c.save();
   if(o.reserve)c.globalAlpha*=clamp(o.life*2,.1,1);
-  Garage.draw(c,o,t,trailOn(c));
+  Garage.draw(c,o,t,trailOn(c),1,p.armory);
   if(o.reserve){
    box(c,o.x-12,o.y+15,24,4,'#1b142c');
    box(c,o.x-11,o.y+16,Math.ceil(22*o.life/reserveSpan(p)),2,'#ffcd60')

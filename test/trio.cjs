@@ -31,10 +31,14 @@ function verify(){
  jump(10);assert.equal(rush.crates.length,1);
  const box=rush.crates[0];assert.ok(onMap(p,box));
  p.x=box.x;p.y=box.y;rush.rushPrize();assert.equal(rush.phase,'reel');
- const {strip,prize}=rush.reel;assert.equal(strip[10],prize);assert.ok(kitBonus(p,prize));
+ assert.equal(rush.reel.options.length,3);assert.equal(rush.reel.free,3);
  rush.step(dt,[{}]);assert.equal(rush.t,10);
- rush.action(0,'accept');rush.action(0,'accept');assert.equal(rush.opened,1);
- assert.equal(p.it[items[prize][0]],1);
+ for(let j=2;j>=0;j--){rush.action(0,'spin');assert.equal(rush.reel.free,j)}
+ const end=rush.reel.options;rush.action(0,'spin');assert.equal(rush.reel.options,end);
+ const index=end.findIndex(q=>q.item!==undefined),prize=end[index].item;
+ assert.ok(kitBonus(p,prize));assert.equal(p.it[items[prize][0]],0);
+ rush.action(0,'takeReward',index);rush.action(0,'takeReward',index);
+ assert.equal(rush.opened,1);assert.equal(p.it[items[prize][0]],1);assert.equal(p.traits.length,0);
  jump(300-dt);assert.equal(rush.crates.length+1,29);
  jump(300);assert.equal(p.book.multiplier,2);assert.equal(p.book.waves,5);
  assert.equal(rush.crates.length+1,30);assert.ok(rush.crates.every(c=>onMap(p,c)));
@@ -54,12 +58,15 @@ function verify(){
  assert.equal(levels.phase,'upgrade');assert.equal(l.spare,2);
  levels.action(0,'later');assert.equal(levels.phase,'upgrade');
  levels.action(0,'talent',1);assert.equal(levels.phase,'upgrade');
- levels.action(0,'choose',l.choices[0]);assert.equal(levels.phase,'play');
- l.ws=Array.from({length:8},(_,g)=>weapon(g,maxRank));
- assert.equal(levels.draftArm(l,20),null);l.ws[3].r--;
- assert.ok(weaponPool(l).includes(3));l.draft={g:3,r:maxRank};assert.ok(levels.takeArm(l,3));
- assert.ok(!levels.takeArm(l,3));
- const siege=start(1,2),s=siege.ps[0];
+ levels.action(0,'choose',l.choices[0]);assert.equal(l.spare,2);
+ assert.deepEqual(l.talents,[0,0,0]);assert.equal(l.slots,6);
+ levels.action(0,'forge',l.choices[0]);assert.equal(l.ws[0].r,1);
+ levels.action(0,'forge',l.choices[1]);assert.equal(levels.phase,'play');assert.equal(l.ws.length,2);
+ l.ws=soloIds[l.h].slice(0,6).map(g=>weapon(g,maxRank));l.spare=2;l.ws[3].r--;
+ levels.action(0,'points');assert.deepEqual(l.choices,[l.ws[3].g]);
+ levels.action(0,'forge',l.choices[0]);assert.deepEqual(l.choices,[-1]);
+ levels.action(0,'forge',-1);assert.equal(l.temper,1);assert.equal(levels.phase,'play');
+  const siege=start(1,2),s=siege.ps[0];
  for(let wave=1;wave<=10;wave++){
   assert.equal(siege.dur,60);assert.equal(siege.wave,wave);
   siege.take(s,{v:1e5,g:5});assert.equal(s.lv,wave);assert.equal(s.xp,0);
@@ -89,8 +96,10 @@ function verify(){
  assert.deepEqual(hit(2),[true,true,false,false]); // spear
  assert.deepEqual(hit(5),[true,true,true,false]);  // katana
  assert.deepEqual(hit(9),[true,true,true,true]);   // two shinobi
- const landed=[];sumo.strike=(_,v)=>landed.push(v);
- for(let i=1;i<=3;i++)sumo.swing(y,{...weapon(0),wind:.01,n:i},0,dt);
+ const landed=[];sumo.kataContact=(_,v)=>landed.push(v);
+ for(let i=1;i<=3;i++){
+  sumo.t=i;sumo.swing(y,{...weapon(0),moving:true,at:i-.12,span:.30,n:i},0,dt)
+ }
  assert.deepEqual(landed.map(v=>v.heavy),[false,false,true]);
  const endless=start(2,3),z=endless.ps[0];
  assert.ok(!bounded(z));endless.t=endless.time=64;endless.updateField(dt);

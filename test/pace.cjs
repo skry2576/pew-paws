@@ -18,6 +18,12 @@ function record(){
   const p=g.ps[0],mobile=strategy==='mobile',report=[];
   let input={x:0,y:0},peak=0,next=30;
   const pickLevel=()=>{
+   if(rushKit(p)){
+    const newArm=p.choices.find(g=>g>=0&&!p.ws.some(w=>w.g===g));
+    const main=p.ws.find(w=>w.r<maxRank);
+    const next=newArm!=null&&(!main||p.lv%3!==0)?newArm:(main?.g??p.choices[0]);
+    return g.action(0,'forge',next)
+   }
    if(p.draft&&(p.ws.length<5||Math.random()<.56))return g.action(0,'draft',p.draft.g);
    const key=h===2?1:h===3?0:h===4?1:0;
    if(talent(p,key)<3&&p.lv%4===2)return g.action(0,'talent',key);
@@ -41,6 +47,7 @@ function record(){
   const track=()=>{
    const path={x:-Math.sin(g.t*.66),y:Math.cos(g.t*.66)};
    let box=g.crates?.reduce((a,c)=>!a||dist(c,p)<dist(a,p)?c:a,null);
+   if(g.breach&&(!box||dist(g.breach,p)<dist(box,p)))box=g.breach;
    if(box){
     const d=Math.max(.01,dist(box,p));
     path.x=(box.x-p.x)/d;path.y=(box.y-p.y)/d
@@ -55,13 +62,19 @@ function record(){
    const o=Math.max(.0001,Math.hypot(ax,ay));
    input={x:ax/o,y:ay/o}
   };
-  const summary=()=>({seconds:Math.round(g.t),level:p.lv,kills:p.kills,hp:Math.round(p.hp),maxHp:maxhp(p),
+  const summary=()=>({seconds:Math.round(g.t),combatSeconds:Math.round(g.rush?rushAge(g):g.t),level:p.lv,passives:p.traits?.map(t=>[t.id,t.rank]),rift:Math.round(g.riftTime||0),kills:p.kills,hp:Math.round(p.hp),maxHp:maxhp(p),
    weapons:p.ws.map(w=>w.r),items:Object.values(p.it).reduce((n,i)=>n+i,0),chests:g.opened||0,
    sparks:receiptTotal(p.book),enemyHealth:Math.round(g.pressure().health*29*hpScale*difficulties[difficulty].hp),mutagen:p.mutagen});
   for(let j=0;j<60*(mode===0?394:665);j++){
    if(g.phase==='upgrade'){pickLevel();continue}
    if(g.phase==='shop'){shop();continue}
-   if(g.phase==='reel'){g.action(0,'accept');continue}
+   if(g.phase==='reel'){
+    if(!rushKit(p)){g.action(0,'accept');continue}
+    const score=v=>2*v.tier+(v.trait===undefined?(items[v.item][6]?.hp?6:3):[0,1,2,3,4].includes(v.trait)?12:2);
+    const cards=g.reel.options,highest=Math.max(...cards.map(score));
+    if(highest<7&&g.reel.free)g.action(0,'spin');else g.action(0,'takeReward',cards.findIndex(v=>score(v)===highest));
+    continue
+   }
    if(g.phase!=='play')break;
    if(mobile){
     if(!p.cd&&!g.collection)g.skill(p);

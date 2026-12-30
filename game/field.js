@@ -196,7 +196,7 @@ function drawChests(c,clock,t,visible){
 }
 function huntArrow(c,g,p,ox,oy,w,h,z){
  const clock=huntClock(g);if((!clock&&!g.rush)||p.hp<=0)return;
- const box=(g.crates||clock.chests).reduce((a,e)=>!a||dist(e,p)<dist(a,p)?e:a,null);
+ const box=g.crates?.find(b=>b.source==='captain')||(g.crates||clock.chests).reduce((a,e)=>!a||dist(e,p)<dist(a,p)?e:a,null);
  const target=box||clock?.lair||g.en.find(e=>e.hoarder&&e.hp>0);
  if(!target)return;
  const dx=target.x-ox,dy=target.y-oy,n=Math.max(Math.abs(dx*z)/(w*.327),Math.abs(dy*z)/(h*.232));
@@ -207,7 +207,7 @@ function huntArrow(c,g,p,ox,oy,w,h,z){
   line(c,12,s*8,21,0,ink,8);line(c,12,s*8,21,0,gold,4)
  }
  c.restore();oval(c,0,0,14,14,ink);ring(c,0,0,14,'#ffe496',2);
- pic(c,g.rush?Garage.chest[0]:box?trophyBox:hoardCrown,0,0,.65);
+ pic(c,g.rush?(box?.source==='captain'?skillSeals[0]:Garage.chest[0]):box?trophyBox:hoardCrown,0,0,.65);
  if(g.rush){const gap=Math.round(dist(p,box));boxLabel(c,0,24,gap)}
  c.restore()
 }
@@ -216,16 +216,23 @@ function boxLabel(c,x,y,gap){
  box(c,x-20,y-8,40,16,'#1c122fe8');print(c,String(gap),x,y,12,'#ffe59a')
 }
 function fieldObjects(c,g,p,t,visible,full){
- if(g.rush)for(const prize of g.crates)if(visible(prize))Garage.crate(c,prize,t);
- const gate=g.route?.portal;
+ if(g.rush)for(const prize of g.crates)if(visible(prize)){
+  if(prize.source==='captain'){
+   oval(c,prize.x,prize.y+15,24,7,'#16092a85');
+   if(full)light(c,prize.x,prize.y-10,61,'#ca72ff',.76+.12*sin(t*4));
+   pic(c,skillSeals[0],prize.x,prize.y-9+3*sin(t*4),1.28);
+   box(c,prize.x-40,prize.y-56,80,17,'#1a1129ec');print(c,'ПАССИВКА',prize.x,prize.y-48,12,'#fbd1ff')
+  }else Garage.crate(c,prize,t)
+ }
+ const gate=g.breach||g.route?.portal;
  if(gate&&visible(gate)){
-  const x=Math.round(gate.x),y=Math.round(gate.y),i=gate.state,col=portalTones[i][2];
+  const x=Math.round(gate.x),y=Math.round(gate.y),i=gate.state??0,col=portalTones[i][2];
   oval(c,x,y+8,56,15,'#150b29ae');
   if(full)light(c,x,y-36,91,col,.52+.18*sin(t*4));
   pic(c,arches[i][Math.floor(t*10)%12],x,y-37,2);
   if(i!==1){
    for(let j=0;j<20;j++){
-    const a=j*TAU/20-t*.27,r=i===0?gateCall:gateReach;
+    const a=j*TAU/20-t*.27,r=g.breach?56:i===0?gateCall:gateReach;
     box(c,x+Math.round(r*cos(a))-2,y+Math.round(r*sin(a))-2,4,4,j%5?col+'98':ivory)
    }
   }
@@ -285,28 +292,29 @@ function fieldMap(c,g,p,width,height){
  if(gate)pin(gate,4,portalTones[gate.state][2]);
  const clock=huntClock(g);
  if(clock?.lair)pic(c,hoardCrown,...radar(clock.lair),.38);
- if(g.rush)for(const prize of g.crates)pin(prize,0,'#ffd04c');
+ if(g.breach)pin(g.breach,4,'#cf8cff');
+ if(g.rush)for(const prize of g.crates)pin(prize,0,prize.source==='captain'?'#ffa6fa':'#ffd04c');
  if(clock)for(const box of clock.chests)pic(c,trophyBox,...radar(box),.36);
- for(const e of g.en)if(e.boss&&e.hp>0)pin(e,5,e.hoarder?gold:'#ff7884');
+ for(const e of g.en)if((e.boss||e.riftGuard||e.captain)&&e.hp>0)pin(e,5,e.hoarder?gold:'#ff7884');
  const [px,py]=radar(p);
  oval(c,px,py,4,4,ink);oval(c,px,py,2.8,2.8,ivory);
  c.restore()
 }
 function portalArrow(c,g,p,ox,oy,w,h,z){
- const gate=g.route?.portal;if(!gate||p.hp<=0)return;
+ const gate=g.breach||g.route?.portal;if(!gate||p.hp<=0)return;
  const a=gate.state===1?g.en.find(e=>e.id===gate.guard):gate;if(!a)return;
  const dx=a.x-ox,dy=a.y-oy,n=Math.max(Math.abs(dx*z)/(w*.419),Math.abs(dy*z)/(h*.292));
  if(n<1.04){
   // Paint signage over a crowd. Arrows stay at the viewport edge.
   if(gate.state!==1||Math.abs(gate.x-ox)<w*.43/z&&Math.abs(gate.y-oy)<h*.32/z){
-   const caption=['ПОРТАЛ','СТРАЖ','МАГАЗИН'][gate.state],tone=portalTones[gate.state][2];
+   const caption=g.breach?'РАЗЛОМ':['ПОРТАЛ','СТРАЖ','МАГАЗИН'][gate.state],tone=portalTones[gate.state??0][2];
    c.save();c.translate(clamp(gate.x,ox-w*.5/z+48/z,ox+w*.5/z-48/z),gate.y-101);
    c.scale(1/z,1/z);box(c,-41,-10,82,20,'#1a102fe8');box(c,-36,9,72,2,tone);
    print(c,caption,0,0,13,tone);c.restore()
   }
   return
  }
- const angle=Math.atan2(dy,dx),col=portalTones[gate.state][2];
+ const angle=Math.atan2(dy,dx),col=portalTones[gate.state??0][2];
  c.save();c.translate(ox+dx/n,oy+dy/n);c.scale(1/z,1/z);
  c.save();c.rotate(angle);c.translate(3+Math.round(2*sin(g.t*5)),0);
  for(let i=-10;i<=10;i++){
@@ -315,7 +323,7 @@ function portalArrow(c,g,p,ox,oy,w,h,z){
  }
  c.restore();oval(c,0,0,15,15,ink);oval(c,0,0,13,13,col);oval(c,0,0,10,10,ink);
  if(gate.state===1)print(c,'!',0,0,14,hot);
- else pic(c,arches[gate.state][Math.floor(g.t*10)%12],0,0,.4)
+ else pic(c,arches[gate.state??0][Math.floor(g.t*10)%12],0,0,.4)
  c.restore()
 }
 function engineerAura(c,q,t){

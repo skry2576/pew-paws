@@ -56,7 +56,7 @@ function invest(kind,n){
  if(kind==='perk'){
   const s=pathSchool,total=schoolRanks(account,h,s),g=schoolGear(h,s)[gearRanks.indexOf(total)];
   if(h===3&&total===5)treeNotice(account.fields.length===2&&account.fields.includes(s)?fieldCombos[fieldKey(account)][0]:fieldTraits[s][1]);
-  else if(g!==undefined&&availableGuns(h)>before)treeNotice('Открыто · '+rackUI(h)[g].name);
+  else if(g!==undefined&&availableGuns(h)>before)treeNotice(modernUI()?'Мастерство · '+schools[s][0]+' · '+mastery(account.path[h],s,h)+'/8':'Открыто · '+rackUI(h)[g].name);
   else if(account.perks[h][n]===rankLimit)treeNotice('Пассивка изучена · 5/5')
  }
  if(kind==='core'&&account.core[n]%rankLimit===0)treeNotice('Ядра за перерождение · '+prestigeGain(account));
@@ -273,7 +273,7 @@ function gunTree(){
   btn('perkBuy',v.owned?'Максимум':!v.ready?'Закрыто':'Улучшить '+costArt(v.price),'rankBuy'+(enough?' gold':''),v.id,!enough);
  const mode=v.owned?'Изучено':v.ready?'Далее · '+(v.rank+1)+'/5':'Нужно 5/5 выше';
  const bar='<div class="rankTicks">'+Array.from({length:5},(_,j)=>'<i class="'+(j<v.rank?'filled':j===v.rank&&v.ready?'pending':'')+'"></i>').join('')+'</div>';
- const reward=next<0?'Все образцы открыты':img(armArt(h,gear[next]))+rack[gear[next]].name+' · ещё '+Math.max(0,gearRanks[next]-scores)+' ур.';
+ const reward=modernUI()?'Оружие · +'+Math.ceil(mastery(account.path[h],s,h)/2)+' урона':next<0?'Все образцы открыты':img(armArt(h,gear[next]))+rack[gear[next]].name+' · ещё '+Math.max(0,gearRanks[next]-scores)+' ур.';
  const options=Array.from({length:3},(_,i)=>s*3+i).filter(i=>ownsStyle(account,h,i));
  const style=options.length?'<details class="perkStyles"><summary>Стиль · '+(active<0?'выбрать':styleNames[h][active])+'</summary>'+
    options.map(i=>btn('equipStyle',(i===active?'✓ ':'')+styleNames[h][i],i===active?'on':'',i===active?-1:i)+'<p>'+styleTrigger(h,i%3)+'</p>').join('')+'</details>':'';
@@ -285,7 +285,7 @@ function gunTree(){
 }
 function skinPage(){
  const h=cfg.h,n=skinPeek,unlocked=ownedLook(account,h,n),selected=n===cfg.looks[h],j=goalForSkin(h,n);
- const i=challengeStyle[h],g=styleGear(h,i);
+ const i=challengeStyle[h],g=modernUI()?gearFor(h,planBranch(i),i%3):styleGear(h,i);
  const description=j===1?'Включи стиль «'+styleNames[h][i]+'» и пройди 20 порталов за один забег, сохраняя в арсенале «'+rackUI(h)[g].name+'».':
   lookGoals[j]?.[1]||'Стартовый облик героя.';
  const max=[20,20,40,20,4][j]||1,v=unlocked?max:Math.min(max,account.records[h][j]||0);
@@ -321,6 +321,11 @@ function showPath(stay=false){
  if(pathTab===3)drawSuit();else openAtlas()
 }
 function weaponChoices(h,g){
+ if(modernUI()){
+  const s=kitSchool(h,g);
+  return schoolTabs(s,'rackPage')+'<div class="kitPick" style="--element:'+schools[s][1]+'">'+
+   soloIds[h].slice(3*s,3*s+3).map(id=>btn('gun',img(armArt(h,id))+'<span>'+rackUI(h)[id].name+'</span>',id===g?'selectedKit':'',id)).join('')+'</div>'
+ }
  const ids=armPage<0?Array.from({length:10},(_,i)=>i):mainGear(h,armPage);
  const button=i=>ownsGun(h,i)?armButton('gun',h,{g:i,r:0},i,i===g):
     '<button class="locked" data-go="lockArm" data-n="'+i+'" aria-label="Открыть ветку · '+rackUI(h)[i].name+'">'+img(armArt(h,i))+img(lockIcon)+'</button>';
@@ -386,7 +391,9 @@ function pathTap(act,n){
   case 'trackSchool':
    if(!game){fieldBack=null;selectHero(fieldHero);persist();setup('solo');if(fieldHero===3)armPage=planSchool;openPath(1)}
    return;
-  case 'rackPage':armPage=n;return setup(setupType,true);
+  case 'rackPage':armPage=n;
+    if(modernUI()&&smallInt(n,4)){currentArm(cfg.h,gearFor(cfg.h,n));persist()}
+    return setup(setupType,true);
   case 'lockArm':return openPath(1,n);
   case 'bookHero':selectHero(n);persist();return book(bookTab,-1,false,bookTier)
  }

@@ -24,6 +24,8 @@ function hopHeight(p){
 function formColumn(p,t,dt=0){
  if(!p.convoy)return;
  if(!p.escorts)p.escorts=[familyOf(p.ws[0].g)===0?4:0,familyOf(p.ws[0].g)===8?5:8].map(g=>({...weapon(g),escort:true}));
+ if(p.it.dogEscort&&p.escorts.length===2)p.escorts.push({...weapon(7),escort:true});
+ if(!p.it.dogEscort&&p.escorts.length>2)p.escorts.length=2;
  const reserves=p.reserves||[],total=p.ws.length+p.escorts.length;
  const place=(unit,index,count,outer)=>{
   const orbit=p.mount===1,columns=p.mount===2;
@@ -50,6 +52,7 @@ function formColumn(p,t,dt=0){
  reserves.forEach((w,i)=>place(w,i,reserves.length,true))
 }
 const convoyPower=p=>.78*(1+.08*talent(p,1))*engineering(p);
+const reserveSize=p=>kennelSize(p)+(p.convoy&&p.it.dogWing?2:0);
 const reserveSpan=p=>16+2*talent(p,2)+5*castGear(p,1);
 function grip(p,i,t){
  if(p.convoy&&Number.isFinite(p.ws[i]?.x))return p.ws[i];
@@ -135,7 +138,7 @@ function shotGrid(enemies){
 function bestWeapon(p){
  let best=p.ws[0],score=0;
  for(const w of p.ws){
-  const d=arsenal(p.h)[w.g],value=d.damage*d.count*gpower(w.r)/d.delay;
+  const d=armDef(p,w.g),value=d.damage*d.count*(rushKit(p)?rushPower[w.r]:gpower(w.r))/d.delay;
   if(value>score){score=value;best=w}
  }
  return best
@@ -152,7 +155,7 @@ function chargeItem(p,key,amount=p.it[key]){
  return sum>=limit
 }
 const evadeCharges=p=>p.it.luck+p.it.soap+p.it.pillow;
-const hastePct=p=>attr(p,'haste')+rackTempo(p)+(p.h===1&&p.motion>.6?12*talent(p,1):0);
+const hastePct=p=>attr(p,'haste')+(traitLevel(p,'wind')?dodgePct(p)*.7:0)+(p.rallyTime>0?22*traitLevel(p,'rally'):0)+rackTempo(p)+(p.h===1&&p.motion>.6?12*talent(p,1):0);
 function cutMs(p){
  const it=p.it,moving=p.motion>.6?it.skates*5:0;
  const crowd=it.crowd?Math.min(8,Math.floor((p.near||0)/4)):0;
@@ -331,6 +334,7 @@ const insideField=(v,pad=0)=>clamp(v,fieldLo+pad,fieldHi-pad);
 const rushHalf=Math.round(heroes[0][7]*(30-firstSteps)/(2*Math.SQRT2));
 const rushSeconds=300;
 // Keep headroom for base HP and damage calculations near Number.MAX_VALUE.
+const rushAge=g=>g.t-(g.riftTime||0);
 const rushFactor=g=>2**Math.min(960,Math.max(0,g.surge||0));
 const bounded=p=>!p.solo||p.rush;
 const mapHalf=p=>p.rush?rushHalf:fieldHalf;
@@ -352,13 +356,13 @@ const gateStage=g=>g.route?Math.max(g.wave,fieldWave(g)):g.wave;
 const marketStage=g=>huntClock(g)?Math.max(g.wave,g.d-1):g.wave;
 // The field timer repeats every 32 s whether or not the player visited the
 // previous shop. Never leave the peak surge on for the entire expedition.
-const waveFraction=g=>g.rush?Math.min(1,g.t/rushSeconds):huntClock(g)?mod(g.t-huntClock(g).zero,dangerStep)/dangerStep:g.time/g.dur;
+const waveFraction=g=>g.rush?Math.min(1,rushAge(g)/rushSeconds):huntClock(g)?mod(g.t-huntClock(g).zero,dangerStep)/dangerStep:g.time/g.dur;
 const firstTrip=g=>huntClock(g)&&g.wave===1;
 // A shop visit changes gear, never the underlying spawn budget. Interpolate
 // from 96 to 224 seconds so the sixth wave does not double the crowd.
 const warmup=g=>huntClock(g)?clamp((g.d-4+waveFraction(g))/4,0,1):1;
 function initialFlow(g){
- if(g.rush)return g.surge>=0?1.7:.54+.46*g.t/rushSeconds;
+ if(g.rush)return g.surge>=0?1.7:.54+.46*rushAge(g)/rushSeconds;
  if(g.siege)return .68+.28*(g.d-1)/9;
  if(!huntClock(g))return 1;
  const p=g.ps[0];
@@ -449,11 +453,60 @@ function keepSpawnInside(e,p){
  if(Math.abs(e.x-320)>mapHalf(p))e.x=worldAt(p,2*p.x-e.x);
  if(Math.abs(e.y-320)>mapHalf(p))e.y=worldAt(p,2*p.y-e.y)
 }
+// Two distinct carried weapons of the same element landing on one enemy
+// within two seconds trigger a shared technique. A turret deployment, extra
+// pellet, duplicate in the shop or autonomous escort is never a second arm.
+const pairTechniques=[
+ [
+  ['Угли поджигают двух соседей.',(g,p,e)=>g.transmit(p,e,0,2,142,e)],
+  ['Две дополнительные дозы яда.',(g,p,e)=>{g.poison(p,e,3);g.poison(p,e,3)}],
+  ['Ледяные осколки бьют трёх соседей на 14.',(g,p,e)=>g.nearGroup(e,3,154,q=>{
+   g.effect('zap',e.x,e.y,schools[2][1],q.x,q.y);g.hurt(p,q,14,false,'ice')
+  },e)],
+  ['Метка сразу схлопывается.',(g,p,e)=>{e.void=4;e.rift=2;g.afflict(p,e,3)}],
+  ['Заражение прыгает на трёх соседей.',(g,p,e)=>g.transmit(p,e,4,3,180,e)]
+ ],[],
+ [
+  ['Огненный удар волной отбрасывает толпу.',(g,p,e)=>g.blasts.push([p,e.x,e.y,118,19,schools[0][1],190,'fire'])],
+  ['Лечение на 1 HP за дозу яда, до 5.',(g,p,e)=>g.restore(p,Math.min(5,e.poison>0?e.doses:0))],
+  ['Заморозка вокруг цели на 0,7 с.',(g,p,e)=>g.freezeAt(e,103,.7)],
+  ['Удар притягивает врагов к Ёкодзуне.',(g,p)=>{g.effect('well',p.x,p.y,schools[3][1],170);
+   for(const q of g.en)if(q.hp>0&&!q.boss&&dist(q,p)<170){q.knx=(p.x-q.x)*4;q.kny=(p.y-q.y)*4}
+  }],
+  ['Споры дают щит на 1 за 50 HP, до 8.',(g,p)=>{p.bark=Math.max(p.bark||0,Math.min(8,Math.floor(maxhp(p)/50)))}]
+ ],[
+  ['Вокруг цели вспыхивает ядовитое облако.',(g,p,e)=>{g.effect('smoke',e.x,e.y,schools[1][1],106);
+   for(const q of g.en)if(q.hp>0&&dist(q,e)<106){g.poison(p,q,3);g.ignite(p,q,4)}
+  }],
+  ['Отравленные враги рядом лечат на 2 HP каждый, до 6.',(g,p,e)=>g.restore(p,2*Math.min(3,
+   g.en.filter(q=>q.hp>0&&q.poison>0&&dist(q,e)<155).length))],
+  ['Лёд сбивает до трёх снарядов рядом с героем.',(g,p)=>{
+   let left=3;
+   for(const s of g.shots)if(s.enemy&&s.t>0&&dist(s,p)<215){
+    s.t=0;g.effect('frost',s.x,s.y,schools[2][1],32);if(!--left)break
+   }
+  }],
+  ['Метка сбрасывает задержку опор перед выстрелом.',(g,p)=>{
+   for(const o of g.pets)if(o.owner===p.id&&o.g!==undefined){o.cd=0;g.effect('well',o.x,o.y,schools[3][1],29)}
+  }],
+  ['Заражение ускоряет перестройку опор на 1 с.',(g,p)=>{p.autoIn=Math.max(0,p.autoIn-1)}]
+ ],[
+  ['Ближайшая машина сопровождения пускает ракету.',(g,p,e)=>{
+   const o=p.escorts?.length&&p.escorts.reduce((a,b)=>dist(a,e)<=dist(b,e)?a:b);
+   if(o)g.columnRocket(p,o,e,24)
+  }],
+  ['Эскорт отравляет ещё две цели.',(g,p,e)=>g.transmit(p,e,1,2,170,e)],
+  ['Лёд даёт колонне щит на 4 урона.',(g,p)=>{p.bark=Math.max(p.bark||0,4)}],
+  ['Вызов резерва становится ближе на 1 с.',(g,p)=>{p.cd=Math.max(0,p.cd-1)}],
+  ['Сопровождение делает внеочередной залп.',(g,p)=>{for(const o of p.escorts||[])o.cd=0}]
+ ]
+];
 class Game{
  // Explicit opt-in keeps the previous paired protocol and legacy saves viable.
  static solo(cfg){
   if(!roster.includes(cfg.h)||!smallInt(cfg.mode,2))throw Error('Недоступная конфигурация забега');
-  return new Game({...cfg,trio:true},[cfg])
+  const q={...cfg,g:soloChoice(cfg.h,cfg.g)};
+  return new Game({...q,trio:true},[q])
  }
  constructor(cfg,players){
   this.trio=players.length===1&&cfg.trio===true;
@@ -467,12 +520,16 @@ class Game{
   this.rules=ruleBits(cfg.rules);if(this.rush)for(const k of rushRulesOff)this.rules&=~Rule[k];this.evolution=[0,0,0,0];this.oaths=0;this.oathWave=0;this.labMiss=0;
   for(const p of this.ps){
    p.solo=players.length===1;
-   if(this.trio){p.trio=true;p.rush=this.rush;p.siege=this.siege;p.convoy=p.h===4}
+   if(this.trio){
+    p.trio=true;p.rush=this.rush;p.siege=this.siege;p.convoy=p.h===4;
+    p.armory=1;p.dojo=true;p.ws[0].g=soloChoice(p.h,p.ws[0].g);
+    if(p.rush){p.traits=[];p.slots=6;p.bloodFed=0}
+   }
    if(!p.solo){p.core=p.core.map(r=>Math.min(4,r));p.perks=[];p.fields=[];delete p.maneuver}
    rebuildGear(p);p.mutagen=0;p.scrap=tiers.map(()=>0);p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);if(this.trio)p.book.trio=true;p.coins=baseValue(2,p.core[2]);
    if(hasRule(this,'rebirth')){
     const id=players[p.id].legacy;
-    this.addItem(p,claimable(p,id)&&!lastChance(id)?id:drawItem(this.pool(p),0))
+    this.addItem(p,claimable(p,id)&&!lastChance(id)?id:drawItem(this.pool(p),0,p))
    }
    if(hasRule(this,'enigma'))p.surprise=Math.floor(rand(0,4))
   }
@@ -493,7 +550,11 @@ class Game{
  }
  startField(){
   this.sites=[];this.siteSerial=this.wave*3;
-  if(this.rush){this.route=null;this.crates=[];this.nextCrate=10;this.opened=0;this.surge=-1;return}
+  if(this.rush){
+   this.route=null;this.crates=[];this.nextCrate=10;this.opened=0;this.surge=-1;
+   this.riftTime=0;this.nextCaptain=35;this.nextRift=50;this.breach=this.rift=null;
+   return
+  }
   if(this.mode===2){
    this.route={portal:null,next:this.t,entered:Math.max(0,this.wave-1)};
    this.bossIn=false;scheduledRoute(this);if(!this.route.clock)this.openGate()
@@ -552,7 +613,7 @@ class Game{
  dropChest(e,p){
   const c=huntClock(this),rank=Math.max(2,rollTier(marketStage(this)+1,attr(p,'luck')));
   const pool=this.pool(p).filter(i=>items[i][5]>=2);
-  const item=drawItem(pool,rank);
+  const item=drawItem(pool,rank,p);
   c.chests.push({x:e.x,y:e.y,at:this.t,rank,item});
   this.effect('treasure',e.x,e.y,tiers[rank],rank,item??-1)
  }
@@ -561,7 +622,7 @@ class Game{
   earn(p,25);p.mutagen+=2;p.mutagenWave+=2;
   let item=chest.item;
   if(item==null||!claimable(p,item)){
-   const pool=this.pool(p).filter(i=>items[i][5]>=2);item=drawItem(pool,chest.rank)
+   const pool=this.pool(p).filter(i=>items[i][5]>=2);item=drawItem(pool,chest.rank,p)
   }
   if(item!==undefined)this.collectExtra(p,{item});
   else earn(p,30);
@@ -630,7 +691,7 @@ class Game{
   const traps=this.hazardsAt;this.prepareWave(true);this.hazardsAt=traps;
   for(const p of this.ps){
    p.ready=false;p.waveDrops=0;p.nextDrop=1;p.waveItems=0;
-   p.shop=[];p.inv=Math.max(p.inv,1.1);
+   p.shop=p.trio?p.shop.filter(a=>a?.locked):[];p.inv=Math.max(p.inv,1.1);
    if(p.hp<=0){p.hp=Math.ceil(maxhp(p)*.3);p.x=spot.x;p.y=spot.y}
    earn(p,interest(p));
    for(let i=0;i<p.it.bait*4;i++)this.arrive(TAU*(i+.25)/(4*p.it.bait),0,2);
@@ -675,8 +736,13 @@ class Game{
    if(this.wave>1||!p.found)p.lootAt=-10;
    if(hasRule(this,'metamorph')){
     const life=p.hp/maxhp(p);
+    const priorHero=p.h;
     p.h=pick((this.trio?roster:heroes.map((_,i)=>i)).filter(i=>this.wave===1||i!==p.h));
     if(this.trio){p.convoy=p.h===4;p.escorts=p.reserves=null}
+    if(p.armory){
+     p.ws=p.ws.map(w=>weapon(soloIds[p.h][kitSlot(priorHero,w.g)]??soloIds[p.h][0],w.r));
+     rebuildGear(p)
+    }
     p.skin=skinId(p,p.h);p.hp=Math.ceil(life*maxhp(p))
    }
    for(let j=0;j<p.followers.length;j++)this.pets.push({owner:p.id,k:5,x:(live?p.x:320)+40*j,y:(live?p.y:320)+26,a:0,life:9999,cd:.45,i:j})
@@ -713,7 +779,7 @@ class Game{
   const special=boss||guaranteed||p.trinketCD<=0&&p.waveItems<(bonus?7:2)&&Math.random()<(bonus?.092:.023)*(e.elite?1.4:1)*(1+luck);
   if(special&&!first){
    const r=Math.max(e.copy!==undefined?2:e.boss||e.warden?1:0,rollTier(marketStage(this)+(boss?3:0),attr(p,'luck')));
-   const id=drawItem(this.pool(p),r);
+   const id=drawItem(this.pool(p),r,p);
    if(id!==undefined){
     l.item=id;p.waveItems++;this.effect('treasure',l.x,l.y,tiers[items[id][5]],items[id][5],id);p.trinketCD=bonus?2:9;
     return
@@ -745,7 +811,7 @@ class Game{
    }
    if(!usableSeal(p,r)){earn(p,12+6*r);this.sign(p,6,12+6*r);return}
    if(hasRule(this,'command')){p.seals[r]++;this.sign(p,2,r,r)}
-   else this.addItem(p,claimable(p,l.item)?l.item:drawItem(this.pool(p),r));
+   else this.addItem(p,claimable(p,l.item)?l.item:drawItem(this.pool(p),r,p));
    this.effect('ring',p.x,p.y,tiers[r],76)
   }
  }
@@ -852,9 +918,90 @@ class Game{
   boxes.push({...o,at:this.t,id:++this.uid});
   this.effect('treasure',o.x,o.y,'#ffe45a',3)
  }
+ // Freeze the run clock and the outside actors. The local simulation keeps
+ // ticking so cooldowns, recoil and poison work during the encounter.
+ measuredLoad(p){
+  let dps=0;
+  for(const w of p.ws){
+   const d=armDef(p,w.g);
+   const shots=p.h===2?impactPower(p.it,w):volley(p.it,w,d.count);
+   const count=p.h===2?shots:shots.count*shots.share;
+   const precision=p.h===3?.73:p.h===2?.88:familyOf(w.g)===1?.56:.79;
+   const crit=(1+critPct(p)*.01*(critScale(p,p.h!==2)-1));
+   dps+=Math.max(1,attackPower(p,w,false))*precision*count*crit/attackPeriod(p,d.delay)
+  }
+  if(p.convoy)dps+=27+(p.it.dogEscort?13:0);
+  // Ignore the clock, active reserve and short invulnerability. A stronger
+  // build still clears faster since only part of its damage is matched.
+  const strength=Math.max(32,dps*(1+generalDamage(p)*.01));
+  const bulk=Math.max(40,maxhp(p)),diff=[.85,1,1.12,1.24][this.difficulty];
+  const hp=Math.round((42+Math.pow(strength,.88)*1.14)*diff);
+  const hit=Math.round((7+Math.sqrt(bulk)*.55+Math.max(0,flatGuard(p))*.6)*diff);
+  return {hp,hit,count:4+Math.min(2,Math.floor(p.ws.length/3)),strength:Math.round(strength)}
+ }
+ fieldEvents(p,now){
+  if(now>=this.nextCaptain&&!this.en.some(e=>e.captain)){
+   const e=this.arrive(rand(0,TAU),12,2,true,p),plan=this.measuredLoad(p);
+   if(e){
+    e.captain=true;e.chief=true;e.elite=false;e.rad=37;
+    e.hp=e.max=Math.ceil(3.4*plan.hp*rushFactor(this));
+    e.strikePower=Math.ceil(1.35*plan.hit*rushFactor(this));
+    e.speed=Math.min(108,moveSpeed(p)*.59)*rushFactor(this);
+    this.nextCaptain=now+55;this.captainAt=this.t
+   }
+  }
+  if(now>=this.nextRift&&!this.breach){
+   this.breach={...fieldPoint(p,Math.min(630,this.views[0].w*1.32),rand(0,TAU),this.crates,95),id:++this.uid};
+   this.effect('well',this.breach.x,this.breach.y,'#d39aff',128)
+  }
+ }
+ enterRift(p){
+  const plan=this.measuredLoad(p);
+  const frozen={};
+  for(const key of ['en','loot','crates','shots','sites','pools','traps','shells','echoes','flights','hazardsAt']){
+   frozen[key]=this[key];this[key]=[]
+  }
+  // Pending blasts have player references. Store just their parameters
+  // so saving the frozen fight never duplicates a whole player object.
+  const queued=this.blasts.map(([, ...args])=>args);
+  this.rift={id:this.breach.id,x:p.x,y:p.y,frozen,queued,plan,spawned:0,next:0,age:0};
+  this.breach=null;this.blasts=[];this.fx=[];p.inv=Math.max(p.inv,1);
+  this.effect('well',p.x,p.y,'#d39aff',164)
+ }
+ riftStep(p,dt){
+  const r=this.rift,{plan}=r;
+  this.riftTime+=dt;r.age+=dt;
+  if(r.spawned>=plan.count||r.age<r.next)return;
+  const j=r.spawned++,kind=[2,1,0][j%3];
+  const e=this.arrive(j*2.399963+.24,0,kind,true,p);
+  e.riftGuard=true;e.elite=false;e.warden=true;e.rad=kind===2?32:25;
+  e.speed=[76,103,64][kind];e.force=1;e.strikePower=plan.hit;
+  e.hp=e.max=Math.round(plan.hp*[.94,.8,1.18][kind]);
+  r.next+=.72
+ }
+ closeRift(p){
+  const {id,x,y,frozen,age,queued=[]}=this.rift;
+  const dx=x-p.x,dy=y-p.y;
+  for(const o of [...this.pets,...(p.gardens||[])]){o.x+=dx;o.y+=dy}
+  if(this.nextCrown)this.nextCrown+=age;
+  if(this.captainAt!=null)this.captainAt+=age;
+  for(const e of frozen.en){
+   for(const k of ['leapAt','emberAt','scoped','airUntil','charmedUntil','blindUntil','duelAt','rethink','abyss0','ember0'])if(e[k])e[k]+=age;
+   if(e.duets)for(const mark of e.duets)if(mark)mark.until+=age
+  }
+  for(const v of frozen.echoes)v.at+=age;
+  for(const v of frozen.flights)for(const key of ['start','end','next'])if(Number.isFinite(v[key]))v[key]+=age;
+  Object.assign(this,frozen);
+  this.rift=null;this.nextRift=rushAge(this)+65;
+  p.x=x;p.y=y;p.inv=Math.max(p.inv,2);
+  formColumn(p,this.t);this.fx=[];this.blasts=queued.map(args=>[p,...args]);
+  this.effect('treasure',x,y,tiers[3],3);
+  this.offerChest(p,{source:'rift',id})
+ }
  rushClock(){
-  const p=this.ps[0],now=this.t+1e-7;
+  const p=this.ps[0],now=rushAge(this)+1e-7;
   while(now>=this.nextCrate){this.spawnCrate();this.nextCrate+=10}
+  if(rushKit(p))this.fieldEvents(p,now);
   const stage=Math.min(10,1+Math.floor(now/30));
   if(stage>this.d){
    this.d=this.wave=stage;this.formation=formationFor(stage);
@@ -879,19 +1026,106 @@ class Game{
   // receive the same multiplier once in pressure(), never on every frame.
   for(const e of this.en){
    e.hp*=factor;e.max*=factor;e.force*=factor;e.speed*=factor;
+   if(e.strikePower)e.strikePower*=factor;
   }
   p.book.multiplier=Math.min(Number.MAX_SAFE_INTEGER,2*rushFactor(this));
   this.spawnCD=0;
   this.effect('ring',p.x,p.y,'#ff5775',228)
  }
+ // Three independent drums stop on a *choice*. No inventory change until
+ // the user takes a card. Store the stops and the remaining free spins.
+ rollRewards(p,source,prior=[]){
+  const grade=()=>source==='rift'?(Math.random()<.20?4:3):
+   Math.max(source==='captain'?1:0,rollTier(Math.min(26,2+Math.floor(rushAge(this)/18)),attr(p,'luck')+14));
+  const maxed=p.traits.length>=3;
+  const eligible=maxed?p.traits.map(t=>t.id):passiveNames.map((_,i)=>i);
+  let pool=this.pool(p).filter(i=>source!=='rift'||items[i][5]>=3);
+  const loose=pool.filter(i=>!prior.some(t=>t.item===i));
+  if(loose.length>=3)pool=loose;
+  const chosen=[],kinds=source==='captain'?[1,1,1]:[0,1,Math.random()<.45?1:0];
+  for(let j=0;j<3;j++){
+   const tier=grade();
+   if(!kinds[j]){
+    const item=drawItem(pool,tier,p);
+    if(item!==undefined){chosen.push({item,tier:items[item][5]});continue}
+   }
+   const fresh=eligible.filter(id=>!prior.some(t=>t.trait===id));
+   const id=pick(fresh.length?fresh:eligible);
+   chosen.push({trait:id,tier});eligible.splice(eligible.indexOf(id),1)
+  }
+  // A full loadout leaves only three distinct options at a captain.
+  // Give one a purple focus, moving it on a spin that would otherwise
+  // only reshuffle three blue upgrades. Natural higher rolls still count.
+  if(source==='captain'&&maxed&&!chosen.some(v=>v.tier>=2)){
+   const priorFocus=prior.find(v=>v.tier>=2)?.trait;
+   pick(chosen.filter(v=>v.trait!==priorFocus)).tier=2
+  }
+  for(let j=2;j>0;j--){const k=Math.floor(Math.random()*(j+1));[chosen[k],chosen[j]]=[chosen[j],chosen[k]]}
+  return chosen
+ }
+ offerChest(p,box){
+  const source=box.source||'field';
+  this.reel={options:this.rollRewards(p,source),source,free:3,id:box.id};
+  this.opened++;this.phase='reel'
+ }
+ rewardAction(p,act,n){
+  const roll=this.reel;
+  if(!roll?.options)return;
+  if(act==='spin'&&roll.free>0){
+   roll.options=this.rollRewards(p,roll.source,roll.options);roll.free--;return
+  }
+  if(act!=='takeReward'||!smallInt(n,2))return;
+  const pick=roll.options[n];
+  if(pick.item!==undefined){
+   if(!claimable(p,pick.item))return;
+   this.addItem(p,pick.item)
+  }else{
+   const old=maxhp(p),id=pick.trait;
+   const held=p.traits.find(t=>t.id===id);
+   if(!held&&p.traits.length===3)return;
+   const entry=held||{id,points:0,rank:0,tier:0};
+   entry.rank++;entry.points+=traitUnits[pick.tier];entry.tier=Math.max(entry.tier,pick.tier);
+   if(!held)p.traits.push(entry);
+   rebuildGear(p);p.hp=Math.min(maxhp(p),p.hp+Math.max(0,maxhp(p)-old));
+   this.effect('ring',p.x,p.y,tiers[pick.tier],105)
+  }
+  this.reel=null;this.phase='play'
+ }
+ chooseWeapons(p){
+  const available=weaponPool(p);
+  p.choices=p.ws.filter(w=>w.r<maxRank).map(w=>w.g);
+  const open=available.filter(g=>!p.ws.some(w=>w.g===g));
+  if(p.ws.length<slotLimit(p))for(let j=0;j<3&&open.length;j++){
+   const i=Math.floor(Math.random()*open.length);
+   p.choices.push(open.splice(i,1)[0])
+  }
+  // Once all six max out, level-ups temper the whole arsenal. Capped
+  // weapons remain out of the offer pool, even after reload.
+  if(!p.choices.length)p.choices.push(-1)
+ }
+ forgeChoice(p,g){
+  if(!p.choices.includes(g))return;
+  const w=p.ws.find(w=>w.g===g),before=maxhp(p);
+  if(g===-1){
+   if(p.ws.length<6||p.ws.some(q=>q.r<maxRank))return;
+   p.temper=(p.temper||0)+1
+  }else if(!canUseWeapon(p,g)||mastered(p,g))return;
+  else if(w)this.reinforce(p,w);
+  else if(p.ws.length<6)p.ws.push({...weapon(g),cd:.08});
+  else return;
+  rebuildGear(p);p.hp+=Math.max(0,maxhp(p)-before);
+  p.spare--;p.rerolls=0;this.choose(p);
+  if(!p.spare){this.phase=this.after;this.learner=null}
+ }
  rushPrize(){
   const p=this.ps[0],j=this.crates.findIndex(c=>dist(p,c)<46);
   if(j<0)return;
   const [box]=this.crates.splice(j,1);
+  if(rushKit(p))return this.offerChest(p,box);
   const pool=this.pool(p);
   const grade=rollTier(Math.min(26,2+Math.floor(this.t/18)),attr(p,'luck')+14);
   // Commit the prize once, before the reveal. A restored reel is read-only.
-  const prize=drawItem(pool,grade)??pick(pool);
+  const prize=drawItem(pool,grade,p)??pick(pool);
   if(prize==null){earn(p,50);this.restore(p,50);return}
   const strip=[];
   for(let k=0;k<13;k++)strip.push(k===10||!pool.length?prize:pool.splice(Math.floor(rand(0,pool.length)),1)[0]);
@@ -1229,6 +1463,7 @@ class Game{
   }
   // On-hit additions use the same fraction as the device that fired.
   // Timed procs and once-per-target effects have their own budgets.
+  if(traitLevel(p,'pest'))n*=1+.085*traitLevel(p,'pest')*targetMarks(e);
   if(it.heartcore&&(kind==='fire'||kind==='shock'||kind==='poison'))n+=3*bonusScale;
   if(n>0)n+=schoolHit(p,kind)*bonusScale;
   if(n>0)n=n*hitBonus(p,e,crit,kind)+hitPoints(p,e,crit,kind)*bonusScale;
@@ -1248,10 +1483,36 @@ class Game{
    n=Math.min(n,e.hp-e.max*.5);
    if(n<=0)return
   }
+  if(n>0&&p.traits?.length&&p.hp>0&&p.hp<maxhp(p)){
+   const share=traitLeech(p);
+   if(share){
+    const limit=traitLeechLimit(p);
+    p.lifebank=Math.min(limit,(p.lifebank??limit)+Math.max(0,this.t-(p.lifeAt??this.t))*limit);
+    p.lifeAt=this.t;
+    const draw=Math.min(p.lifebank,Math.min(n,Math.max(0,e.hp))*share);
+    p.lifebank-=draw;p.siphoned=(p.siphoned||0)+draw;
+    const whole=Math.floor(p.siphoned);
+    if(whole){p.siphoned-=whole;this.restore(p,whole)}
+   }
+  }
   e.hp-=n;e.hit=.081;
   this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?powerColors.crit:powerColors[kind],Math.max(1,Math.round(n)),crit?1:0);
   if(e.hp>0)return;
-  this.cancelAttacks(e);p.kills++;this.onSlain(p,e);
+  this.cancelAttacks(e);p.kills++;
+  if(e.riftGuard||e.captain){
+   if(e.captain){
+    this.crates.push({x:e.x,y:e.y,id:++this.uid,at:this.t,source:'captain'});
+    this.effect('treasure',e.x,e.y,'#bf8bff',2)
+   }
+   this.effect('pop',e.x,e.y,'#eb94fe',e.rad);return
+  }
+  this.onSlain(p,e);
+  if(p.convoy&&p.it.dogChain&&p.quarry===e.id&&p.huntUntil>this.t){
+   const next=this.nearest(e,this.en,[e.id],180);
+   if(next&&this.readyAt(p,'dogChain',1)){
+    this.designate(p,next);this.columnRocket(p,e,next,26)
+   }
+  }
   if(it.firstAid&&p.kills%10===0)this.restore(p,3);
   const gate=this.route?.portal;
   if(e.keeper&&gate?.guard===e.id&&gate.state===1){
@@ -1313,6 +1574,7 @@ class Game{
   if(p.hp<=0||p.hp>=maxhp(p)||scorched(this,p))return;
   const healed=Math.min(n,maxhp(p)-p.hp);
   p.hp+=healed;
+  if(traitLevel(p,'blood'))p.bloodFed+=healed;
   this.effect('float',p.x-17,p.y-42,powerColors.heal,healed,1)
  }
  freeze(p,range,seconds){
@@ -1352,6 +1614,7 @@ class Game{
   if(p.hp<=0||p.inv>0||activeBoost(p,3))return;
   if(!searing&&(chargeItem(p,'evade',evadeCharges(p))||Math.random()<dodgePct(p)/100)){
    p.inv=.35;this.effect('float',p.x,p.y-45,powerColors.evade,0,2);
+   if(traitLevel(p,'counter'))this.bomb(p,p.x,p.y,154,dodgeBurst(p),powerColors.evade,100,'melee');
    if(p.it.boot)this.bomb(p,p.x,p.y,86,p.it.boot*55,powerColors.melee,180,'melee');
    if(p.it.pillow)this.restore(p,4*p.it.pillow);
    if(p.it.mantle)p.dark=1;
@@ -1435,8 +1698,19 @@ class Game{
    e.hops=Math.max(e.blight>0?e.hops:0,hops);e.blight=3.05;e.host=p.id
   }
  }
+ duet(p,e,g){
+  const s=kitSchool(p.h,g);
+  if(s<0||p.forceKit.schools[s]<2)return;
+  const marks=e.duets??=[],last=marks[s];
+  if(!last||last.until<this.t||last.g===g){marks[s]={g,until:this.t+2};return}
+  if(!this.readyAt(p,'duet'+s,2))return;
+  marks[s]=null;
+  pairTechniques[p.h][s][1](this,p,e);
+  this.effect('pop',e.x,e.y-e.rad,schools[s][1],20)
+ }
  onStrike(p,e,crit,g){
   if(e.hp<=0)return;
+  if(p.armory&&g>=0&&p.forceKit.pairs)this.duet(p,e,g);
   const it=p.it,m=p.triggers||{},melee=p.h===2,marks=p.series=(p.series||0)+1;
   let extra=0;
   if((p.core[1]||it.whaleBone)&&marks%5===0&&this.readyAt(p,'combo',.6))
@@ -1465,7 +1739,7 @@ class Game{
    if(++p.signals%[1,4,3,5,4][p.h]===0&&this.readyAt(p,'style',p.h===0?1:.42))
     this.afflict(p,e,planBranch(p.style))
   }
-  if(g>=10&&canUseWeapon(p,g)&&!(soloEngineer(p)&&machines[g]?.program)){
+  if(!p.armory&&g>=10&&canUseWeapon(p,g)&&!(soloEngineer(p)&&machines[g]?.program)){
    const s=schoolOf(p.h,g),depth=designDepth(g);
    if(this.readyAt(p,'arm'+g,[0,1.1,1.65,1.15,2.3][depth])){
     if(depth===3&&markedWith(e,s))this.blasts.push([p,e.x,e.y,73,23,schools[s][1],0,schools[s][2]]);
@@ -1535,6 +1809,7 @@ class Game{
   p.distance+=step;
   const crossed=n=>Math.floor(before/n)<Math.floor(p.distance/n);
   if(step>0){
+   if(p.convoy&&p.it.dogFuel&&crossed(240))p.cd=Math.max(0,p.cd-.5);
    if(p.it.trailShoes&&crossed(400))this.restore(p,4);
    if(p.style>=0&&p.h===p.book.hero&&p.style%3===2&&crossed([260,220,180,240,230][p.h])){
     const o=p.convoy?p.escorts?.[0]||p:p.h>=3?this.pets.reduce((best,q)=>q.owner===p.id&&q.k===p.h-3&&q.life>0&&(!best||dist(p,q)<dist(p,best))?q:best,null)||p:p;
@@ -1841,6 +2116,8 @@ class Game{
   if(p.cd>0||p.hp<=0||this.phase!=='play'||this.collection)return;
   p.cd=cool(p);this.ruleSkill(p);this.effect('ring',p.x,p.y,heroes[p.h][4],104);
   if(p.it.fieldMed)this.restore(p,12);
+  if(attr(p,'castHeal'))this.restore(p,attr(p,'castHeal'));
+  if(traitLevel(p,'rally'))p.rallyTime=4;
   if(p.it.stasis)this.freeze(p,205,2);
   if(p.h===0)p.special=p.inv=3+.5*talent(p,2)+.75*castGear(p,0);
   if(p.h===1){p.jump=3+talent(p,0)+castGear(p,0);p.special=.25*p.jump;p.inv=p.special+.25}
@@ -1874,14 +2151,49 @@ class Game{
     this.hurt(p,unit,s.n*.35,false,'melee')
    }
   }
-  if(p.h===4&&!s.pet&&e.hp>0){
+  if(p.h===4&&!p.convoy&&!s.pet&&e.hp>0){
    p.quarry=e.id;p.huntUntil=this.t+1.7
   }
  }
+ designate(p,e){
+  p.quarry=e.id;p.huntUntil=this.t+(p.it.dogRadio?3.2:1.7)
+ }
+ columnRocket(p,o,target,n){
+  if(!target)return;
+  const shot=this.launch(p,o,angle(o,target),3,n,false,false,true);
+  if(shot){shot.seek=target.id;shot.support=true;shot.t=2;shot.blast=46}
+ }
+ columnContact(p,e,s){
+  const it=p.it;
+  if(!s.pet){
+   this.designate(p,e);
+   if(it.dogMarshal&&(e.boss||e.elite||e.warden||e.chief)&&this.readyAt(p,'dogMarshal',30)){
+    this.callReserve(p);
+    if(talent(p,2))this.restore(p,8*talent(p,2))
+   }
+  }
+  if(!s.support)return 0;
+  let extra=0;
+  if(p.armory){
+   if(e.fire>0&&p.ws.some(w=>w.g===0))extra+=3;
+   if(e.ice>0&&p.ws.some(w=>w.g===7)&&this.readyAt(p,'freezeConvoy',1.25))this.freezeAt(e,26,.42)
+  }
+  if(it.dogMedic){
+   p.medicHits=Math.min(10,(p.medicHits||0)+1);
+   if(p.medicHits===10&&this.readyAt(p,'dogMedic',1)){
+    p.medicHits=0;this.restore(p,2)
+   }
+  }
+  if(it.dogScope&&p.quarry===e.id&&p.huntUntil>this.t&&!(e.scoped>this.t)){
+   e.scoped=this.t+.6;extra+=12
+  }
+  return extra
+ }
  launch(p,o,a,g,n,crit,boost=false,pet=false,chill=false){
   if(p.h===2||this.shots.length>=380)return;
-  const arm=g,def=gunSpec(p.h,g),speed=def[4]+36*p.it.shell;g=familyOf(g);
-  this.shots.push({x:o.x,y:o.y,a,g,arm,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:(g===1?.48:1.45)+Math.max(0,attr(p,'range'))/speed,hits:[],owner:p.id,pet:!!pet||p.h===3,pierce:def[5]+(pet?0:p.it.pierce)+(crit?p.it.nail:0),blast:boost?62:def[6]})
+  const arm=g,def=pet?gunSpec(p.h,g):shotSpec(p,g),speed=def[4]+36*p.it.shell;g=familyOf(g);
+  this.shots.push({x:o.x,y:o.y,a,g,arm,n,crit,chill,dx:cos(a)*speed,dy:sin(a)*speed,t:(g===1?.48:1.45)+Math.max(0,attr(p,'range'))/speed,hits:[],owner:p.id,pet:!!pet||p.h===3,pierce:def[5]+(pet?0:p.it.pierce)+(crit?p.it.nail:0),blast:boost?62:def[6]});
+  return this.shots.at(-1)
  }
  weaponHit(p,e,amount,crit,type,chill=false,g=-1,bonusScale=1){
   if(e.hp<=0)return;
@@ -1899,9 +2211,138 @@ class Game{
    this.restore(p,1);p.drainCD=1/6
   }
  }
+ // The same angle/return functions drive the wrist animation and the hit
+ // volume. Only the newly crossed sector is live. A checkpoint can land
+ // halfway through a swing without charging its effects a second time.
+ kataSwing(p,w,i,dt){
+  const g=w.g,d=kataWeapons[g],it=p.it,range=meleeRange(p,w);
+  advanceWeapon(w,dt);
+  if(w.moving){
+   const end=dojoEnd(g),u=Math.min(end,(this.t-w.at)/w.span);
+   if(u>=dojoEdge(g)){
+    if(!w.blow){
+     const crit=chargeItem(p,'crit')||p.dark>0||Math.random()<critPct(p)*.01;
+     const heavy=!g&&w.n%3===0;
+     const n=attackPower(p,w)*(heavy?2:1)*(crit?critScale(p):1)*impactPower(it,w)+(crit?3*it.nail:0);
+     const hit={g,a:w.a,n,crit,heavy,chill:it.quartz&&w.n%5===0,
+      boost:it.star>0&&w.n%Math.max(2,9-it.star)===0,side:sweepSign(w),off:i>0};
+     if(it.echo&&w.n%4===0&&this.echoes.length<48)
+      this.echoes.push({...hit,owner:p.id,kind:1,n:n*.1*it.echo,at:this.t+.18});
+     w.blow={...hit,ids:[],nSwing:w.n,from:dojoEdge(g)};
+     const f=this.effect('cut',p.x,p.y,d.color,w.a,range);
+     f.g=g;f.kata=true;f.heavy=heavy;
+     if(g===11){
+      const shot=this.shots.find(s=>s.enemy&&s.t>0&&inCut(p.x,p.y,w.a,range+8,d.arc,s));
+      if(shot){shot.t=0;this.effect('pop',shot.x,shot.y,d.color,12);this.restore(p,3)}
+     }
+    }
+    this.kataContact(p,w.blow,u);
+    if(u>=end){w.blow=null;w.moving=false}
+   }
+   if(w.moving)return
+  }
+  if(w.cd>0)return;
+  const foe=(g===11&&this.shots.find(s=>s.enemy&&s.t>0&&dist(p,s)<=range))||this.aimEnemy(p,p,range,'melee');
+  if(!foe){w.cd=0;w.startAt=0;return}
+  const period=attackPeriod(p,d.delay);
+  if(i&&(w.at===undefined||this.t-w.at>period+.14)){
+   w.startAt||=this.t+Math.min(.27,i*.058);
+   if(this.t<w.startAt)return
+  }
+  w.startAt=0;w.n++;w.a=angle(p,foe);w.at=this.t;
+  w.hand=Math.abs(cos(w.a))<.25?p.face:Math.sign(cos(w.a));
+  w.span=Math.min(.82,period*.97);w.moving=true;w.cd+=period
+ }
+ kataContact(p,v,u){
+  const g=v.g,d=kataWeapons[g],reach=meleeRange(p,v),start=v.from;
+  if(g===12&&start<.495&&u>.495)this.kataContact(p,v,.495);
+  const back=g===12&&v.from>=.495;
+  if(back&&!v.back){v.back=true;v.ids=[]}
+  let angleA=v.a,angleB=v.a,arc=d.arc;
+  if(dojoArc(g)){
+   const motion={g,n:v.nSwing};
+   const a=sweepAngle(motion,start),b=sweepAngle(motion,u);
+   angleA=v.a+(a+b)/2;angleB=g===9?angleA+Math.PI:v.a-(a+b)/2;
+   arc=Math.abs(a-b)*180/Math.PI+2
+  }
+  let first=null;
+  for(const e of this.en){
+   if(e.hp<=0||v.ids.includes(e.id))continue;
+   if(!inCut(p.x,p.y,angleA,reach,arc,e)&&!((g===9||g===8)&&inCut(p.x,p.y,angleB,reach,arc,e)))continue;
+   if(g===12){
+    const from=reach*discPhase(v.from),to=reach*discPhase(u),r=dist(p,e);
+    if(r<Math.min(from,to)-e.rad-17||r>Math.max(from,to)+e.rad+17)continue
+   }
+   v.ids.push(e.id);first??=e;
+   const icy=e.ice>0,burning=e.fire>0,doses=e.poison>0?e.doses:0,plague=e.blight>0;
+   if(e.void>0)v.marked=(v.marked||0)+1;
+   let n=v.n*(dist(p,e)<=95?1+talent(p,1)*.12:1);
+   const stun=value=>{if(!e.boss&&!e.warden&&!e.chief)e.stasis=Math.max(e.stasis||0,value)};
+   switch(g){
+   case 0:
+    if(v.heavy){stun(.45);this.ignite(p,e,3)}
+    break;
+   case 4:this.ignite(p,e,n*.18);if(burning&&this.readyAt(p,'clawSpread',.21))this.jumpFire(p,e,true);break;
+   case 3:
+    if(burning){stun(.6);if(!v.flash){v.flash=true;this.blasts.push([p,e.x,e.y,91,n*.52,d.color,70,'fire'])}}
+    this.ignite(p,e,4);break;
+   case 1:this.poison(p,e,3.4);break;
+   case 8:n+=4*doses;this.poison(p,e,2.5);break;
+   case 10:
+    if(doses){const other=this.nearest(e,this.en,[e.id],153);
+     if(other){
+      for(let i=0;i<Math.min(5,doses);i++)this.poison(p,other,e.toxin);
+      this.effect('zap',e.x,e.y,d.color,other.x,other.y)
+     }
+    }else this.poison(p,e,3);
+    break;
+   case 2:
+    if(icy){n+=14;this.effect('frost',e.x,e.y,d.color,34)}
+    break;
+   case 7:if(icy&&!v.frost){v.frost=true;this.freezeAt(e,88,.58)}break;
+   case 5:case 6:this.afflict(p,e,3);break;
+   case 12:
+    if(back&&e.void>0)e.rift=2;
+    this.afflict(p,e,3);break;
+   case 13:
+    if(plague){
+     if(this.readyAt(p,'maskDrink',2))this.restore(p,3);
+     this.transmit(p,e,4,1,146,e)
+    }
+    this.afflict(p,e,4);break;
+   case 9:case 14:
+    this.afflict(p,e,4);
+    if(g===14&&v.ids.length===3)this.blasts.push([p,e.x,e.y,115,n*.74,d.color,15,'blight']);
+    break
+   }
+   const push=d.push*(e.boss?.1:e.kind===2?.2:.68)*(v.heavy?4:g===10||g===6?-2:1),a=angle(p,e);
+   e.knx=cos(a)*push;e.kny=sin(a)*push;
+   this.weaponHit(p,e,n,v.crit,'melee',v.chill||dojoSchool(g)===2,g)
+  }
+  v.from=u;
+  if(g===6&&v.marked>=3&&this.readyAt(p,'mirrorGuard',4)){
+   p.inv=Math.max(p.inv,.5);this.effect('ring',p.x,p.y,d.color,92)
+  }
+  if(!first||v.paid)return;
+  v.paid=true;
+  if(v.boost)this.bomb(p,p.x,p.y,reach,v.n*.76,d.color,90,'melee');
+  if(chargeItem(p,'shock'))this.lightning(p,first,16,1);
+  if(chargeItem(p,'ric')){
+   const q=this.nearest(p,this.en,[first.id],reach);
+   if(q){this.effect('zap',first.x,first.y,d.color,q.x,q.y);this.hurt(p,q,v.n,false,'melee')}
+  }
+ }
+ freezeAt(o,r,duration){
+  this.effect('frost',o.x,o.y,powerColors.ice,r);
+  for(const q of this.en)if(q.hp>0&&dist(q,o)<r){
+   q.ice=Math.max(q.ice||0,2);
+   if(!q.boss&&!q.warden&&!q.chief)q.stasis=Math.max(q.stasis||0,duration)
+  }
+ }
  // Lock an attack direction, wind up, then test the contact area on the
  // impact frame. A strike cannot follow an enemy out of reach.
  swing(p,w,i,dt){
+  if(isDojo(p))return this.kataSwing(p,w,i,dt);
   const def=martial[w.g],range=meleeRange(p,w),it=p.it;
   advanceWeapon(w,dt);
   if(w.wind>0){
@@ -1942,6 +2383,10 @@ class Game{
   w.at=this.t;w.wind=w.span*.36;
  }
  strike(p,v){
+  if(isDojo(p)){
+   this.effect('pop',p.x+cos(v.a)*48,p.y+sin(v.a)*48,kataWeapons[v.g].color,14);
+   return this.kataContact(p,{...v,ids:[],nSwing:v.side<0?2:1,from:dojoEdge(v.g)},dojoEnd(v.g))
+  }
   const d=martial[v.g],it=p.it,length=meleeRange(p,v);
   const f=this.effect('cut',p.x,p.y,d.color,v.a,length);
   f.g=v.g;f.side=v.side;f.off=v.off;f.heavy=v.heavy;
@@ -2144,7 +2589,7 @@ class Game{
   };
   const stop=fn=>{
    const shot=this.shots.find(o=>o.enemy&&o.t>0&&fn(o));
-   if(shot){shot.t=0;this.effect('pop',shot.x,shot.y,cy,24)}
+   if(shot){shot.t=0;this.effect('pop',shot.x,shot.y,col,24)}
   };
   const chill=(e,d)=>{if(!e.boss)e.stasis=Math.max(e.stasis,d)};
   const doses=e=>e.poison>0?e.doses:0;
@@ -2378,7 +2823,12 @@ class Game{
  }
  breathe(p,v){
   const o=this.crewOrigin(p,v),target=this.aimEnemy(p,o,v.reach);
-  if(target)v.a=angle(o,target);
+  if(target){
+   // A continuous breath follows its victim, without snapping to a new
+   // target on the opposite side in the middle of a four-beat attack.
+   const angleTo=angle(o,target),delta=angleTo-v.a;
+   v.a=p.armory?v.a+clamp(Math.atan2(sin(delta),cos(delta)),-.5,.5):angleTo
+  }
   const a=v.a;
   this.effect('flame',o.x,o.y,'#ff7925',a,v.reach).heavy=v.heavy;
   v.beats--;v.next+=.14;
@@ -2534,12 +2984,24 @@ class Game{
   for(const e of this.en)if(e.hp>0&&dist(e,m)<=r+e.rad)this.weaponHit(p,e,m.n,m.crit,'mech',m.chill,m.g,m.bonusScale)
  }
  callReserve(p){
-  const count=kennelSize(p);
+  const count=reserveSize(p),base=kennelSize(p);
   const columns=[3,6,7,9,5,2,4,1];
   p.reserves=Array.from({length:count},(_,j)=>({
-   ...weapon(columns[j%columns.length]),reserve:true,cd:.10*j,x:p.x,y:p.y,
+   ...weapon(j>=base?[5,8][j-base]:columns[j%columns.length]),reserve:true,cd:.10*j,x:p.x,y:p.y,
    a:TAU*j/count,life:reserveSpan(p)
   }));
+  if(p.it.dogFlare){
+   const quarry=p.huntUntil>this.t&&this.en.find(e=>e.id===p.quarry&&e.hp>0&&dist(p,e)<450);
+   const used=[];
+   for(const w of p.reserves){
+    const target=quarry||this.nearest(p,this.en,used,420)||this.nearest(p,this.en,null,420);
+    if(target){used.push(target.id);this.columnRocket(p,w,target,18)}
+   }
+  }
+  if(p.it.dogArmor){
+   p.inv=Math.max(p.inv,Math.min(4,2+count*.2));
+   this.effect('smoke',p.x,p.y,'#93caff',89)
+  }
   this.effect('ring',p.x,p.y,'#ffd965',128)
  }
  updateColumn(p,dt){
@@ -2550,7 +3012,7 @@ class Game{
   formColumn(p,this.t,dt);
   for(const row of [p.escorts,p.reserves||[]])for(const w of row){
    advanceWeapon(w,dt);
-   const marked=p.huntUntil>this.t&&!p.advancing&&this.en.find(e=>e.id===p.quarry&&e.hp>0&&dist(e,w)<230);
+   const marked=p.huntUntil>this.t&&(!p.advancing||p.it.dogRadio)&&this.en.find(e=>e.id===p.quarry&&e.hp>0&&dist(e,w)<(p.it.dogRadio?310:230));
    const e=marked||this.aimEnemy(p,w,210);
    if(!e){w.cd=Math.max(0,w.cd);continue}
    const delta=angle(w,e)-w.a,turn=Math.atan2(sin(delta),cos(delta));
@@ -2566,9 +3028,96 @@ class Game{
    this.effect('fire',tip.x,tip.y,def[7],w.a,w.g).auto=true;
    for(let j=0;j<count;j++){
     const crit=!!p.it.gyro&&Math.random()<critPct(p)*.01;
-    this.launch(p,tip,w.a+(j-(count-1)/2)*.083,w.g,n*(crit?critScale(p):1),crit,false,true)
+    const shot=this.launch(p,tip,w.a+(j-(count-1)/2)*.083,w.g,n*(crit?critScale(p):1),crit,false,true);
+    if(shot){
+     shot.support=true;
+     if(p.it.dogTracer&&w.n%3===0)shot.pierce+=2
+    }
    }
   }
+ }
+ prepareRound(p,w,shot,enemy,j){
+  if(!shot)return;
+  const g=w.g;
+  shot.field=true;shot.part=j;shot.burst=w.n;
+  if(g===10){shot.t=.48;shot.pierce+=1}
+  if(g===11){
+   const target=j?this.nearest(p,this.en,[enemy.id],255):null;
+   shot.seek=target?.id??enemy.id;shot.t=1.26
+  }
+  if(g===3&&p.convoy&&p.huntUntil>this.t)shot.seek=p.quarry;
+  if(g===9){shot.t=1.49;shot.turn=.74}
+ }
+ fieldContact(p,e,s){
+  const g=s.arm,lit=e.fire>0,doses=e.poison>0?e.doses:0,cold=e.ice>0,
+   marked=e.void>0,infected=e.blight>0,tracked=p.convoy&&p.quarry===e.id&&p.huntUntil>this.t;
+  let extra=0;
+  switch(g){
+  case 0:
+   if(lit)s.pierce=Math.min(4,s.pierce+1);
+   if(s.burst%(p.convoy?4:3)===0)this.ignite(p,e,3);
+   break;
+  case 3:
+   this.ignite(p,e,4);
+   if(lit)this.transmit(p,e,0,2,134,e);
+   break;
+  case 10:
+   this.ignite(p,e,3.2);
+   if(doses&&this.readyAt(p,'dragons',.63))this.blasts.push([p,e.x,e.y,91,19+doses*5,'#ff963f',31,'fire']);
+   break;
+  case 1:
+   // Per target and per volley, never seven free poison stacks.
+   if(e.salted!==s.burst){
+    e.salted=s.burst;this.poison(p,e,2.4);
+    if(!p.convoy||tracked)this.poison(p,e,2.4)
+   }
+   if(doses>=5)extra=4;
+   break;
+  case 6:if(s.burst%4===0)this.poison(p,e,1.8);extra=2*doses;break;
+  case 11:this.poison(p,e,3);if(doses)this.transmit(p,e,1,1,150,e);break;
+  case 7:
+   if(cold&&!p.convoy&&((e.frostPulse=(e.frostPulse||0)+1)%3===0))this.freezeAt(e,30,.5);
+   break;
+  case 2:
+   if(cold)this.nearGroup(e,2,146,q=>{
+    this.effect('zap',e.x,e.y,'#90faff',q.x,q.y);q.ice=2;
+    this.hurt(p,q,16,false,'ice')
+   },e);
+   break;
+  case 12:extra=(s.hits.length-1)*14;s.chill=true;break;
+  case 5:this.afflict(p,e,3);break;
+  case 9:
+   if(marked&&s.returning)e.rift=2;
+   this.afflict(p,e,3);break;
+  case 13:
+   this.afflict(p,e,3);
+   if(marked)s.blast+=32;
+   this.effect('well',e.x,e.y,'#be91ff',s.blast+45);
+   for(const q of this.en)if(q!==e&&q.hp>0&&!q.boss&&dist(q,e)<s.blast+45){
+    q.knx=(e.x-q.x)*5;q.kny=(e.y-q.y)*5
+   }
+   break;
+  case 4:
+   this.afflict(p,e,4);
+   this.nearGroup(e,infected?3:2,infected?198:144,q=>{
+    this.effect('zap',e.x,e.y,'#ff84b4',q.x,q.y);this.afflict(p,q,4);
+    this.hurt(p,q,s.n*.46,false,'shock')
+   },e);
+   break;
+  case 8:
+   if(s.part%2===0)this.afflict(p,e,4);
+   else if(infected&&this.readyAt(p,'twinDrain',1.5))this.restore(p,2);
+   break;
+  case 14:
+   this.afflict(p,e,4);
+   if(infected&&this.readyAt(p,'sporeBomb',.7)){
+    this.nearGroup(e,3,176,q=>{
+     this.afflict(p,q,4);this.effect('zap',e.x,e.y,'#ff80aa',q.x,q.y);
+     this.hurt(p,q,19,false,'blight')
+    },e)
+   }
+  }
+  return extra
  }
  shoot(p,w,i,dt){
   if(p.h===2)return this.swing(p,w,i,dt);
@@ -2580,7 +3129,7 @@ class Game{
   const reach=Math.max(95,(familyOf(w.g)===1?155:familyOf(w.g)===2?232:182)+attr(p,'range'));
   const e=this.aimEnemy(p,o,reach,p.convoy?'device':'gun');
   const aim=e?angle(o,e):(p.face===1?0:Math.PI);
-  const g=w.g,f=familyOf(g),def=gunSpec(p.h,g),it=p.it;
+  const g=w.g,f=familyOf(g),def=shotSpec(p,g),it=p.it;
   const from=hand?(w.bearing??w.a):w.a;
   const delta=Math.atan2(sin(aim-from),cos(aim-from)),locked=Math.abs(delta)<=dt*23;
   const bearing=mod(from+clamp(delta,-dt*23,dt*23)+Math.PI,TAU)-Math.PI;
@@ -2600,7 +3149,8 @@ class Game{
    const dmg=damage*(crit?critScale(p,true):1);
    const dir=a+(j-(count-1)/2)*(f===1?.112:.061)+(f===6?rand(-.074,.074):0);
    const origin=close?o:tip;
-   this.launch(p,origin,dir,g,dmg,crit,boost,false,chill);
+   const shot=this.launch(p,origin,dir,g,dmg,crit,boost,false,chill);
+   if(p.armory)this.prepareRound(p,w,shot,e,j);
    if(echo&&this.echoes.length<48)this.echoes.push({owner:p.id,x:origin.x,y:origin.y,a:dir,g,n:dmg*.1*it.echo,crit,boost,chill,at:this.t+.18})
   }
  }
@@ -2617,6 +3167,7 @@ class Game{
   for(let s of this.shots){
    s.t-=dt;if(s.t<=0)continue;
    if(s.turn&&s.t<=s.turn){
+    if(s.field)s.returning=true;
     s.turn=0;s.dx*=-1;s.dy*=-1;s.a+=Math.PI;s.hits=[]
    }
    if(s.seek!==undefined){
@@ -2630,6 +3181,16 @@ class Game{
    }
    const ox=s.x,oy=s.y;s.x+=s.dx*dt;s.y+=s.dy*dt;
    if(s.enemy){
+    const admiral=this.ps[0];
+    if(admiral?.convoy&&admiral.hp>0&&admiral.it.dogScreen&&!(admiral.proc.dogScreen>this.t)){
+     const near=o=>dist(o,s)<=44;
+     const unit=admiral.escorts?.find(near)||admiral.reserves?.find(near)||admiral.ws.find(near);
+     if(unit){
+      admiral.proc.dogScreen=this.t+1.5;s.t=0;
+      this.effect('zap',unit.x,unit.y,'#9afff6',s.x,s.y);
+      this.effect('pop',s.x,s.y,'#74fff0',10);continue
+     }
+    }
     if(this.ps.some(q=>q.h===3&&q.hp>0&&q.dome>0&&dist(q,s)<108)){
      this.effect('pop',s.x,s.y,'#74fff0',10);s.t=0;continue
     }
@@ -2647,13 +3208,15 @@ class Game{
    for(let e of near){
     if(e.hp<=0||Math.abs(s.x-e.x)>e.rad+45||Math.abs(s.y-e.y)>e.rad+45||s.hits.includes(e.id))continue;
     const t=clamp(((e.x-ox)*vx+(e.y-oy)*vy)/(vx*vx+vy*vy||1),0,1);
-    if(Math.hypot(ox+vx*t-e.x,oy+vy*t-e.y)>e.rad+(s.g===9?10:4))continue;
+    if(Math.hypot(ox+vx*t-e.x,oy+vy*t-e.y)>e.rad+(s.g===9?10:s.field&&s.arm===12?10+3*s.hits.length:4))continue;
     s.hits.push(e.id);
     const type=s.g===7?'ice':s.g===4?'shock':s.g===5?'plasma':s.pet?'mech':'normal';
-    this.weaponHit(p,e,s.n,s.crit,type,s.chill||s.g===7,s.arm??s.device,s.bonusScale);
+    const payload=s.field?this.fieldContact(p,e,s):0;
+    const assisted=p.convoy?this.columnContact(p,e,s):0;
+    this.weaponHit(p,e,s.n+assisted+payload,s.crit,type,s.chill||s.g===7,p.armory&&s.pet&&p.h!==3?-1:s.arm??s.device,s.bonusScale);
     if(p.h===0||p.h===4)this.classHit(p,e,s);
     if(s.blast)this.bomb(p,e.x,e.y,s.blast,s.n*.76,s.device!==undefined?machines[s.device].color:guns[s.g][7],0,'blast',s.bonusScale);
-    if(s.g===4)this.lightning(p,e,s.n*.7,2);
+    if(s.g===4&&!s.field)this.lightning(p,e,s.n*.7,2);
     if(chargeItem(p,'shock'))this.lightning(p,e,16,1);
     if(chargeItem(p,'ric')&&s.hits.length<5&&(s.device===undefined||familyOf(s.device)!==1)){
      let to=this.nearest(e,this.en,s.hits,175);
@@ -2689,7 +3252,7 @@ class Game{
     }
    }
    if(it.mirrorbot&&(p.echoPalm-=dt)<=0){
-    const w=bestWeapon(p),d=martial[w.g],e=this.aimEnemy(p,p,meleeRange(p,w)+8);
+    const w=bestWeapon(p),d=dojoArm(p,w.g),e=this.aimEnemy(p,p,meleeRange(p,w)+8);
     if(e){
      p.echoPalm=d.delay;
      this.strike(p,{g:w.g,a:angle(p,e),n:machineHit(p,d.damage*d.count*gpower(w.r)*.12),off:true,side:-1,crit:false})
@@ -2772,6 +3335,7 @@ class Game{
   }
   if(p.h===0&&p.special>0&&p.special<=dt&&castGear(p,2))this.freeze(p,160,1.4);
   p.inv-=dt;p.cd=Math.max(0,p.cd-dt);p.special=Math.max(0,p.special-dt);p.guard-=dt;
+  if(p.rallyTime>0)p.rallyTime-=dt;
   p.heal+=dt*recovery(p);
   if(p.heal>=1){p.heal--;this.restore(p,1)}
   if(p.convoy)this.updateColumn(p,dt);
@@ -2992,7 +3556,8 @@ class Game{
   e.knx*=Math.exp(-9*dt);e.kny*=Math.exp(-9*dt);
   if(Math.abs(p.x-e.x)>1)e.face=Math.sign(p.x-e.x);
   e.phase+=stride*.155;
-  if(d<e.rad+9)this.damage(p,((e.boss?21:e.kind===2?13:8)+this.d*.62)*e.force);
+  if(d<e.rad+9)this.damage(p,e.strikePower??((e.boss?21:e.kind===2?13:8)+this.d*.62)*e.force);
+  if(e.riftGuard||e.captain)return;
   // Only the first boss breaks the contact-only opening. This applies to
   // early artifact copies, every difficulty, every world and both players.
   if(this.d<rangedWave&&!(this.d===5&&e.boss))return;
@@ -3190,8 +3755,9 @@ class Game{
   if(this.collection){this.collectStep(dt,inputs);return}
   // Older checkpoints may have been made while walking back to a won gate.
   if(huntClock(this)&&this.route.portal?.state===2)return this.enterGate(this.ps[0]);
-  this.time+=dt;this.t+=dt;
-  if(this.rush)this.rushClock();
+  this.t+=dt;
+  if(this.rift)this.riftStep(this.ps[0],dt);
+  else{this.time+=dt;if(this.rush)this.rushClock()}
   if(this.route){
    const level=gateStage(this);
    if(level!==this.d){
@@ -3200,9 +3766,9 @@ class Game{
     if(level===rangedWave)this.nextShell=this.time+2
    }
   }
-  this.ruleStep(dt);this.artillery(dt);
+  if(!this.rift){this.ruleStep(dt);this.artillery(dt)}
   this.fx=this.fx.filter(f=>this.t-f.t<.76);
-  if((this.rush||this.route||this.time<this.dur)&&(this.spawnCD-=dt)<=0&&(this.en.length<swarmLimit||this.time>=this.nextShell))this.reinforcements();
+  if(!this.rift&&(this.rush||this.route||this.time<this.dur)&&(this.spawnCD-=dt)<=0&&(this.en.length<swarmLimit||this.time>=this.nextShell))this.reinforcements();
   if(!this.route&&this.bossIn&&this.time>this.dur*.45){this.bossIn=false;this.arrive(-Math.PI/2,0,4)}
   this.ps.forEach((p,j)=>this.updateHero(p,inputs[j],dt));
   this.updatePets(dt);this.hazards(dt);this.moveCrew();this.bullets(dt);
@@ -3211,6 +3777,10 @@ class Game{
   this.en=this.en.filter(e=>e.hp>0);
   if(this.phase==='shop')return;
   if(this.defeated()){this.phase='lost';return}
+  if(this.rift){
+   if(this.rift.spawned===this.rift.plan.count&&!this.en.length)this.closeRift(this.ps[0]);
+   return
+  }
   this.collectNearby(dt);
   if(this.defeated()){this.phase='lost';return}
   this.updateField(dt);
@@ -3222,7 +3792,10 @@ class Game{
    }
   }
   if(this.rush){
-   if(this.ps[0].spare)this.action(0,'points');else this.rushPrize();
+   const p=this.ps[0];
+   if(p.spare)this.action(0,'points');
+   else if(this.breach&&dist(p,this.breach)<56)this.enterRift(p);
+   else this.rushPrize();
    return
   }
   if(this.siege&&this.time+1e-7>=this.dur)return this.finishCombat();
@@ -3232,6 +3805,7 @@ class Game{
  choose(p){
   p.choices=[];p.grades={};if(this.rush)p.draft=null;if(!p.spare)return;
   const level=Math.max(1,p.lv-p.spare+1),fortune=attr(p,'luck');
+  if(rushKit(p))return this.chooseWeapons(p);
   if(this.rush)p.draft=this.draftArm(p,level);
   const options=training.map((_,i)=>i).filter(i=>{
    const k=training[i][0];
@@ -3247,7 +3821,7 @@ class Game{
    p.choices.push(key);p.grades[key]=rollTier(level,fortune,true)
   }
   // Players can still take a passive rather than a stat at any level.
-  const extra=drawItem(this.pool(p),rollTier(level,fortune,true));
+  const extra=drawItem(this.pool(p),rollTier(level,fortune,true),p);
   if(extra!==undefined)p.choices.push(extra)
  }
  train(p,n){
@@ -3261,13 +3835,20 @@ class Game{
  offers(p){
   const pool=this.pool(p),arms=weaponPool(p),fortune=attr(p,'luck');
   const weaponsOnly=hasRule(this,'sacrifice');
-  p.shop=[];
+  // Pins travel with the offer, including its rank and price, across a
+  // paid refresh, a later wave, a portal visit and a saved game.
+  p.shop=p.trio?p.shop.filter(a=>{
+   if(!a?.locked)return false;
+   const bucket=a.g===undefined?pool:arms,id=a.g??a.key,j=bucket.indexOf(id);
+   if(j<0||a.g!==undefined&&a.hero!==p.h)return false;
+   bucket.splice(j,1);return true
+  }):[];
   // All seven slots roll independently. Only after a weapon roll, partially
   // offset dilution of matching ranks when expanding from 10 to 50 arms.
   const fusionBias=p.ws.length>=2&&arms.length>10?.4*(1-10/arms.length):0;
-  for(let i=0;i<(weaponsOnly?3:7);i++){
+  for(let i=p.shop.length;i<(weaponsOnly?3:7);i++){
    const r=rollTier(marketStage(this),fortune);
-   const id=weaponsOnly||arms.length&&Math.random()<.28?undefined:drawItem(pool,r);
+   const id=weaponsOnly||arms.length&&Math.random()<.28?undefined:drawItem(pool,r,p);
    if(id!==undefined)p.shop.push({key:id,cost:priceFor(p,items[id][3])});
    else if(arms.length){
     const pairs=fusionBias&&Math.random()<fusionBias?arms.filter(g=>p.ws.some(w=>w.g===g&&w.r===r)):null;
@@ -3289,6 +3870,7 @@ class Game{
   if(k==='heal'){p.hp=Math.min(prev,p.hp+(45+(p.it.plasmaBag?hpSteps(p):0))*emergencyHeal(p));return}
   if(!claimable(p,i))return;
   p.it[k]++;rebuildGear(p);this.sign(p,1,i,items[i][5]);
+  if(k==='dogEscort')formColumn(p,this.t,1/60);
   if(this.rush&&this.phase&&p.it[k]===1&&['nurse','mirrorbot','tower'].includes(k)){
    const which={tower:2,mirrorbot:3,nurse:4}[k];
    if(p.h!==2||which===4)this.pets.push({k:which,owner:p.id,x:p.x+42,y:p.y+23,a:0,cd:.42,life:9999})
@@ -3318,7 +3900,7 @@ class Game{
    if(candidate)candidate.r++
   }
   p.book.waves=stage;
-  if(p.style===challengeStyle[p.book.hero]&&p.h===p.book.hero&&p.ws.some(w=>w.g===styleGear(p.h,p.style)))p.book.styleWaves++
+  if(p.style===challengeStyle[p.book.hero]&&p.h===p.book.hero&&p.ws.some(w=>w.g===(p.armory?gearFor(p.h,planBranch(p.style),p.style%3):styleGear(p.h,p.style))))p.book.styleWaves++
  }
  action(id,act,n){
   const p=this.ps[id];if(!p)return;
@@ -3326,6 +3908,7 @@ class Game{
    if(p.h===3&&!hasCrewPilot(p)&&['pause','shop','upgrade'].includes(this.phase)&&smallInt(n,2)&&(n===0||talent(p,n)>0))p.ultimate=n;
    return
   }
+  if(this.phase==='reel'&&rushKit(p))return this.rewardAction(p,act,n);
   if(act==='accept'&&this.phase==='reel'&&this.rush){this.phase='play';this.reel=null;return}
   if(act==='portal')return this.enterGate(p);
   if(act==='skill')return this.skill(p);
@@ -3338,6 +3921,10 @@ class Game{
    this.phase='upgrade';return
   }
   if(this.phase==='upgrade'&&this.learner!=null&&id!==this.learner)return;
+  if(this.phase==='upgrade'&&rushKit(p)&&act!=='reroll'){
+   if(act==='forge'&&p.spare>0)this.forgeChoice(p,n);
+   return
+  }
   if(!this.siege&&!this.rush&&act==='later'&&this.phase==='upgrade'){this.phase=this.after;this.learner=null;return}
   if(act==='reroll'&&this.phase==='upgrade'&&p.spare>0&&p.coins>=respecPrice(p)){
    p.coins-=respecPrice(p);p.rerolls++;this.choose(p);return
@@ -3373,15 +3960,23 @@ class Game{
   }
   if(p.ready)return;
   if(['mutate','claim','cashSeal','offer','recall','vow'].includes(act))return this.shopRule(p,act,n);
+  if(act==='pin'&&p.trio&&p.shop[n]&&p.shop[n].key!==26){
+   const offer=p.shop[n];offer.locked=!offer.locked;
+   if(offer.g!==undefined)offer.hero=p.h;
+   return
+  }
   if(act==='style')p.mount=(p.mount+1)%3;
   if(act==='roll'&&p.coins>=rollCost(p)){p.coins-=rollCost(p);p.roll++;this.offers(p)}
-  if(act==='slot'&&p.slots<8&&p.coins>=slotsCost(p)){p.coins-=slotsCost(p);p.slots++}
+  if(act==='slot'&&p.slots<slotLimit(p)&&p.coins>=slotsCost(p)){p.coins-=slotsCost(p);p.slots++}
   if(act==='buy'&&p.shop[n]){
    const a=p.shop[n],paid=a.cost;if(p.coins<paid)return;
    if(a.g!==undefined){
-    if(!canUseWeapon(p,a.g)||mastered(p,a.g))return;
+    if(!canUseWeapon(p,a.g)||mastered(p,a.g)||a.hero!==undefined&&a.hero!==p.h)return;
     let old=p.ws.find(w=>w.g===a.g&&w.r===a.r&&w.r<maxRank);
-    if(p.ws.length<p.slots)p.ws.push(weapon(a.g,a.r));else if(old)this.reinforce(p,old);else return
+    if(p.ws.length<p.slots){
+     const max=maxhp(p);p.ws.push(weapon(a.g,a.r));
+     if(p.armory){rebuildGear(p);p.hp+=Math.max(0,maxhp(p)-max)}
+    }else if(old)this.reinforce(p,old);else return
    }else{
     const [key,,,,cap]=items[a.key];if(key!=='heal'&&!claimable(p,a.key))return;
     if(key==='heal'&&p.hp>=maxhp(p))return;
@@ -3399,6 +3994,7 @@ class Game{
    const other=p.ws.findIndex(x=>x!==w&&x.r===w.r&&x.g===w.g);
    if(other!==-1){this.reinforce(p,w);p.ws.splice(other,1)}
   }
+  if(p.armory&&(act==='sell'||act==='merge')){rebuildGear(p);p.hp=Math.min(p.hp,maxhp(p))}
  }
 }
 function satellite(p,i,t,isDrone=false){

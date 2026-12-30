@@ -158,7 +158,8 @@ function drawArmament(c,p,i,t){
  if(p.h===3)return drawModule(c,o,w,t,i,false,false,p.solo===false);
  if(paws)sleeves(c,p,ax,ay,dx,dy,t);
  c.save();c.translate(Math.round(ax),Math.round(ay));c.rotate(a);if((paws&&w.side?w.side:dx)<0)c.scale(1,-1);
- pic(c,ordnance[p.h][w.g],0,0,familyOf(w.g)===3?1.35:1.22);
+ const custom=p.armory&&p.h===0&&w.g>=10;
+ pic(c,custom?FieldArt.gun(w.g,Math.floor(t*10)%4):ordnance[p.h][w.g],0,0,custom?1.09:familyOf(w.g)===3?1.35:1.22);
  if(w.r)box(c,-6,-5,7,2,tiers[rankTier(w.r)]);c.restore();
  if(paws){
   const drop=clamp((-dy-.32)/.52,0,1);
@@ -643,6 +644,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
  }
  for(let s of g.shots)if(visible(s)){
   if(s.enemy){light(c,s.x,s.y,25,'#ff112a');oval(c,s.x,s.y,8,8,'#ff4363');oval(c,s.x,s.y,4,4,ivory);continue}
+  if(s.field&&s.arm!==3){FieldArt.shot(c,s,t,full);continue}
   let color=s.device===undefined?(s.arm>=10?schools[schoolOf(0,s.arm)][1]:guns[s.g][7]):machines[s.device].color;if(full)light(c,s.x,s.y,18,color,.7);
   if(s.device!==undefined&&familyOf(s.device)===1){
    c.save();c.translate(Math.round(s.x),Math.round(s.y));c.rotate(t*15);pic(c,sawBlade,0,0,1.08);c.restore();continue

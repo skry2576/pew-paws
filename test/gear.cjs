@@ -18,7 +18,7 @@ function setup(...keys){
 }
 assert.equal(training.length,16);assert.equal(new Set(training.map(a=>a[0])).size,16);
 assert.equal(tiers.length,5);
-assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[82,130,80,20,16]);
+assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[84,134,83,22,17]);
 for(const [key,name,desc,cost,cap,tier,mods] of items){
  assert(name&&desc&&cost>0&&cap>0&&tiers[tier],key);
  if(mods)for(const k in mods)assert(training.some(stat=>stat[0]===k),key+' -> '+k)

@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'../game/'+f+'.js'),'utf8');
 let roll=.6;
 const {Game,items,rollCost,interest,maxhp,aidStart}=new Function('Math',read('data')+'\n'+read('game')+
  '\nreturn {Game,items,rollCost,interest,maxhp,aidStart}')(Object.assign(Object.create(Math),{random:()=>roll}));
-assert.equal(items.length,328);
+assert.equal(items.length,340);
 assert.equal(new Set(items.map(a=>a[0])).size,items.length);
 assert.equal(items[26][0],'heal');assert.equal(items[35][0],'boom');
 const dt=1/60;
@@ -92,7 +92,7 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
   const [key,,,cost,max,,,{h=-1}={}]=items[i];let [g,p]=start({},h<0?3:h);
   if(i>=aidStart){
    assert(!g.pool(p).includes(i),'new items should stay out of legacy pools');
-   g=Game.solo({h:3,g:3,mode:1,world:0,mount:0});p=g.ps[0]
+   g=Game.solo({h:h<0?3:h,g:3,mode:1,world:0,mount:0});p=g.ps[0]
   }
   if(h>=0){
    const [other,q]=start({},(h+1)%5);

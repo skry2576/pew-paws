@@ -314,7 +314,98 @@ function drawSupply(key,R,E,L,P,S){
  default:throw Error('Unknown medical item '+key)
  }
 }
+// Badges, supplies and on-board kit. Kept on the same 24 px grid as loot.
+function drawFieldKit(key,R,E,L,P,S){
+ const dk='#271938',iron='#535172',steel='#9797ad',pearl='#fff9de',ice='#bdfbff',sky='#49dcff',blue='#32668f',
+  pine='#315651',leaf='#668442',pea='#c3da68',lime='#8eff76',sea='#32c28e',rust='#9c3c3b',red='#ee474b',
+  coral='#ff9175',oak='#864131',gold='#ffb12d',light='#fff397',night='#41294e';
+ const bolt=(x,y)=>{R(x-1,y-1,3,3,iron);R(x-1,y-1,2,2,ice);R(x,y,1,1,steel)};
+ const sparkle=(x,y)=>{R(x-2,y,5,1,light);R(x,y-2,1,5,light);R(x,y,1,1,pearl)};
+ const plus=(x,y,c)=>{R(x-1,y-4,3,9,c);R(x-4,y-1,9,3,c)};
+ const chevron=(x,y,col)=>{P(col,x-5,y-2,x,y,x+5,y-2,x+5,y+1,x,y+4,x-5,y+1)};
+ switch(key){
+ case 'dogRadio':
+  R(5,2,3,10,dk);R(5,1,2,8,steel);R(12,5,4,4,iron);R(13,5,2,1,gold);
+  R(4,7,14,15,pine);R(4,7,12,14,leaf);R(5,7,10,1,pea);R(6,9,9,5,dk);
+  R(7,10,7,3,sea);R(8,10,2,2,lime);R(12,11,1,1,pearl);
+  for(let j=0;j<3;j++)R(6,15+2*j,6,1,dk);
+  R(13,15,3,4,oak);R(13,15,2,3,red);R(13,15,1,1,pearl);
+  S(lime,15,3,18,4,19,7);S(lime,16,1,20,2,22,5,22,8);R(17,6,1,1,ice);break;
+ case 'dogFuel':
+  R(10,2,9,7,pine);R(11,2,7,2,pea);R(12,4,5,3,dk);
+  R(4,5,4,4,iron);L(3,5,6,3,steel,2);P(pine,4,10,8,6,19,6,21,8,21,21,4,21);
+  P(leaf,4,10,9,7,18,7,18,20,4,20);S(pea,4,19,4,10,8,7,17,7);
+  L(7,10,15,17,pine,2);L(15,10,7,17,pine,2);
+  P(oak,9,14,12,9,15,14,15,17,13,18,10,18,9,17);
+  P(gold,10,14,12,10,14,14,14,16,12,17,10,16);R(11,13,1,3,light);break;
+ case 'dogFlare':
+  P(red,4,12,11,11,12,19,9,22,7,17,1,15);P(gold,2,20,3,16,7,18,3,22);R(4,17,2,2,pearl);
+  P(iron,5,13,12,4,20,2,19,10,10,18);P(ice,6,12,13,4,20,2,18,7,9,16);
+  P(red,13,4,20,2,19,10);L(14,4,18,3,coral);L(9,9,14,13,red,2);R(10,9,2,2,pearl);
+  L(6,13,10,17,gold);sparkle(6,5);sparkle(18,17);break;
+ case 'dogMedic':
+  R(8,3,9,6,iron);R(9,3,7,2,steel);R(10,5,5,2,dk);
+  R(2,7,20,14,rust);R(2,7,18,12,red);R(3,7,15,2,coral);R(3,7,5,1,pearl);
+  R(4,7,2,13,iron);R(17,7,2,13,iron);R(4,7,1,10,steel);R(17,7,1,10,steel);
+  plus(11,13,pearl);bolt(5,14);bolt(18,14);break;
+ case 'dogTracer':
+  R(2,11,20,4,iron);
+  for(let j=0;j<4;j++){
+   const x=2+5*j,y=4-(j%2)*2;
+   R(x,y+6,5,13,night);R(x,y+5,4,13,oak);R(x,y+6,3,11,gold);R(x,y+7,1,8,light);
+   P(j===2?sky:red,x,y+5,x+1,y+1,x+2,y,x+3,y+1,x+4,y+5);R(x+1,y+2,1,3,pearl);
+   R(x,y+11,5,3,iron);R(x,y+11,3,2,steel);R(x,y+16,4,1,oak)
+  }break;
+ case 'dogScope':
+  for(const x of [6,16]){
+   R(x-1,4,5,13,pine);R(x,4,3,2,pea);R(x-2,7,7,9,leaf);R(x-1,8,2,6,pea)
+  }
+  R(9,9,6,6,steel);bolt(12,11);
+  for(const x of [6,17]){
+   E(x,16,5,5,dk);E(x,16,4,4,steel);E(x,16,3,3,blue);E(x,15,2,2,sky);
+   R(x-2,14,2,2,pearl);R(x+1,17,1,1,ice)
+  }break;
+ case 'dogScreen':
+  E(11,12,10,10,iron);E(11,11,9,9,steel);E(11,11,8,8,pine);E(11,11,6,6,sea);E(11,11,5,5,pine);
+  L(11,3,11,19,sea);L(3,11,19,11,sea);P(leaf,11,11,13,4,17,6,18,9);
+  L(11,11,17,6,lime);R(14,6,3,2,pearl);R(7,13,2,2,lime);R(13,15,2,2,red);R(5,7,2,2,light);
+  R(10,10,3,3,lime);R(10,10,1,1,pearl);break;
+ case 'dogArmor':
+  E(16,5,4,3,steel);E(19,3,3,2,ice);E(15,4,3,2,pearl);R(11,4,3,6,steel);
+  R(6,6,9,15,dk);R(5,8,12,12,iron);R(5,9,10,10,steel);R(6,10,2,9,ice);
+  R(5,12,12,5,rust);R(5,12,10,4,red);R(6,12,2,4,coral);R(9,13,4,2,pearl);
+  R(6,5,7,3,leaf);R(7,5,4,1,pea);E(5,5,3,3,gold);E(5,5,2,2,dk);break;
+ case 'dogChain':
+  R(2,3,3,19,iron);R(2,3,1,17,steel);R(2,2,3,3,gold);
+  P(rust,5,4,10,3,19,6,22,4,19,10,22,16,16,16,9,13,5,15);
+  P(red,5,4,10,3,17,6,20,6,17,10,20,14,16,14,10,11,5,13);
+  P(light,7,5,14,8,10,9,17,13,8,10,11,8);S(coral,6,4,10,3,16,5);sparkle(13,18);break;
+ case 'dogEscort':
+  P(oak,2,18,14,6,18,10,6,22);L(3,18,13,8,gold,4);L(3,18,13,8,light);
+  L(7,18,10,21,gold,2);L(10,15,12,17,light,2);
+  E(16,7,6,6,blue);E(16,6,5,5,sky);E(16,6,4,4,blue);
+  L(16,2,16,10,ice);L(12,4,20,8,ice);L(12,8,20,4,ice);R(15,5,3,3,pearl);sparkle(18,16);break;
+ case 'dogWing':
+  for(let j=0;j<3;j++){
+   const y=5+j*3;
+   P(oak,1+j*2,y,12,y+4,22-j*2,y,20-j*2,y+4,12,y+7,3+2*j,y+4);
+   P(gold,1+2*j,y,12,y+3,22-j*2,y,20-j*2,y+2,12,y+6,3+2*j,y+3);
+   L(2+j*2,y,10,y+3,light);L(21-j*2,y,14,y+3,light)
+  }
+  E(12,11,5,6,oak);E(12,10,4,5,blue);P(ice,12,5,14,10,16,12,13,12,12,15,11,12,8,12,10,10);
+  chevron(12,18,gold);break;
+ case 'dogMarshal':
+  L(3,19,14,8,oak,3);L(3,18,14,7,light,2);L(5,17,12,10,rust,2);
+  for(let i=0;i<3;i++)L(4+i*3,16-i*3,7+i*3,19-i*3,gold,2);
+  P(oak,10,3,15,4,18,1,19,5,23,7,19,10,19,14,14,12,10,14,11,9,8,7,12,6);
+  P(gold,11,3,15,5,18,1,18,6,22,7,18,9,18,13,15,10,11,12,13,8,9,7,13,6);
+  E(15,7,3,3,rust);E(15,7,2,2,red);R(14,6,2,2,pearl);
+  sparkle(6,6);sparkle(17,18);break;
+ default:throw Error('Unknown field kit '+key)
+ }
+}
 const itemSprites=items.map(([key],i)=>pixels(24,24,(R,E,L,P,S)=>{
+ if(fieldItem(i))return drawFieldKit(key,R,E,L,P,S);
  if(i>=aidStart&&i<aidStart+aidKit.length)return drawSupply(key,R,E,L,P,S);
  if(i>=oldItemCount)return drawRelic(i,R,E,L,P,S);
  const [dk,plum,violet,lilac,pink,rose,red,fire,peach,lemon,mint,teal,sea,sky,blue,ice,white]=

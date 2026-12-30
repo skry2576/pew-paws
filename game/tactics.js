@@ -1,17 +1,52 @@
 // The tactical guide reads the same gear, enemies and difficulty profiles
 // as the arena. Tracking a plan is local to this player, also in co-op.
 let planSchool=0,fieldBack=null,fieldHero=0,fieldWorld=0,fieldTab=0;
-cfg.plans=heroes.map((_,h)=>smallInt(cfg.plans?.[h],loadoutPlans[h].length-1)?cfg.plans[h]:-1);
+const planTraits={
+ guard:[0,1,2],vigor:[0,1,8],regen:[2,4,3],burden:[0,2,4],heal:[4,14,0],shield:[8,0,1],
+ blade:[6,7,13],pace:[13,6,7],leech:[3,4,5],critical:[12,3,4],scope:[12,10,9],haste:[12,3,14],
+ fire:[11,9,10],ice:[10,9,11],toxic:[11,10,3],void:[10,11,9],bloom:[10,9,4],armor:[8,0,1],skill:[14,11,12],aim:[12,6,13]
+};
+const planEquipment=['lifeVest','life','medallion','leech','freshFlask','heartcore','trailShoes','pillow','armor','echo','vial','amplify','crit','speed','hourHand'];
+const fieldPlans=soloIds.map((ids,h)=>ids.map((g,i)=>{
+ const s=Math.floor(i/3),partner=h===2?[3,4,4,8,1,1,7,11,7,12,5,5,13,14,9][i]:siblingId(h,g);
+ const traits=planTraits[supportKey(h,g)];
+ const kit=h===4?['dogMedic','dogFlare','dogArmor','dogRadio','dogTracer','dogChain','dogEscort','dogScope','dogScreen','dogWing','dogArmor','dogFlare','dogMarshal','dogMedic','dogWing'][i]:planEquipment[traits[0]];
+ const pair=bonds.findIndex(b=>b.ids.includes(items.findIndex(t=>t[0]===planEquipment[traits[1]])));
+ return {g,h,partner,traits,style:i,skill:i%3,name:fieldBooks[h][g].name,pair:Math.max(0,pair),extra:items.findIndex(t=>t[0]===kit)}
+}));
+function guidePlans(h){return modernUI()?fieldPlans[h]:loadoutPlans[h]}
+function buildPage(p,h){
+ const {rush}=fieldMode(),accent=schools[planSchool][1];
+ const cards=fieldPlans[h].slice(3*planSchool,3*planSchool+3).map(plan=>{
+  const {g,partner,extra,traits,style}=plan,def=fieldBooks[h][g];
+  const active=cfg.plans[h]===style;
+  const parts=[g,partner].map(i=>'<span class="part'+(p?.ws.some(w=>w.g===i)?' owned':'')+'">'+img(armArt(h,i))+'<span>'+fieldBooks[h][i].name+'</span></span>');
+  const seals=traits.map(id=>'<span class="part'+(p?.traits?.some(r=>r.id===id)?' owned':'')+'">'+img(skillSeals[id])+'<span>'+passiveNames[id][1]+'</span></span>');
+  return '<article class="panel route'+(active?' routeOn':'')+'" style="--accent:'+accent+'">'+
+   '<div class="routeTitle">'+img(armArt(h,g))+'<div><h2>'+def.name+'</h2><strong>'+tint(armPerk(h,g))+'</strong></div></div>'+
+   '<div class="parts">'+parts.join('<b>+</b>')+'</div><p>'+tint(def.desc)+'</p>'+
+   '<p>'+tint(fieldBooks[h][partner].desc)+'</p>'+
+   (rush?'<h3>Три пассивки</h3><div class="parts">'+seals.join('')+'</div>':'<p>Талант · '+talentUI({h,convoy:h===4})[plan.skill][0]+'</p>')+
+   '<div class="lastPart"><span>Ищи в '+(rush?'сундуке':'магазине')+'</span>'+pairArt(h,extra,p)+'</div>'+
+   btn('trackPlan',p?active?'Снять отметку':'Отмечать в наградах':active&&cfg.h===h&&cfg.g===g?'✓ Выбрано':'Начать с этим оружием',active?'on':'',style)+'</article>'
+ }).join('');
+ return (p?'':rosterButtons('planHero',h))+'<div class="row fieldTitle"><h2 style="color:'+heroes[h][4]+'">'+heroes[h][0]+'</h2><span>15 сборок</span></div>'+
+  schoolTabs(planSchool,'planSchool')+'<p>Два разных вида оружия школы «'+schools[planSchool][0]+'» дают +'+schoolDamage[planSchool]+' к урону стихии. Три дают +'+schoolDamage[planSchool]*2+'.</p>'+
+  '<div class="panel duetHelp"><b style="color:'+accent+'">Парный удар</b> · '+pairTechniques[h][planSchool][0]+
+  '<p>Возьми два разных вида оружия этой школы и порази обоими одну цель за 2 с. Откат приёма 2 с.</p></div>'+cards
+}
+cfg.plans=heroes.map((_,h)=>smallInt(cfg.plans?.[h],Math.max(loadoutPlans[h].length,fieldPlans[h].length)-1)?cfg.plans[h]:-1);
 cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.max(0,cfg.records[i]):0);
-function currentPlan(h){return loadoutPlans[h]?.[cfg.plans[h]]}
+function currentPlan(h){return guidePlans(h)?.[cfg.plans[h]]}
 function planStart(h,a){
  if(a.target===undefined)return a.g;
  return a.g+10*Math.min(account.path[h][a.g],designDepth(a.target))
 }
 function planWeapon(p,g){
  const a=currentPlan(p.h);
- if(!a||![a.g,a.partner].includes(familyOf(g)))return '';
- return '<small class="pairBonus">'+(a.partner===familyOf(g)?'Поддержка':'Основа')+' · '+a.name+'</small>'
+ const id=p.armory?g:familyOf(g);
+ if(!a||![a.g,a.partner].includes(id))return '';
+ return '<small class="pairBonus">'+(a.partner===id?'Поддержка':'Основа')+' · '+a.name+'</small>'
 }
 function focusPlans(){
  const i=currentPlan(fieldHero)?.style??(game?.ps[me]?.style??account.using[fieldHero]);
@@ -43,7 +78,7 @@ function closeField(){
  el.scrollTop=fieldBack?.y||0;fieldBack=null
 }
 function trackPlan(i){
- const h=fieldHero,plan=loadoutPlans[h][i];
+ const h=fieldHero,plan=guidePlans(h)[i];
  if(!plan||game&&h!==game.ps[me].h)return;
  if(game&&cfg.plans[h]===i){
   cfg.plans[h]=-1;persist();return fieldPage(0)
@@ -55,7 +90,7 @@ function trackPlan(i){
   if(plan.style!==undefined&&ownsStyle(account,h,plan.style)){
    account.using[h]=plan.style;writeProfile()
   }
-  if(h===2)cfg.styles[h]=i
+  if(h===2)cfg.styles[h]=i%3
  }
  persist();
  if(!game&&fieldBack?.page==='book'){fieldBack=null;setup('solo')}
@@ -65,7 +100,7 @@ function trackPlan(i){
 function itemSignal(p,i){
  const plan=currentPlan(p.h);
  if(p.style>=0&&items[i][7]?.s===planBranch(p.style))return '<small class="pairBonus">Стиль · '+styleNames[p.h][p.style]+'</small>';
- if(plan&&(plan.extra===i||bonds[plan.pair].ids.includes(i))&&!p.it[items[i][0]])
+ if(plan&&(plan.extra===i||!p.armory&&bonds[plan.pair].ids.includes(i))&&!p.it[items[i][0]])
   return '<small class="pairBonus">Для сборки «'+plan.name+'»</small>';
  return ''
 }
@@ -80,6 +115,7 @@ function pairPanel(h,b,p){
   '<div class="parts">'+pairArt(h,b.ids[0],p)+'<b>+</b>'+pairArt(h,b.ids[1],p)+'</div><p>'+effectText(p||fieldMode(),b.desc)+'</p></div>'
 }
 function planPage(p){
+ if(modernUI())return buildPage(p,fieldHero);
  const picks=p?'':rosterButtons('planHero',fieldHero);
  const h=fieldHero,hero=heroes[h];
  const dock=h===3,rack=rackUI(h);
@@ -121,7 +157,10 @@ function enemyPage(){
  const w=fieldWorld,all=enemyRoles.map(([name,desc],i)=>row(foes[w][i],name,desc,i===1?gold:ivory)).join('');
  const {rush,siege,endless}=fieldMode();
  const fieldGuide='<div class="panel bookEnemies"><h3>На арене</h3>'+(rush?
-  row(Garage.chest[0],'Сундук каждые 10 с','Иди по указателю. Забери одну вещь с дополнительным процентным бонусом. Во время прокрутки бой стоит на паузе.',gold)+
+  (modernUI()?row(Garage.chest[0],'Сундук каждые 10 с','Останови три барабана и выбери одну вещь или пассивку. На каждый сундук есть три бесплатных перекрутки.',gold)+
+  row(skillSeals[0],'Мини-босс несёт пассивку','В 00:35 на поле выходит первый вожак. Следующий приходит через 55 с, если предыдущий побеждён. Если заняты все три места, одно улучшение будет как минимум фиолетовым.','#e5acff')+
+  row(arches[0][0],'Разлом','Первый разлом в 00:50. Войди внутрь. Внешний бой и часы замрут, а стражи подстроятся под твою сборку. В награду выбери жёлтый или красный трофей. Следующий разлом через 65 с.',tiers[3]):
+  row(Garage.chest[0],'Сундук каждые 10 с','Подойди, чтобы забрать усиленный предмет.',gold))+
   row(crest,'Натиск с 05:00','В 05:00 награда за забег удвоится. Начиная с 05:10 каждые 10 с удваиваются скорость, здоровье и сила врагов, а также множитель Искр.','#ff8794'):
   landmarks.map((a,k)=>row(stationArt[k],a.name,'Останься в круге '+seconds(a.time)+' · '+a.reward,a.color)).join('')+
   (endless?row(hoardCrown,'Хранитель сундука','Каждую пятую волну ищи золотую корону. Подойди и победи хранителя. Сундук даёт редкую вещь, 25 монет и 2 мутагена.','#ffd068')+
@@ -156,7 +195,7 @@ function riskPage(p){
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
    '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+stageRate(i)+' · '+waveSparks(length,i)+' за '+length+(rush?' минут до множителя':endless?' порталов':' волн')+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' этапов'+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
-  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Разгон</h3><p>Вместо магазинов здесь сундуки с усиленными предметами и немедленный выбор при повышении уровня. Каждые 10 секунд натиска после пятой минуты удваивают множитель Искр.</p><h3>Осада</h3><p>По одному усилению после каждой из десяти минутных волн. В конце волны у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За оставшиеся монеты ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Разгон</h3><p>Выбери до шести оружий за уровни. Три пассивки можно развивать дальше в сундуках. Каждые 10 секунд натиска после пятой минуты удваивают множитель Искр.</p><h3>Осада</h3><p>По одному усилению после каждой из десяти минутных волн. В конце волны у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За оставшиеся монеты ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
 }
 function fieldPage(tab){
  fieldTab=tab;
@@ -189,7 +228,7 @@ function shopForecast(p){
   depth>0&&style===0&&next%10===1?'Бесконечный режим · урон +'+Math.round(depth*10)+'%, темп атак +'+Math.round(depth*12)+'%':info[1];
  const icon=style===2?batterySight:foes[world][[0,1,3,2,4][style]];
  return btn('fieldOpen',img(icon)+'<div><b style="color:'+d.color+'">'+d.name+' · '+next+' · '+(style===4?worlds[world][2]:info[0])+'</b><p>'+tip+'</p></div><span>›</span>','forecast',2)+
-  (plan?'<p class="tracking">Сборка «'+plan.name+'» · '+bondCount(p,bonds[plan.pair])+' / 2</p>':'')
+  (plan?'<p class="tracking">Сборка «'+plan.name+'» · '+(p.armory?[plan.g,plan.partner].filter(g=>p.ws.some(o=>o.g===g)).length:bondCount(p,bonds[plan.pair]))+' / 2</p>':'')
 }
 function bondSummary(p){
  const names=bonds.filter(b=>linked(p,b.key)).map(b=>tone(b.color,b.name));
