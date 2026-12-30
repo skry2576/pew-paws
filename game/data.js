@@ -14,7 +14,15 @@ const worlds=[
  ['Комната 13','Мир игрушек','Мишка-кошмар','#f7be4d','#326379','#315168','#578694','#d59355','#6381b2'],
  ['Ночной сектор','Киберпанк','Ядро сети','#55ecff','#283453','#262843','#4c5081','#88a0b9','#b13f9f']
 ];
-const modes=['Кампания','Путешествие','Бесконечный'];
+const classicModes=['Кампания','Путешествие','Бесконечный'];
+const modes=['Разгон','Осада','Бесконечность'];
+const roster=[0,4,3,2]; // Saved hero IDs are stable, including retired slots.
+const modeLead=[
+ 'Пять минут на сборку. Ищи сундуки каждые 10 с, а затем держись под натиском ради множителя Искр.',
+ '10 волн по минуте. После каждой выбери усиление и загляни в оба магазина.',
+ 'Выживай сколько сможешь. Победи стража портала, чтобы попасть в магазин.'
+];
+const modeLimit=g=>g.trio?(g.mode===1?10:Infinity):[20,40,Infinity][g.mode];
 // Difficulty belongs to the run. Zero is a valid choice, including on a
 // phone which used to save only the hero, map and mode.
 const difficulties=[
@@ -97,7 +105,12 @@ const soloEngineer=p=>p?.h===3&&p.solo===true;
 // Permanent mounts share the reactor. Each extra foundation increases the
 // combined output. Borrowed, short-lived mounts cannot lower it mid-fight.
 const reactorLoad=p=>soloEngineer(p)?1+.075*(batterySize(p)+heavyCount(p)-1):1;
-const mountPower=(fixed,mirror,heavy,p)=>mirror?.12:fixed?(heavy?.75:.5)/reactorLoad(p):1;
+const mountPower=(fixed,mirror,heavy,p)=>{
+ const power=mirror?.12:fixed?(heavy?.75:.5)/reactorLoad(p):1;
+ // Mobile weapons and the extra fixed battery both inherit Rush bonuses.
+ // Split the latter over the extra supports, without changing fire cadence.
+ return p?.rush&&soloEngineer(p)?power*(fixed?.81:.97)/(1+.07*(p.ws.length-1)):power
+};
 const mountReach=(fixed,mirror,heavy)=>fixed&&!mirror?(heavy?1.02:.85):1;
 const deviceReach=(p,w,fixed=false,mirror=false,heavy=false)=>{
  const base=deviceDef(p,w.g).reach+attr(p,'range')+15*tuning(p,w.g);
@@ -156,7 +169,7 @@ const martial=[
  ['guard','Щит стража',17,.43,69,137,265,'#72cfff','Толчок щитом сбивает вражеские пули'],
  ['axe','Ледяная секира',21,.56,76,149,99,'#66edff','Рубящий удар замедляет врагов на 40%'],
  ['tonfa','Парные тонфа',12,.42,65,120,53,'#ffe482','Два удара крест-накрест с интервалом 0,18 с'],
- ['staff','Посох бо',12,.6,79,360,134,'#a3ef72','Круговой удар по всем врагам вокруг']
+ ['staff','Тени синоби',12,.6,79,360,134,'#a3ef72','Двое ниндзя обходят круг и бьют сюрикенами всех вокруг']
 ].map(([key,name,damage,delay,reach,arc,push,color,desc])=>({key,name,damage,delay,reach,arc,push,color,desc,count:key==='tonfa'?2:1}));
 const machines=[
  // key, label, damage, seconds, reach, pulse count, colour, description
@@ -358,7 +371,7 @@ const canUseWeapon=(p,g)=>Number.isInteger(g)&&g>=0&&g<armCount&&
  (g<10||(p.path?.[familyOf(g)]||0)>=designDepth(g));
 const arsenal=h=>weaponBooks[h];
 const armLabel=h=>h===2?'Ближний бой':h===3?'Инженерные установки':'Оружие';
-const handHeld=(p,i)=>p.h!==3&&(p.h===2||p.mount===0)&&i===0;
+const handHeld=(p,i)=>!p.convoy&&p.h!==3&&(p.h===2||p.mount===0)&&i===0;
 const stanceGuard=p=>p.h===2&&p.mount===1?12:0;
 const rackTempo=p=>p.h===2&&p.mount===0?15:0;
 // Double the final, rounded radius for all ten player weapons. Rival shadows
@@ -750,6 +763,61 @@ for(let s=0;s<5;s++)for(let j=0;j<4;j++){
  relic('link'+s+src,catalysts[s][j],'+2 к силе школы «'+schools[s][0]+'». Каждые 4 ед. собственной силы школы «'+schools[src][0]+'» дают ещё +2 к первой, до +8.',36,2,
  ['coil','bottle','crystal','mirror','branch'][src],-1,s,'link',src)
 }
+// New gear follows the 2.4 catalogue. Never insert rows above old indices.
+const aidStart=items.length;
+const aidKit=[
+ // key, name, art, grade, life, passive recovery, extra effect
+ ['linen','Льняная повязка','scarf',0,10,.25],
+ ['pear','Груша с мёдом','fruit',0,8,.4],
+ ['tinCup','Походная кружка','pot',0,0,.8],
+ ['lifeVest','Спасательный жилет','chest',0,20,0],
+ ['herbPouch','Травяной сбор','belt',0,6,0,'Ещё 1 здоровья в секунду при движении.'],
+ ['pulseWatch','Пульсометр','gauge',1,15,.65],
+ ['trailShoes','Походные сапоги','boots',1,12,0,'Каждые 400 ед. пути восстанавливают 4 здоровья.'],
+ ['firstAid','Сумка санитара','chest',1,16,0,'Каждое десятое убийство лечит на 3.'],
+ ['freshFlask','Родниковая фляга','bottle',1,8,0,'После 4 с без урона восстанавливает 2 здоровья в секунду.'],
+ ['emberSoup','Обед из термоса','stove',1,25,0,'Новый уровень лечит на 15.'],
+ ['willow','Кора ивы','branch',2,22,.85],
+ ['medallion','Пульс прилива','locket',2,10,0,'Каждые 100 максимального здоровья добавляют 1 лечения в секунду, до 4.'],
+ ['sampler','Кроветворный фильтр','tank',2,18,0,'Когда осталось меньше трети здоровья, восстанавливает 4 в секунду.'],
+ ['fieldMed','Резерв медслужбы','badge',2,18,.5,'Умение лечит ещё на 12.'],
+ ['royalJelly','Маточное молочко','flask',3,32,1.5],
+ ['honeyCore','Сердце пасеки','orb',3,40,.5,'Вдвое больше лечения от аптечек.']
+];
+for(const [key,name,art,r,hp,regen,note] of aidKit){
+ const lines=[hp&&'+'+hp+' к максимуму здоровья.',regen&&'+'+String(regen).replace('.',',')+' здоровья в секунду.',note];
+ relic(key,name,lines.filter(Boolean).join(' '),[18,28,43,60][r],r,art,-1,-1,'',0,'',{hp,regen})
+}
+// Rush percentages are additive per stat. Keep the catalogue immutable
+// so equipment in a paused siege or a LAN session has its original effect.
+const rushBoosts=items.map(([k,,,,,tier,m,meta])=>{
+ const grade=[1,1.3,1.7,2.2,3][tier];
+ let stat='dmg',amount=14,title='к урону';
+ if(m?.hp>0||m?.regen>0||['life','regen','shield','armor','coral','leech','juice','bowl','nurse','straw'].includes(k)){
+  stat='vitality';amount=9;title='к максимуму здоровья'
+ }else if(m?.haste>0||['rate','battery','spring','soap','runner','luck','trigger','multi','mag','gold','xp','compass'].includes(k)){
+  stat='haste';amount=9;title='к скорости атак'
+ }else if(meta?.s>=0||m?.elem>0||['fire','frost','venom','shock','flask','wick','echo'].includes(k)){
+  stat='elem';amount=22;title='к урону стихий'
+ }
+ const n=Math.round(grade*amount);
+ return {stat,n,text:'+'+n+'% '+title}
+});
+const rushExcluded=new Set(['fare','voucher','locker']);
+const rushRulesOff=['command','devotion','delusion','prestige','metamorph','vengeance'];
+const kitBonus=(p,i)=>p?.rush&&validGift(i)?rushBoosts[i].text:'';
+const emergencyHeal=p=>p.it.honeyCore?2:1;
+function recovery(p){
+ const a=p.it;
+ let rate=a.regen*.5+(p.h===4?2/3:0)+attr(p,'regen')+(p.planted>=.6?a.coral*(soloEngineer(p)?1:2):0);
+ if(a.brine&&p.motion>.3)rate+=hpSteps(p,100)/5;
+ if(a.patch&&p.hp<maxhp(p)*.5)rate++;
+ if(a.herbPouch&&p.motion>.3)rate++;
+ if(a.freshFlask&&p.unhurt>=4)rate+=2;
+ if(a.medallion)rate+=Math.min(4,Math.floor(maxhp(p)/100));
+ if(a.sampler&&3*p.hp<maxhp(p))rate+=4;
+ return rate
+}
 const hpSteps=(p,size=50)=>2*Math.min(300/size,Math.floor(maxhp(p)/size));
 const vitalSource=['smelter','bloodPearl','iceTank','bathy','graft'];
 function ownElement(p,s){
@@ -781,7 +849,7 @@ function syncElements(p){
  }
 }
 const blockedRescue=(p,i)=>lastChance(i)&&(p.oneLife||p.usedSaves?.includes(i));
-const regularSlot=(p,i)=>(i<dockItemStart||p.solo!==false)&&fitsClass(p.h,i)&&!blockedRescue(p,i);
+const regularSlot=(p,i)=>(i<aidStart||!!p.trio)&&(!p.rush||!rushExcluded.has(items[i][0]))&&(i<dockItemStart||p.solo!==false)&&fitsClass(p.h,i)&&!blockedRescue(p,i);
 const triggerGroups=['tale0','tale1','tale2','tale3','channel0','channel1','channel2','channel3','channel4'];
 const mod=(a,b)=>((a%b)+b)%b, clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),rand=(l,h)=>l+Math.random()*(h-l), pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -986,7 +1054,7 @@ const styleTriggers=[
  ['Каждое четвёртое попадание на бегу передаёт эффект.','На приземлении отметь до 3 врагов.','После 220 шагов ударь по трём преследователям.'],
  ['Каждое третье попадание вблизи передаёт эффект.','Землетрясение накладывает эффект на 8 целей.','После 180 шагов накрой до 4 целей рядом.'],
  ['Каждое пятое попадание установки передаёт эффект.','С установкой базы отметь до 6 целей.','После 240 шагов ударь от ближайшей базы по 3 целям.'],
- ['Каждое четвёртое попадание отряда передаёт эффект.','При вызове стаи отметь до 7 целей.','После 230 шагов порази 3 цели вокруг щенка.']
+ ['Каждое четвёртое попадание отряда передаёт эффект.','При вызове подкрепления отметь до 7 целей.','После 230 шагов порази 3 цели вокруг щенка.']
 ];
 const planBranch=i=>Math.floor(i/3),styleDepth=i=>i%3+1;
 function styleGear(h,i,depth=styleDepth(i)){
@@ -997,11 +1065,11 @@ const smallInt=(v,n)=>Number.isInteger(v)&&v>=0&&v<=n;
 const vector=(a,len,limit)=>Array.from({length:len},(_,i)=>smallInt(a?.[i],limit)?a[i]:0);
 const isVector=(a,len,limit)=>Array.isArray(a)&&a.length===len&&a.every(n=>smallInt(n,limit));
 const lookGoals=[
- ['Чемпион','Заверши кампанию из 20 волн в любом мире.'],
- ['Своя школа','Собери стиль героя и пройди с ним 20 волн или порталов.'],
+ ['Чемпион','Пройди 10 волн «Осады» или доживи до натиска в «Разгоне».'],
+ ['Своя школа','Собери стиль героя и пройди с ним 20 порталов.'],
  ['За горизонтом','Войди в 40 порталов за один бесконечный забег.'],
- ['Без пощады','Пройди 20 волн или порталов на сложности «Кошмар».'],
- ['Вокруг света','Заверши «Путешествие» или пройди кампанию во всех четырёх мирах.']
+ ['Без пощады','Пройди 20 порталов на сложности «Кошмар».'],
+ ['Вокруг света','Пройди «Осаду» или доживи до натиска «Разгона» во всех четырёх мирах.']
 ];
 const challengeStyle=[0,8,10,4,12];
 const skinForGoal=(h,n)=>(defaultLooks[h]+1+n)%6;
@@ -1150,7 +1218,8 @@ function validCard(v){
 const sparkPace=[0,4,2,1];
 const waveSparks=(w,d)=>w+(sparkPace[d]?Math.floor(w/sparkPace[d]):0);
 const sparkRate=d=>['1 за волну','1 за волну + 1 за каждую 4-ю','1 за волну + 1 за каждую 2-ю','2 за волну'][d];
-const receiptTotal=b=>waveSparks(b.waves,b.diff)+b.drops+Math.floor(b.income/500);
+const receiptBase=b=>waveSparks(b.waves,b.diff)+b.drops+Math.floor(b.income/500);
+const receiptTotal=b=>Math.min(Number.MAX_SAFE_INTEGER,receiptBase(b)*(b.multiplier||1));
 function earn(p,n){
  p.coins=wrapNumber(p.coins+n);
  if(n>0&&p.book)p.book.income=wrapNumber(p.book.income+n)
@@ -1161,11 +1230,13 @@ function awardRun(a,p){
  if(!receipt){receipt=[b.id,0];a.receipts.push(receipt);if(a.receipts.length>24)a.receipts.shift()}
  // A saved solo run can outlive the rolling list after many co-op games.
  const paid=Math.max(receipt[1],smallInt(b.paid,Number.MAX_SAFE_INTEGER)?b.paid:0);
- const add=Math.max(0,total-paid);a.sparks+=add;a.earned+=add;
+ const add=Math.max(0,total-paid);
+ a.sparks=Math.min(Number.MAX_SAFE_INTEGER,a.sparks+add);
+ a.earned=Math.min(Number.MAX_SAFE_INTEGER,a.earned+add);
  b.paid=receipt[1]=paid+add;
  const w=b.waves;
- if(b.mode===0&&w>=20)a.worlds[h]|=1<<b.world;
- const steps=[b.mode===0?w:0,b.styleWaves,b.mode===2?w:0,b.diff===3?w:0,b.mode===1&&w>=40?4:a.worlds[h].toString(2).split('1').length-1];
+ if(b.trio?b.mode===0&&w>=5||b.mode===1&&w>=10:b.mode===0&&w>=20)a.worlds[h]|=1<<b.world;
+ const steps=[b.trio?(b.mode===1?2*w:b.mode===0?4*w:0):b.mode===0?w:0,b.styleWaves,b.mode===2?w:0,b.diff===3?w:0,!b.trio&&b.mode===1&&w>=40?4:a.worlds[h].toString(2).split('1').length-1];
  const caps=[20,20,40,20,4];
  for(let i=0;i<5;i++){
   a.records[h][i]=Math.max(a.records[h][i],Math.min(caps[i],steps[i]));
@@ -1174,7 +1245,7 @@ function awardRun(a,p){
  }
  return {add,badges,total}
 }
-const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+p.it.life*25+attr(p,'hp')+baseValue(0,p.core?.[0]||0)+(p.classicEcho?3*(p.echo?.[0]||0):0)+(p.h===2?15*talent(p,2):0))*(1+echoPct(p,0)/100)*(p.glass?.1:1)));
+const maxhp=p=>Math.max(1,Math.round((heroes[p.h][6]+p.it.life*25+attr(p,'hp')+baseValue(0,p.core?.[0]||0)+(p.classicEcho?3*(p.echo?.[0]||0):0)+(p.h===2?15*talent(p,2):0))*(1+(echoPct(p,0)+attr(p,'vitality'))/100)*(p.glass?.1:1)));
 const cool=p=>Math.max(6,heroes[p.h][8]-p.it.skill*.35-p.it.hourHand-Number(!!mutated(p,29)))/(1+(mutated(p,8)?.1:0));
 const need=p=>Math.floor(8+4*p.lv+Math.pow(p.lv,1.32));
 const slotsCost=p=>20+(p.slots-2)*15;
@@ -1209,7 +1280,7 @@ const training=[
  ['elem','Сила стихий',[5,7,10,13,16],'%',53,'Огонь, холод, яд, Бездна, заражение, электричество и плазма','fire'],
  ['haste','Скорострельность',[4,6,8,10,12],'%',1,'Чаще стреляет всё оружие','normal'],
  ['crit','Шанс крита',[2,4,6,8,10],'%',2,'Вероятность критического выстрела','crit'],
- ['mech','Инженерия',[5,7,10,13,16],'%',31,'Урон дронов, турелей, мин и щенков','mech'],
+ ['mech','Инженерия',[5,7,10,13,16],'%',31,'Урон дронов, турелей, мин и подкрепления','mech'],
  ['range','Дальность',[18,32,50,63,76],'',59,'Радиус поиска цели для оружия','normal'],
  ['armor','Защита',[2,4,6,8,10],'%',6,'Снижение входящего урона до 75%','evade'],
  ['evade','Уклонение',[2,4,6,8,10],'%',24,'Шанс избежать урона до 70%','evade'],
@@ -1302,8 +1373,8 @@ const loadoutPlans=[
  ],[
   // The fifteen dockyard plans are tied to progression below.
  ],[
-  ['Спасательный отряд',3,8,2,'shield','Отбрасывай толпу взрывами и чаще зови щенков. Береги подкрепление для общего лечения.'],
-  ['Сбор припасов',4,9,0,'juice','Петляй между скоплениями добычи. Щенки держат цель, пока ты собираешь опыт и лечение.']
+  ['Спасательный отряд',3,8,2,'shield','Отбрасывай толпу взрывами и чаще вызывай резерв. Береги подкрепление для общего лечения.'],
+  ['Сбор припасов',4,9,0,'juice','Петляй между скоплениями добычи. Отряд держит цель, пока ты собираешь добычу.']
  ]
 ].map((rows,h)=>rows.map(([name,g,pair,skill,extra,tip])=>({
  name,h,g,pair,skill,extra:items.findIndex(t=>t[0]===extra),tip
@@ -1382,6 +1453,10 @@ function rebuildGear(p){
  for(const i of p.mutations||[])for(const [k,v] of Object.entries(mutations[i][4]))m[k]=(m[k]||0)+v;
  for(const [key,,,,,,mods] of items)if(mods&&a[key]){
   for(const k in mods)m[k]=(m[k]||0)+a[key]*mods[k]
+ }
+ if(p.rush)for(let i=0;i<items.length;i++){
+  const count=a[items[i][0]];if(!count)continue;
+  const {stat,n}=rushBoosts[i];m[stat]=(m[stat]||0)+count*n
  }
  if(a.transmit)m.range=(m.range||0)+signalCount(a)*22;
  syncElements(p)

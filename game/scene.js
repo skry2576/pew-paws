@@ -158,7 +158,7 @@ function drawArmament(c,p,i,t){
  if(p.h===3)return drawModule(c,o,w,t,i,false,false,p.solo===false);
  if(paws)sleeves(c,p,ax,ay,dx,dy,t);
  c.save();c.translate(Math.round(ax),Math.round(ay));c.rotate(a);if((paws&&w.side?w.side:dx)<0)c.scale(1,-1);
- pic(c,armArt(p.h,w.g),0,0,familyOf(w.g)===3?1.35:1.22);
+ pic(c,ordnance[p.h][w.g],0,0,familyOf(w.g)===3?1.35:1.22);
  if(w.r)box(c,-6,-5,7,2,tiers[rankTier(w.r)]);c.restore();
  if(paws){
   const drop=clamp((-dy-.32)/.52,0,1);
@@ -192,7 +192,7 @@ function body(c,p,t,fx=true){
   c.save();c.translate(dir*Math.round(x*1.25),Math.round(y*1.25))
  }
  if(h===0&&p.special>0)c.globalAlpha=.48;
- if(fx&&p.mount===2&&h!==2)for(let i=0;i<p.ws.length;i++){
+ if(fx&&!p.convoy&&p.mount===2&&h!==2)for(let i=0;i<p.ws.length;i++){
   const w=p.ws[i],o=grip(p,i,t),side=i%2?1:-1;
   const ax=o.x-cos(w.a)*w.k*4,ay=o.y-sin(w.a)*w.k*4;
   const elbowX=p.x+side*(31+Math.floor(i/2)*3+sin(p.walk+i)*3*m)-p.dx*m*6;
@@ -203,7 +203,8 @@ function body(c,p,t,fx=true){
   }
   oval(c,elbowX,elbowY,5,5,ink);box(c,elbowX-2,elbowY-2,5,5,v)
  }
- if(fx)for(let i=0;i<p.ws.length;i++)if(rearWeapon(p,i,t))drawArmament(c,p,i,t);
+ if(fx&&p.convoy)drawFormation(c,p,t,true);
+ if(fx&&!p.convoy)for(let i=0;i<p.ws.length;i++)if(rearWeapon(p,i,t))drawArmament(c,p,i,t);
  c.save();c.translate(Math.round(p.x),Math.round(y));c.scale(dir,1);
  if(fx&&(p.inv>0||p.it.shield&&p.guard<=0))ring(c,0,-6,31,p.inv>0?v:'#79cafa',1.6);
  genome(c,p,t,false);
@@ -213,7 +214,8 @@ function body(c,p,t,fx=true){
  genome(c,p,t,true,joints);
  c.restore();c.globalAlpha=1;
  if(!fx)return;
- for(let i=0;i<p.ws.length;i++)if(!rearWeapon(p,i,t))drawArmament(c,p,i,t);
+ if(p.convoy)drawFormation(c,p,t,false);
+ else for(let i=0;i<p.ws.length;i++)if(!rearWeapon(p,i,t))drawArmament(c,p,i,t);
  if(p.worn)timedWear(c,p,t);
  if(lean)c.restore();
 }
@@ -492,13 +494,13 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
  const previous=c.ppView;c.ppView=video;
  let t=g.t,z=zoom,ox=p.x,oy=p.y;
  if(p.hp<=0){let mate=g.ps.find(q=>q.hp>0);if(mate){ox=mate.x;oy=mate.y}}
- const camera=cameraAt({x:ox,y:oy,solo:p.solo},width/z,height/z);ox=camera.x;oy=camera.y;
+ const camera=cameraAt({x:ox,y:oy,solo:p.solo,rush:p.rush},width/z,height/z);ox=camera.x;oy=camera.y;
  c.imageSmoothingEnabled=false;
  c.save();c.translate(width/2+sin(t*151)*shake,height*.52+cos(t*149)*shake);c.scale(z,z);c.translate(-ox,-oy);
  let W=width/2/z+100,H=height*.56/z+100,visible=e=>Math.abs(e.x-ox)<W+(e.boss?110:0)&&Math.abs(e.y-oy)<H+(e.boss?110:0);
  const tile=terrain(g.world);
  for(let x=Math.floor((ox-W)/640)*640;x<ox+W;x+=640)for(let y=Math.floor((oy-H)/640)*640;y<oy+H;y+=640)c.drawImage(tile,x,y,641,641);
- if(!p.solo)perimeter(c,ox,oy,W,H);
+ if(bounded(p))perimeter(c,ox,oy,W,H,mapHalf(p));
  for(const q of g.ps)if(soloEngineer(q)&&q.hp>0)drawFields(c,q,t,full);
  for(let a of g.pools||[])if(visible(a)){
   c.save();c.globalAlpha=Math.min(1,a.life*2);
@@ -566,7 +568,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
  if(clock?.lair&&visible(clock.lair))enemy(c,clock.lair,g.world,t,full);
  drawChests(c,clock,t,visible);
  for(const f of fx)if(crossFx.has(f.k)&&visible(f))PixelFire.play(c,f,t,full,g);
- for(const h of g.ps)if(h.h===4&&h.huntUntil>t&&g.pets.some(o=>o.k===1&&o.owner===h.id)){
+ for(const h of g.ps)if(h.h===4&&h.huntUntil>t&&(h.convoy||g.pets.some(o=>o.k===1&&o.owner===h.id))){
   const q=g.en.find(x=>x.id===h.quarry);if(!q)continue;
   const x=q.x,y=q.y-q.rad-21+Math.round(sin(t*6)*2);
   for(const j of [-1,1]){line(c,x+j*6,y-5,x,y,ink,5);line(c,x+j*6,y-5,x,y,gold,2)}

@@ -11,10 +11,12 @@ function action(act,n=0){
  if(!game)return;
  if(net?.wifi)return wifiAction(act,n);
  if(net){net.pending.push([act,n]);net.force=true;poll();return}
- game.action(me,act,n);syncUI(true)
+ const from=game.phase;
+ game.action(me,act,n);syncUI(true);
+ if(game?.phase==='play'&&(from!=='play'||act==='skill'))checkpoint()
 }
 function local(){
- rememberItem();closeNet();storeWave=-1;me=0;game=new Game(config(),[config()]);lastPhase='';bind='';lastEffect=0;acc=0;syncUI()
+ setupType='solo';rememberItem();closeNet();storeWave=-1;me=0;game=Game.solo(config());lastPhase='';bind='';lastEffect=0;acc=0;syncUI();checkpoint()
 }
 function closeNet(){
  if(net?.wifi)tell('close');
@@ -78,14 +80,20 @@ function doClick(act,n,button){
  switch(act){
   case 'check':case 'toggle':case 'install':if(nativeApp)tell(act);return;
   case 'home':return home();
+  case 'modes':return modeMenu();
+  case 'newMode':
+   cfg.mode=knownIndex(n,3);persist();return setup('solo');
+  case 'skipRoll':
+   if(screenName==='reel')el.querySelector('.prizeBox')?.classList.add('revealed');
+   return;
   case 'continue':return loadRun(n);
   case 'saveExit':return saveExit();
   case 'extend':
    if(!net&&saved(2))return show('replace','<div class="modal"><h2>Перейти в бесконечный режим?</h2><p>У тебя уже есть бесконечный забег. Переход заменит его.</p>'+btn('extendYes','Заменить забег')+btn('returnShop','Назад','gold')+'</div>','overlay');
    break;
   case 'extendYes':return action('extend');
-  case 'replace':forget(cfg.mode);return local();
-  case 'abandon':if(!net)forget(game.mode);return home();
+  case 'replace':return local();
+  case 'abandon':if(!net)forget(slotFor(game));return home();
   case 'rules':return ruleScreen();
   case 'rule':cfg.rules^=Rule[artifacts[n][0]];persist();return ruleScreen(true);
   case 'clearRules':cfg.rules=0;persist();return ruleScreen(true);
@@ -95,7 +103,7 @@ function doClick(act,n,button){
   case 'closeClass':return setup(setupType);
   case 'atlasExpand':case 'atlasShrink':
    atlasCompact=act==='atlasShrink';return game?levelScreen(game.ps[me]):showPath();
-  case 'growthTab':atlasCompact=false;atlasCamera=null;lesson=-1;personalTab=n===1;return levelScreen(game.ps[me]);
+  case 'growthTab':atlasCompact=false;atlasCamera=null;lesson=-1;personalTab=n===1;if(!net)checkpoint();return levelScreen(game.ps[me]);
   case 'lesson':
    lesson=n;atlasCompact=false;return levelScreen(game.ps[me]);
   case 'talent':lesson=n*10+Math.min(talentMax,talent(game.ps[me],n)+2);break;
@@ -107,7 +115,7 @@ function doClick(act,n,button){
   case 'inspect':return equipmentPanel();
   case 'inspectOne':return equipmentPanel(n,true);
   case 'inspectDone':return syncUI(true);
-  case 'store':storePage=n;return shop(game.ps[me],false);
+  case 'store':storePage=n;if(!net)checkpoint();return shop(game.ps[me],false);
   case 'tryMutation':mutationPreview=n;return labPage(game.ps[me],true);
   case 'sealTier':sealTier=n;return artifactShelf(game.ps[me],true);
   case 'testArm':galleryPose=2;styleBack=setupType;return setup('heroes');
@@ -155,10 +163,12 @@ function doClick(act,n,button){
   }
   case 'retry':
    cfg.difficulty=game.difficulty;cfg.mode=game.mode;cfg.world=game.start;selectHero(game.ps[me].book.hero);
+   if(!roster.includes(cfg.h))selectHero(0);
+   if(!game.trio&&game.mode!==2)return setup('solo');
    return local();
   case 'start':
    if(setupType!=='solo')return connect();
-   if(saved(cfg.mode))return show('replace','<div class="modal"><h2>Начать новый забег?</h2><p>'+(cfg.mode===2?'Это заменит только бесконечный забег.':'Это заменит сохранение обычного забега. Бесконечный останется на месте.')+'</p>'+btn('replace','Начать заново')+btn('continue','Продолжить сохранённый','gold',cfg.mode)+btn('home','Назад')+'</div>','overlay');
+   if(saved(cfg.mode))return show('replace','<div class="modal"><h2>Начать новый забег?</h2><p>'+('Сохранение «'+modes[cfg.mode]+'» будет заменено. Остальные забеги останутся на месте.')+'</p>'+btn('replace','Начать заново')+btn('continue','Продолжить сохранённый','gold',cfg.mode)+btn('home','Назад')+'</div>','overlay');
    return local();
   case 'exit':return show('exit','<div class="modal"><h2>Закончить забег?</h2><p>Забег завершится. Заработанные Искры сохранятся.</p>'+btn('abandon','Завершить забег')+btn('backPause','Остаться','gold')+'</div>','overlay');
   case 'pauseShop':return show('leaveShop','<div class="modal">'+btn('returnShop','Вернуться в магазин','gold')+btn(net?'home':'saveExit',net?'Завершить забег':'Сохранить и выйти')+'</div>','overlay');
@@ -225,6 +235,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat&&screenName==='guide')return returnFromGuide();
  if(e.code==='Escape'&&!e.repeat&&specialBack())return;
  if(e.code==='KeyU'&&!e.repeat&&game?.ps[me].spare&&(game.phase==='play'||game.phase==='shop'))return action('points');
+ if(e.code==='Escape'&&!e.repeat&&screenName==='modes')return home();
  if(e.code==='Escape'&&!e.repeat&&game){if(game.phase==='play')action('pause');else if(game.phase==='pause')action('resume');return}
  if(game?.phase!=='play')return;
  if(e.code==='KeyE'&&!e.repeat&&canEnterGate(game,game.ps[me]))return action('portal');
@@ -235,11 +246,9 @@ function input(){
  let x=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')),y=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'));
  const joy=x||y?{x,y}:move;return net?joy:{...joy,view:currentView()}
 }
-window.addEventListener('blur',()=>{clearControl();if(game?.phase==='play'&&!net)action('pause')});
-document.addEventListener('visibilitychange',()=>{gameAudio.visibility();if(document.hidden){
- clearControl();if(game?.phase==='play')action('pause');
- if(!net&&game?.mode===2&&['pause','upgrade'].includes(game.phase)){bankProgress(game.ps[me]);checkpoint()}
-}});
+window.addEventListener('blur',()=>{clearControl();if(!net)backgroundSave()});
+window.addEventListener('pagehide',backgroundSave);
+document.addEventListener('visibilitychange',()=>{gameAudio.visibility();if(document.hidden)backgroundSave()});
 let nextPaint=0,lastKick=-Infinity,lastArena=null;
 function frame(tm){
  const dt=Math.min(.1,Math.max(0,(tm-prev)/1000));prev=tm;
@@ -265,7 +274,8 @@ function frame(tm){
    nextPaint=(tm-nextPaint>period?tm:nextPaint)+period;hudUpdate()
   }
   shake*=Math.exp(-dt*14);if(shake<.05)shake=0;
-  syncUI()
+  syncUI();
+  if(!net&&game?.phase==='play'&&(lastSaveRun!==runId||game.t-lastSaved>=2-1e-7))checkpoint()
  }
  gameAudio.frame();requestAnimationFrame(frame)
 }

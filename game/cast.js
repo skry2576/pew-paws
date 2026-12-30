@@ -357,6 +357,7 @@ function castPose(h,pose,holding,form=0){
 }
 const runPose=p=>Math.floor(mod(p.walk,TAU)*Wardrobe.runFrames/TAU);
 function drawActor(c,p,t,holding=false,lean=0){
+ if(p.h===2)return Dojo.actor(c,p,t,holding,lean);
  const form=holding&&p.h===2&&p.ws?.length?p.ws[0].g%10+1+lean*10:0;
  const moving=p.motion>.1,phase=moving?runPose(p):mod(Math.floor(t*5),8);
  if(p.h===3){

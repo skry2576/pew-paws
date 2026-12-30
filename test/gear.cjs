@@ -18,7 +18,7 @@ function setup(...keys){
 }
 assert.equal(training.length,16);assert.equal(new Set(training.map(a=>a[0])).size,16);
 assert.equal(tiers.length,5);
-assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[77,125,76,18,16]);
+assert.deepEqual(tiers.map((_,r)=>items.filter(row=>row[5]===r).length),[82,130,80,20,16]);
 for(const [key,name,desc,cost,cap,tier,mods] of items){
  assert(name&&desc&&cost>0&&cap>0&&tiers[tier],key);
  if(mods)for(const k in mods)assert(training.some(stat=>stat[0]===k),key+' -> '+k)
@@ -68,7 +68,8 @@ for(const [j,[key,,values]] of training.entries()){
 
 {
  const [g,p]=setup();g.startWave();assert.equal(g.en.length,28);assert.equal(g.wave,2);
- for(const e of g.en)near(e.hp,(e.kind===1?20:29)*1.12065*1.12);
+ // First encounters in solo Endless apply the opening HP multiplier.
+ for(const e of g.en)near(e.hp,(e.kind===1?20:29)*1.12065*1.12*.82);
  g.spawnCD=0;g.step(dt,[{}]);assert.equal(g.en.length,30);
  // The shop respects the earliest eligible wave, including its paired offer.
  for(const [wave,top] of [[1,0],[2,1],[3,1],[4,2],[5,2],[6,3],[7,3],[8,4]]){

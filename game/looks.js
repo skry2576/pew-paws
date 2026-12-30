@@ -817,6 +817,7 @@ function dogLook(d,m,b){
 // All portraits, arm brushes and combat frames reuse their canvases.
 const frames=new Map(),faces=new Map(),brushes=new Map();
 function frame(h,v,pose=rest,armed=false,form=0){
+  if(h===2)return Dojo.frame(v,pose,armed,form);
  const id=(((h*5+v)*(runFrames+3)+pose)*2+Number(armed))*formCount+form;
  if(!frames.has(id)){
   const a=model(h,v,pose,armed,form),cv=sheet(a.w,a.h),c=cv.getContext('2d'),q=c.createImageData(a.w,a.h);
@@ -829,6 +830,7 @@ function frame(h,v,pose=rest,armed=false,form=0){
  return frames.get(id)
 }
 function portrait(h,v){
+  if(h===2)return Dojo.portrait(v);
  if(h===3&&v&&typeof hullIcons!=='undefined')return hullIcons[v];
  if(!LOOKS[h]?.[v])return faceSprites[h];
  const key=h*5+v;

@@ -1,18 +1,22 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 function sheet(width,height=width){
- let image;
- const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:a=>{image=a.data},drawImage:()=>{}};
+ let image=new Uint8ClampedArray(width*height*4);
+ const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:a=>{image=a.data},drawImage:()=>{},
+  fillRect(x,y){const k=4*(x+y*width),n=parseInt(this.fillStyle.slice(1),16);image[k]=n>>16;image[k+1]=n>>8&255;image[k+2]=n&255;image[k+3]=255}};
  return {width,height,getContext:()=>ctx,read:()=>image}
 }
 const read=id=>fs.readFileSync(path.join(__dirname,'../game/'+id+'.js'),'utf8');
 const code=read('looks'),wear=read('wear'),roof=wear.slice(wear.indexOf('const roofFor='),wear.indexOf('function attachment('));
-const {Wardrobe,roofFor}=new Function('sheet',code+'\n'+roof+'\nreturn {Wardrobe,roofFor}')(sheet);
+const art=read('art'),ink=art.slice(art.indexOf('const ink='),art.indexOf('function sheet('));
+const pixelGrid=art.slice(art.indexOf('function make('),art.indexOf('const coinSprite='))+read('sprites').split('const rust=')[0];
+const actors=read('dojo').split(' const weapons=')[0]+' return {frame,portrait,costumes}})();';
+const {Wardrobe,roofFor}=new Function('sheet',ink+pixelGrid+code+actors+'\n'+roof+'\nreturn {Wardrobe,roofFor}')(sheet);
 let count=0;
 const unique=new Set();
 for(const h of [0,1,2,4]){
  assert.equal(Wardrobe.names[h].length,5);
- for(let v=0;v<5;v++){
+ for(let v=0;v<(h===2?6:5);v++){
   const cap=roofFor({h,skin:v});
   for(const armed of [false,true]){
    const gait=new Set();
@@ -43,5 +47,5 @@ for(const h of [0,1,2,4]){
   }
  }
 }
-assert.equal(unique.size,40);
+assert.equal(unique.size,42);
 console.log('Wardrobe OK.',count,'frames with clean silhouettes, distinct outfits and armed stances.');

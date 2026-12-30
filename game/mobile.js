@@ -157,7 +157,7 @@ function nativeEvent(text){
   availableVersion=/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(a)?a:'';
   updateMenuVersion();return
  }
- if(kind==='pause'){if(game?.phase==='play')action('pause');return}
+ if(kind==='pause'){backgroundSave();return}
  if(kind==='back'){
   if(screenName==='guide')return returnFromGuide();
   if(specialBack())return;

@@ -1,134 +1,5 @@
-// Close-combat sprites share a grip at (9, 14). The game animates the
-// weapon and both wrists together. The shop uses a separate icon pose.
-const dojoArt=martial.map(({key,color})=>pixels(42,29,(R,E,L,P,S)=>{
- const red='#c12e53',rose='#fa5262',wine='#742444',sea='#3fcac6';
- const handle=(tip,lo=wine,m=red,hi=rose)=>{
-  R(2,12,tip-1,5,ink);R(2,13,tip-2,3,lo);R(3,13,tip-3,2,m);R(4,13,tip-6,1,hi);
-  for(const x of [2,13]){
-   R(x,12,3,5,brass[1]);R(x,12,2,4,brass[3]);R(x,12,2,1,ivory)
-  }
-  for(let i=5;i<13;i+=3)L(i,13,i+1,15,lo)
- };
- const boss=(x,y,c)=>{
-  E(x,y,4,4,ink);E(x,y,3,3,brass[1]);E(x,y-1,3,2,gold);
-  E(x,y,2,2,ink);R(x-1,y-1,3,3,c);R(x-1,y-1,2,1,ivory)
- };
- if(key==='fists'){
-  // Lacquered knuckle guard, cotton wraps and a rope knot.
-  P(wine,4,8,11,8,16,4,25,4,30,7,30,18,25,23,14,23,10,20,4,20);
-  for(let i=0;i<3;i++){
-   const y=5+5*i,x=i===2?22:23;
-   R(x,y,7,6,ink);R(x+1,y,6,5,red);R(x+2,y,4,4,rose);R(x+4,y,2,2,'#ffd396')
-  }
-  E(18,13,8,9,iron[3]);E(18,12,8,8,ivory);E(19,12,6,6,red);E(19,11,5,5,rose);
-  E(19,13,3,2,ivory);for(let x of [16,19,22])R(x-1,x===19?7:8,2,2,ivory);
-  P(ink,14,17,19,16,24,17,24,22,20,24,15,23);
-  R(16,18,7,4,red);R(17,18,5,2,rose);R(19,18,3,1,'#ffcb89');
-  R(4,7,10,14,ink);R(5,8,8,12,iron[3]);
-  for(let i=5;i<12;i+=3){L(i+2,8,i,18,ivory,2);R(i+2,8,1,1,'#fff')}
-  R(8,7,4,14,wine);R(9,7,2,12,red);R(10,7,1,9,rose);boss(10,14,rose)
- }
- if(key==='fan'){
-  const tips=[[15,2],[24,2],[30,5],[34,10],[35,15],[33,21],[28,25],[20,26],[15,26]];
-  for(let i=1;i<tips.length;i++){
-   const [x,y]=tips[i-1],[u,v]=tips[i];
-   P(i%2?'#ec4968':'#b82050',7,14,x,y,u,v);
-   P(i%2?ivory:'#ffd5ae',7,14,x-3,y,u-3,v);
-   P(i%2?rose:red,7,14,Math.round(x*.64+2),Math.round(y*.72+4),Math.round(u*.64+2),Math.round(v*.72+4));
-   L(7,14,x,y,brass[1]);L(x,y,u,v,wine)
-  }
-  E(23,14,5,5,rose);E(23,13,4,4,'#ff7764');S('#ffdd80',18,15,23,14,26,14,28,13);
-  for(let [x,y] of [[25,6],[30,16],[21,21],[14,7]]){R(x-1,y,3,1,gold);R(x,y-1,1,3,ivory)}
-  L(7,14,15,2,ink,2);L(7,14,15,25,ink,2);
-  L(7,14,15,2,gold);L(7,14,15,25,gold);L(3,14,11,14,brass[2],2);
-  L(5,15,3,21,red,2);R(2,21,4,4,rose);R(2,21,4,1,gold);boss(10,14,red)
- }
- if(key==='spear'){
-  handle(28,iron[1],iron[2],sea);
-  P('#32688a',22,14,29,8,40,14,29,20);P(sea,23,14,29,9,40,14,30,17);
-  P(ivory,26,14,29,9,39,14);L(25,14,40,14,'#bcffef');
-  P('#2b707b',25,14,34,14,29,16);R(21,11,4,7,brass[1]);R(22,11,2,6,gold);R(22,11,2,1,ivory);
-  P(wine,21,16,16,24,10,22,3,25,8,19,15,20,19,15);
-  S(rose,20,15,15,21,9,20,4,23);S(red,20,16,18,22,12,26);
-  R(18,11,3,7,red);R(18,11,2,3,rose);boss(23,14,sea)
- }
- if(key==='maul'){
-  handle(28,'#66304c','#ae5431','#f78b49');
-  P(iron[0],19,4,25,2,33,4,35,10,35,18,33,24,25,26,19,24,17,19,17,9);
-  for(const y of [3,20]){
-   R(18,y,17,6,iron[1]);R(18,y,17,4,iron[3]);R(18,y+1,17,2,iron[2]);
-   R(20,y+1,11,2,brass[2]);R(22,y,6,1,brass[4]);R(19,y+1,2,3,brass[3]);R(31,y+1,2,3,brass[3]);
-   for(let x=21;x<=30;x+=4)R(x,y+2,2,2,ink)
-  }
-  R(19,8,15,12,wine);R(20,8,11,11,red);R(22,8,5,10,rose);
-  for(let y=8;y<20;y+=4){L(18,y,25,y+3,'#f7b340');L(26,y+3,33,y,'#f7b340')}
-  boss(26,14,'#fc743d');R(35,12,2,5,brass[1]);R(35,12,2,2,gold)
- }
- if(key==='claw'){
-  E(12,14,8,9,iron[1]);E(12,13,7,8,red);R(5,8,7,13,ink);
-  for(const y of [8,13,18]){R(4,y,8,4,red);R(5,y,7,2,rose);R(6,y,4,1,gold)}
-  for(let i=-1;i<=1;i++){
-   const y=14+i*7,x=i===0?37:32;
-   P(wine,12,y-2,21,y-4,x-6,y-4,x,y,21,y+2,12,y+2);
-   P('#ff6633',14,y-1,21,y-3,x-6,y-3,x,y,21,y+1);
-   S('#ffdc4c',17,y,23,y-2,x-5,y-2,x-1,y);L(x-7,y-1,x-2,y,ivory)
-  }
-  R(11,5,4,19,brass[1]);R(11,6,3,16,gold);R(12,7,1,10,ivory);boss(13,14,red)
- }
- if(key==='sword'){
-  handle(16,'#362041','#763d9c','#fb97f3');
-  for(let x=6;x<14;x+=3)R(x,14,1,1,ivory);
-  P('#724fd2',15,11,30,11,37,9,40,6,38,12,30,16,15,17);
-  P('#b297ff',15,12,30,12,36,10,39,8,36,13,26,16,15,16);
-  S(ivory,16,16,29,15,36,12,40,7);S('#ebefff',16,12,30,12,35,10);
-  R(12,8,5,12,ink);R(13,8,3,11,brass[2]);R(13,8,2,9,gold);R(13,8,2,2,ivory);
-  boss(15,14,'#cd6ae3');L(4,16,7,21,red,2);L(7,21,12,20,red,2);L(11,21,15,24,rose,2);
-  R(33,8,1,8,ivory);R(30,11,7,1,'#fff')
- }
- if(key==='guard'){
-  R(6,11,13,7,iron[0]);R(6,12,12,3,brass[2]);
-  P(brass[1],10,4,22,1,33,6,32,17,29,22,21,27,14,23,10,16);
-  P(brass[3],10,5,21,2,32,6,30,18,21,26,13,19);
-  P('#22418b',12,7,21,4,30,7,28,18,21,23,15,18);
-  P('#4685d8',13,7,21,4,21,22,15,17);P('#76dbef',21,4,30,7,25,8,21,17);
-  S(ivory,11,6,21,2,31,6);S('#ffde79',13,16,16,21,21,25,29,19);
-  E(21,15,5,4,iron[0]);E(21,15,4,3,gold);R(19,13,4,2,ivory);
-  for(let x of [16,21,26]){let y=x===21?8:10;E(x,y,2,2,iron[0]);E(x,y,1,1,ivory)}
-  R(32,10,3,7,brass[1]);R(32,10,2,5,gold);R(32,11,1,3,ivory)
- }
- if(key==='axe'){
-  handle(35,iron[1],'#2b7391','#68deee');
-  P('#5840a5',17,3,25,6,36,2,32,12,29,14,33,19,38,25,26,23,16,26,19,19,24,14,19,9);
-  P('#438de1',18,3,24,6,35,2,30,12,24,14,31,19,35,24,26,21,17,26,21,17,25,13,20,9);
-  P('#77e6ff',18,3,26,5,35,2,29,11,26,7,23,10);
-  P('#77e6ff',18,25,22,17,26,21,29,17,35,24,25,22);
-  S(ivory,17,2,25,5,36,2,32,7);S(ivory,16,26,25,22,37,25);
-  R(24,6,4,16,'#24496f');R(25,7,2,14,sea);boss(26,14,cy);S(cy,35,12,39,14,35,16)
- }
- if(key==='tonfa'){
-  R(3,11,31,7,ink);R(18,3,6,12,ink);
-  R(19,4,4,9,brass[1]);R(19,4,2,8,gold);
-  R(4,12,29,5,'#9d4325');R(5,12,28,3,'#e5842c');R(6,12,22,1,brass[4]);
-  for(const x of [3,14,28,31]){R(x,11,3,7,ink);R(x,12,2,5,brass[3]);R(x,12,2,2,ivory)}
-  R(17,3,8,3,iron[1]);R(18,3,6,2,gold);R(6,13,8,3,red);
-  for(let x=6;x<14;x+=3)L(x,13,x+1,15,wine);
-  boss(21,14,wine)
- }
- if(key==='staff'){
-  handle(40,'#277456','#63b645','#b1fa63');
-  for(const x of [16,24,32,38]){
-   R(x,12,2,5,'#196453');R(x,12,2,2,'#cfff81')
-  }
-  R(5,13,7,3,wine);L(6,14,10,14,rose);
-  R(34,11,6,7,brass[1]);R(34,11,6,5,brass[2]);R(35,11,5,2,gold);
-  P('#2a9258',30,12,25,10,21,4,28,6);S('#c1f474',22,5,28,9,30,12);
-  P('#a9ed52',31,12,32,6,36,4,35,9);
-  L(30,16,26,23,red,2);L(30,16,35,21,rose,2);R(25,21,4,4,red);R(25,21,4,1,gold);boss(31,14,'#74fc68')
- }
-}));
-
-// The same head bolts onto a flying cradle or a tripod. Every emitter has
-// its own footprint, lamp, and readable silhouette, even at HUD scale.
+// Workshop sprites and articulated weapon poses. Dojo supplies the
+// matching hand equipment, wardrobe frames and contact animations.
 function teeth(R,E,L,P,S,x,y,r){
  for(let i=0;i<10;i++){
   const a=i*TAU/10,pt=(b,l)=>[x+Math.round(cos(b)*l),y+Math.round(sin(b)*l)];
@@ -322,27 +193,15 @@ function forge(base,h,g){
 }
 const ordnance=heroes.map((_,h)=>specialRack(h)?[]:arsenal(h).map((v,g)=>forge(weaponSprites[familyOf(g)],h,g)));
 for(let i=10;i<armCount;i++){
- dojoArt[i]=forge(dojoArt[i],2,i);modulesArt[i]=forge(modulesArt[i],3,i)
+ modulesArt[i]=forge(modulesArt[i],3,i)
 }
-const dojoIcons=dojoArt.map((img,j)=>{
- const i=familyOf(j);
- const out=sheet(46,40),c=out.getContext('2d');
- c.imageSmoothingEnabled=false;
- const stamp=(x,y,a,scale=1)=>{
-  c.save();c.translate(x,y);c.rotate(a);pic(c,img,0,0,scale);c.restore()
- };
- if(i===0){stamp(19,15,-.32,.92);stamp(30,26,-.32)}
- else if(i===8){stamp(19,15,-.68);stamp(28,24,-.68)}
- else if([1,6].includes(i))stamp(23,20,0,1.35);
- else stamp(i===3||i===7?21:23,21,[2,5,9].includes(i)?-.57:-.41,1.16);
- return out
-});
+const dojoIcons=Dojo.icons;
 const installationIcons=modulesArt.map((img,g)=>{
  if(crewFrames[g])return crewFrames[g][0];
  const out=sheet(44,40),c=out.getContext('2d');c.imageSmoothingEnabled=false;
  pic(c,turretBase,22,28,1.21);pic(c,img,22,15,1);return out
 });
-const armArt=(h,g)=>h===2?dojoIcons[g]:h===3?installationIcons[g]:ordnance[h][g];
+const armArt=(h,g)=>h===2?dojoIcons[g]:h===3?installationIcons[g]:h===4&&convoyUI()?Garage.sprite(g):ordnance[h][g];
 
 // Small carried items are still identifiable when copied onto the outfit.
 const dojoTokens={
@@ -520,38 +379,7 @@ function sumoArm(c,p,rig,wrist,j){
   draw(shoulder,top,ex,ey);draw(ex,ey,wrist.x,wrist.y)
  }
 }
-function drawMelee(c,p,w,t){
- const rig=clubPose(p,w,t),{front,back,side,scale,dual,span}=rig,key=martial[w.g].key;
- const worn=key==='fists'||key==='claw';
- c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(side,1);
- const near=rig.cross?back:front,far=rig.cross?front:back;
- const lead=rig.cross?-1:1;
- sumoArm(c,p,rig,far,-lead);
- const stamp=(paw,rear)=>{
-  c.save();c.translate(Math.round(paw.x),Math.round(paw.y));c.rotate(paw.a);
-  if(span){
-   const length=span+8,col=key==='staff'?'#429b62':key==='sword'?'#7b3d95':key==='spear'?'#2a8289':'#b46437';
-   box(c,-length,-4,length+4,9,ink);box(c,-length+1,-2,length+3,5,col);
-   box(c,-length+1,-2,length,1,'#ffcb8a');
-   for(let i=6;i<length-2;i+=4)box(c,-i,-1,2,4,'#542c51');
-   box(c,-length,-3,3,7,brass[2]);box(c,-length,-3,3,2,ivory)
-  }
-  const sz=rear?scale*.94:scale;
-  c.scale(sz,rear&&key!=='tonfa'?-sz:sz);
-  c.drawImage(dojoArt[w.g],key==='tonfa'?-21:-9,key==='tonfa'?-7:-14);
-  if(w.r)box(c,9,-3,4,2,tiers[rankTier(w.r)]);
-  c.restore()
- };
- if(dual)stamp(far,!rig.cross);
- sumoArm(c,p,rig,near,lead);
- stamp(near,rig.cross);
- for(const [paw,j] of [[far,-lead],[near,lead]]){
-  if(!worn)pic(c,wrappedPaw,paw.x,paw.y,1,j<0);
-  wristGear(c,p,paw.x,paw.y,j,worn,t);
-  if(mutated(p,7))pic(c,anatomy[7],paw.x+4*j,paw.y+4,.43,j<0)
- }
- c.restore()
-}
+function drawMelee(c,p,w,t){Dojo.wield(c,p,w,t)}
 // A fixed base and a mobile sled use the same bearings and attack frames.
 // Articulated legs use a stance phase followed by a short, raised swing.
 // They stay anchored to the same chassis across recoil and aim changes.
@@ -645,58 +473,10 @@ function previewAttack(p,w,t,o,target){
 function arcBand(c,x,y,r,start,end,color,w){
  c.beginPath();c.arc(x,y,r,start,end);c.strokeStyle=color;c.lineWidth=w;c.stroke()
 }
-function swingFx(c,f,u,full){
- const {x,y,r:a,c:col,g}=f,d=martial[g]||martial[0],side=f.side||1;
- const size=clamp(f.b||1,1,320),swell=1-(1-u)**3;
- const reach=size*(.87+.13*swell),width=f.heavy?1.42:1;
- const half=d.arc*Math.PI/360;
- c.save();c.translate(x,y);c.rotate(a);if(side<0)c.scale(1,-1);
- c.globalAlpha=(1-u)*(f.off?.69:1)*fxOpacity(c);
- if(!half){
-  const ahead=reach*.64;
-  if(full)light(c,ahead,0,24,col,.52);
-  for(const sign of [-1,1]){
-   line(c,18,sign*5,reach-14,sign*5,col,4*(1-u)+1);
-   line(c,reach-20,sign*9,reach,0,ivory,2)
-  }
-  line(c,18,0,reach,0,ivory,3)
- }else{
-  // The illuminated band ends on the collision arc. Leave a clear inner
-  // circle so simultaneous secondary weapons never mask the face.
-  const wide=d.arc===360;
-  const lo=-half+half*.5*u,end=half*(.7+.30*swell);
-  if(full){
-   c.save();c.globalAlpha*=.22;
-   arcBand(c,0,0,reach*.83,lo,end,col,reach*.34);c.restore()
-  }
-  const band=(d.key==='claw'?[.69,.84,.98]:[.96]);
-  for(let q of band){
-   const rr=reach*q;
-   arcBand(c,0,0,rr,lo,end,col,(d.key==='claw'?5:8)*width*(1-u)+1);
-   arcBand(c,0,0,rr-1,lo+(end-lo)*.13,end-.03,ivory,Math.max(1,3*(1-u)))
-  }
-  if(wide)arcBand(c,0,0,reach*.78,Math.PI*u,Math.PI*(1.3+u),ivory,1.6);
-  if(d.key==='fists'||d.key==='maul'||d.key==='guard'){
-   const cx=reach*.95,s=(4+swell*15)*width;
-   for(let j=0;j<7;j++){
-    const theta=j*TAU/7;
-    line(c,cx+cos(theta)*s*.64,sin(theta)*s*.64,cx+cos(theta)*s*1.31,sin(theta)*s*1.31,j%2?col:ivory,3)
-   }
-  }
- }
- // Secondary slots leave a spectral edge instead of spawning an unattached
- // glove or weapon next to the real hands.
- if(f.off&&half)arcBand(c,0,0,reach*.67,-half*(1-u*.66),half*.64,ivory,2);
- if(full)for(let j=0,n=countBits(c,d.arc===360?14:8);j<n;j++){
-  const theta=(j/7-.5)*Math.min(half*2,3.25),l=reach+(1+sin(j*31))*u*19;
-  const sx=l*cos(theta),sy=l*sin(theta)+u*u*11;
-  box(c,sx,sy,j%2?3:4,3,j%2?col:ivory)
- }
- c.restore()
-}
+function swingFx(c,f,u,full){Dojo.effect(c,f,u,full)}
 function classFx(c,f,t,full,g){
  if(f.k!=='cut')return PixelFire.play(c,f,t,full,g)||crewFx(c,f,t,full);
- const u=(t-f.t)/.225;
+ const u=(t-f.t)/(familyOf(f.g)===9?.49:.225);
  if(u>=0&&u<1)swingFx(c,f,u,full);
  return true
 }

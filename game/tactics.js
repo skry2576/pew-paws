@@ -32,7 +32,7 @@ const bossWays=[
 function fieldOpen(tab=0){
  fieldBack={page:screenName,y:el.scrollTop,stats:$('.buildStats')?.open};
  fieldHero=game?.ps[me].h??cfg.h;focusPlans();
- fieldWorld=game?.world??(cfg.mode===1?0:cfg.world);
+ fieldWorld=game?.world??(cfg.mode===1&&['host','join'].includes(setupType)?0:cfg.world);
  fieldPage(tab)
 }
 function closeField(){
@@ -77,12 +77,12 @@ function pairPanel(h,b,p){
  const count=p?bondCount(p,b):0;
  return '<div class="panel linked" style="--accent:'+powerColors[b.color]+'"><div class="row"><h3>'+b.name+'</h3>'+
   (p?'<b class="'+(count===2?'done':'')+'">'+(count===2?'Активна':count+' / 2')+'</b>':'')+'</div>'+
-  '<div class="parts">'+pairArt(h,b.ids[0],p)+'<b>+</b>'+pairArt(h,b.ids[1],p)+'</div><p>'+tint(b.desc)+'</p></div>'
+  '<div class="parts">'+pairArt(h,b.ids[0],p)+'<b>+</b>'+pairArt(h,b.ids[1],p)+'</div><p>'+effectText(p||fieldMode(),b.desc)+'</p></div>'
 }
 function planPage(p){
- const picks=p?'':'<div class="picks">'+heroes.map(([name],i)=>'<button class="'+(fieldHero===i?'on':'')+'" data-go="planHero" data-n="'+i+'" aria-label="'+name+'" aria-pressed="'+(fieldHero===i)+'">'+img(Wardrobe.portrait(i,cfg.looks[i]))+'</button>').join('')+'</div>';
+ const picks=p?'':rosterButtons('planHero',fieldHero);
  const h=fieldHero,hero=heroes[h];
- const dock=h===3,rack=arsenal(h);
+ const dock=h===3,rack=rackUI(h);
  const guide=loadoutPlans[h].map((a,i)=>({a,i})).filter(({a})=>!dock||planBranch(a.style)===planSchool)
  .sort((u,v)=>(u.a.style||0)-(v.a.style||0)).map(({a,i})=>{
   const start=p?a.g:planStart(h,a);
@@ -95,42 +95,55 @@ function planPage(p){
    '<p>IV · '+engineerFinal[a.skill][0]+'</p></div>':'';
   const parts=pair.ids.map(k=>pairArt(h,k,p)).join('<b>+</b>');
   return '<article class="panel route'+(track?' routeOn':'')+'" style="--accent:'+(dock?schools[planSchool][1]:hero[4])+'">'+
-   '<div class="routeTitle">'+img(armArt(h,start))+'<div><h2>'+a.name+'</h2><strong>'+gun.name+' · талант «'+skillTrees[h][a.skill][0]+'»</strong></div></div>'+
+   '<div class="routeTitle">'+img(armArt(h,start))+'<div><h2>'+a.name+'</h2><strong>'+gun.name+' · талант «'+talentUI({h,convoy:h===4&&convoyUI()})[a.skill][0]+'»</strong></div></div>'+
    detail+'<div class="parts">'+parts+'</div>'+
-   '<p><b>'+tone(pair.color,pair.name)+'</b> · '+tint(pair.desc)+'</p>'+
+   '<p><b>'+tone(pair.color,pair.name)+'</b> · '+effectText(p||fieldMode(),pair.desc)+'</p>'+
    '<p>'+tint(a.tip)+'</p><div class="lastPart"><span>Дальше</span>'+pairArt(h,a.extra,p)+'</div>'+
-   btn('trackPlan',p?(track?'✓ Снять отметку':'Отмечать в магазине'):(track&&cfg.h===h&&cfg.g===start&&(!dock||locked||account.using[h]===a.style)?'✓ Выбрано':'Выбрать оружие и сборку'),track?'on':'',i)+'</article>'
+   btn('trackPlan',p?(track?'✓ Снять отметку':p.rush?'Отмечать при выборе':'Отмечать в магазине'):(track&&cfg.h===h&&cfg.g===start&&(!dock||locked||account.using[h]===a.style)?'✓ Выбрано':'Выбрать оружие и сборку'),track?'on':'',i)+'</article>'
  }).join('');
  const track=p?'<div class="panel route"><b>'+(p.style>=0?'Стиль · '+styleNames[h][p.style]:'Без постоянного стиля')+'</b>'+
-  (p.style>=0?'<p>'+styleTriggers[h][p.style%3]+'</p><div class="styleItems">'+coachItems(h,p.style)+'</div>':'<p>Выбери стиль в разделе «Развитие» перед следующим забегом.</p>')+'</div>':btn('trackSchool','15 стилей для героя · Развитие ›','fieldLink');
+  (p.style>=0?'<p>'+styleTrigger(h,p.style%3)+'</p><div class="styleItems">'+coachItems(h,p.style)+'</div>':'<p>Выбери стиль в разделе «Развитие» перед следующим забегом.</p>')+'</div>':btn('trackSchool','15 стилей для героя · Развитие ›','fieldLink');
  return picks+track+'<div class="row fieldTitle"><h2 style="color:'+hero[4]+'">'+hero[0]+'</h2><span>'+(dock?'15 сборок':hero[1])+'</span></div>'+
   (dock?schoolTabs(planSchool,'planSchool')+'<p>'+(p?'Отметка подскажет, какое оружие, предметы и мутацию взять. Стиль можно сменить перед забегом.':'Выбор экипирует доступное устройство и открытый стиль. Закрытый стиль можно освоить в развитии, пока сохранится текущий.')+'</p>'+guide:
-  '<p>'+(p?'Отметь сборку, чтобы видеть подсказки при покупке и прокачке.':'Выбери сборку. В бою прокачай указанный талант, а в магазине ищи отмеченные вещи.')+'</p>'+guide)
+  '<p>'+(p?'Отметь сборку, чтобы видеть подсказки при выборе усилений.':'Выбери сборку. Прокачай указанный талант и следи за отмеченными вещами.')+'</p>'+guide)
+}
+function fieldMode(){
+ const mode=game?.mode??cfg.mode,solo=game?game.trio:!['host','join'].includes(setupType);
+ return {rush:solo&&mode===0,siege:solo&&mode===1,endless:mode===2}
+}
+function stageRate(i){
+ const {rush,endless}=fieldMode(),rate=sparkRate(i);
+ return rush?rate.replace('волну','минуту'):endless?rate.replace('волну','портал').replace('каждую','каждый').replace('4-ю','4-й').replace('2-ю','2-й'):rate
 }
 function enemyPage(){
  const tabs='<div class="grid grounds">'+worlds.map((w,i)=>btn('fieldWorld',w[0],i===fieldWorld?'on':'',i)).join('')+'</div>';
  const row=(icon,name,desc,color)=>'<div class="legendLine">'+img(icon)+'<div><b style="color:'+color+'">'+name+'</b><p>'+desc+'</p></div></div>';
  const w=fieldWorld,all=enemyRoles.map(([name,desc],i)=>row(foes[w][i],name,desc,i===1?gold:ivory)).join('');
- const endless=game?.mode===2;
- const fieldGuide='<div class="panel bookEnemies"><h3>На арене</h3>'+
+ const {rush,siege,endless}=fieldMode();
+ const fieldGuide='<div class="panel bookEnemies"><h3>На арене</h3>'+(rush?
+  row(Garage.chest[0],'Сундук каждые 10 с','Иди по указателю. Забери одну вещь с дополнительным процентным бонусом. Во время прокрутки бой стоит на паузе.',gold)+
+  row(crest,'Натиск с 05:00','В 05:00 награда за забег удвоится. Начиная с 05:10 каждые 10 с удваиваются скорость, здоровье и сила врагов, а также множитель Искр.','#ff8794'):
   landmarks.map((a,k)=>row(stationArt[k],a.name,'Останься в круге '+seconds(a.time)+' · '+a.reward,a.color)).join('')+
-  row(hoardCrown,'Хранитель сундука','В каждой пятой волне найди золотую корону. Подойди, чтобы разбудить хранителя. Подбери сундук с редкой вещью, 25 монетами и 2 мутагенами.','#ffd068')+
-  row(arches[0][0],'Бесконечный режим','Портал появляется на каждой третьей волне. На поиск даётся 32 с. Иди по стрелке. После встречи со стражем таймер поиска остановится. Как только страж погибнет, магазин откроется сам.','#dbaaff')+'</div>';
+  (endless?row(hoardCrown,'Хранитель сундука','Каждую пятую волну ищи золотую корону. Подойди и победи хранителя. Сундук даёт редкую вещь, 25 монет и 2 мутагена.','#ffd068')+
+  row(arches[0][0],'Портал','Каждую третью волну на поиск даётся 32 с. Следуй за стрелкой. При встрече со стражем таймер остановится. Победи его, чтобы открыть магазин.','#dbaaff'):''))+'</div>';
  return tabs+fieldGuide+'<div class="panel bookEnemies">'+
-  row(batterySight,'Наводчик','Появляется с 6-й волны. Уйди с сиреневой линии или убей стрелка. Его прицел, снаряды и огонь исчезнут.','#dfadff')+
-  row(gearIcon(0,26),'Элитный миномётчик','Элита приходит с 5-й волны бесконечного режима, с 10-й в кампании и с 20-й в путешествии. С 11-й волны следи за прицелом. После взрыва красный круг горит 3,64 с. Внутри нельзя лечиться. На «Прогулке» вместо огня узкий голубой луч. Он бьёт 5,4 с и не мешает лечению.','#ffab73')+
+  row(batterySight,'Наводчик',(rush?'Появляется после 02:30. ':'Появляется с 6-й волны. ')+'Уйди с сиреневой линии или убей стрелка. Его прицел, снаряды и огонь исчезнут.','#dfadff')+
+  (rush||siege?row(crest,'Элита',rush?'Усиленные противники появляются с 02:30.':'Усиленные противники появляются с шестой волны.',gold):
+  row(gearIcon(0,26),'Элитный миномётчик',(endless?'Элита приходит с 5-й волны. ':'')+'С 11-й волны следи за прицелом. После взрыва красный круг горит 3,64 с. Внутри нельзя лечиться. На «Прогулке» вместо огня узкий голубой луч. Он бьёт 5,4 с и не мешает лечению.','#ffab73')+
   row(gearIcon(0,items.findIndex(it=>it[0]==='ember')),'Перегрев','После 1,7 с в огне или под лучом попадания усиливаются. Уклонение от них не сработает, защита поможет вполовину. Шаг в сторону сразу сбрасывает перегрев.','#ff756a')+
-  row(powderKeg,'Огонь на опережение','Фиолетовая полоса отрезает путь. Сверни или задержись между полосой и кругом, пока не упал снаряд.','#d7abff')+
-  row(crest,'Вожак','Крупная корона и полоска здоровья. Он быстрее и сильнее. За победу даёт 5 опыта и 6 монет.','#ffc557')+
+  row(powderKeg,'Огонь на опережение','Фиолетовая полоса отрезает путь. Сверни или задержись между полосой и кругом, пока не упал снаряд.','#d7abff'))+
+  row(crest,'Вожак','Крупная корона и полоска здоровья. Он быстрее и сильнее.'+(siege?'':' За победу даёт 5 опыта и 6 монет.'),'#ffc557')+
   all+species.slice(1).map(([title,kind,band,hp,speed,tone,tip],i)=>row(wildSheets[w][i+1][0],title,tip,tone)).join('')+
   '<h3>Особенности элиты</h3>'+traits.slice(1).map(([title,tone,tip])=>row(crest,title,tip,tone)).join('')+
-  row(titanSheets[w][0][1],worlds[w][2]+' · '+bossCueNames[w],bossWays[w]+' При половине здоровья ускоряется.'+(endless?' Страж выходит при приближении к порталу.':' Босс приходит на каждой пятой волне.'),worlds[w][3])+'</div>'+(endless?'':
+  (rush?'':row(titanSheets[w][0][1],worlds[w][2]+' · '+bossCueNames[w],bossWays[w]+' При половине здоровья ускоряется.'+(endless?' Страж выходит при приближении к порталу.':' Босс приходит на каждой пятой волне.'),worlds[w][3]))+'</div>'+(endless||rush?'':
   '<h2>Волны</h2><p>Первые 5 волн враги атакуют вблизи. Первым стреляет босс на 5-й волне. С 6-й действует обычный цикл.</p><div class="panel rotation">'+formations.map(([title,desc],i)=>{
-   const n=Array.from({length:10},(_,k)=>k+1).filter(k=>formationFor(k+10)===i).join(' / ');
+   const n=Array.from({length:10},(_,k)=>k+1).filter(k=>formationFor(siege?k:k+10)===i).join(' / ');
    return '<div><b>'+title+' · '+n+'</b><p>'+desc+'</p></div>'
-  }).join('')+'<p>Цикл повторяется каждые 10 волн. В движении оружие и установки ищут ближайшего врага в секторе 120° по ходу бега. Если впереди пусто или ты стоишь, они целятся в ближайшего вокруг.</p></div>')
+  }).join('')+'<p>'+(siege?'После десятой волны в магазине можно завершить осаду. ':'Цикл повторяется каждые 10 волн. ')+'В движении оружие и установки ищут ближайшего врага в секторе 120° по ходу бега. Если впереди пусто или ты стоишь, они целятся в ближайшего вокруг.</p></div>')
 }
 function riskPage(p){
+ const {rush,siege,endless}=fieldMode();
+ const unit=rush?'минуту':endless?'портал':'волну',length=rush?5:siege?10:20;
  const value=game?.difficulty??cfg.difficulty,pc=n=>Math.round(n*100)+'%';
  const details=[
   'Дольше видно прицел. Враги медленнее, а их удары слабее.',
@@ -139,11 +152,11 @@ function riskPage(p){
   'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
  ];
  return '<p>Показатели врагов по сравнению с «Охотой». Выбор действует до конца забега. Вдвоём сложность задаёт хозяин комнаты.</p>'+
-  difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за волну':'')+'</strong></div>'+
+  difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за '+unit:'')+'</strong></div>'+
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
-   '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+sparkRate(i)+' · '+waveSparks(20,i)+' за 20 волн</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' этапов'+'</small>':'')+
+   '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+stageRate(i)+' · '+waveSparks(length,i)+' за '+length+(rush?' минут до множителя':endless?' порталов':' волн')+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' этапов'+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
-  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Кампания и путешествие</h3><p>После боя у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За монеты и опыт ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Разгон</h3><p>Вместо магазинов здесь сундуки с усиленными предметами и немедленный выбор при повышении уровня. Каждые 10 секунд натиска после пятой минуты удваивают множитель Искр.</p><h3>Осада</h3><p>По одному усилению после каждой из десяти минутных волн. В конце волны у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За оставшиеся монеты ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
 }
 function fieldPage(tab){
  fieldTab=tab;
@@ -156,9 +169,10 @@ function fieldPage(tab){
 }
 function pickDanger(){
  const choice=difficulties.map((v,i)=>'<button class="'+(cfg.difficulty===i?'chosenRisk':'')+'" data-go="difficulty" data-n="'+i+'" aria-pressed="'+(cfg.difficulty===i)+'" style="--risk:'+v.color+'">'+v.name+'</button>').join('');
- return '<div class="row riskLabel">'+btn('fieldOpen','Сложность ›','learnClass',3)+btn('fieldOpen',img(itemSprites[8])+' Сборки и враги ›','learnClass',0)+'</div><div class="bar riskPick">'+choice+'</div><div class="yieldLine">'+sparkArt()+' Искры · '+(cfg.mode===2?sparkRate(cfg.difficulty).replace('за волну','за портал').replace('4-ю','4-й').replace('2-ю','2-й'):sparkRate(cfg.difficulty))+'</div>'
+ return '<div class="row riskLabel">'+btn('fieldOpen','Сложность ›','learnClass',3)+btn('fieldOpen',img(itemSprites[8])+' Сборки и враги ›','learnClass',0)+'</div><div class="bar riskPick">'+choice+'</div><div class="yieldLine">'+sparkArt()+' Искры · '+stageRate(cfg.difficulty)+'</div>'
 }
 function shopForecast(p){
+ if(game.siege&&game.wave>=game.max)return '<p class="center">Все десять волн пройдены. Можно завершить осаду.</p>';
  if(game.mode===2){
   const w=worlds[mod(game.start+Math.floor(game.wave/10),worlds.length)];
   return btn('fieldOpen',img(arches[2][0])+'<div><b style="color:#8bffe0">'+w[0]+' · Угроза '+Math.max(game.wave+1,game.d)+'</b><p>Бой продолжится с того же места. Следующий портал через '+(huntClock(game)?waitClock(game.t,game.route.next):game.route?gateRest+' с':'1:04')+'.</p></div><span>›</span>','forecast',2)

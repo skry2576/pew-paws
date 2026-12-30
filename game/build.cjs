@@ -4,7 +4,7 @@ const pack=k=>'data:image/png;base64,'+fs.readFileSync(path.join(__dirname,k+'.p
 const web=process.argv.includes('--web');
 if(web&&process.argv.includes('--android'))throw Error('Choose one platform');
 const tracks=['','sugar','clockwork','sector'].map(k=>k&&fs.readFileSync(path.join(__dirname,'music',k+'.mp3')).toString('base64'));
-const core=['data','game','art','sprites','bestiary','cast','looks','trinkets','wear','particles','crew','arsenal','field','scene','ui','display','supplies','tactics','progress','treeView','mobile','audio','client',...(web?['web']:[])].map(k=>read(k+'.js')).join('\n').replace('/* MUSIC */[]',()=>JSON.stringify(tracks));
+const core=['data','game','art','sprites','bestiary','cast','looks','trinkets','wear','particles','crew','convoy','dojo','arsenal','field','scene','ui','display','supplies','tactics','progress','treeView','mobile','audio','client',...(web?['web']:[])].map(k=>read(k+'.js')).join('\n').replace('/* MUSIC */[]',()=>JSON.stringify(tracks));
 new Function(core);
 let html=read('index.html');
 if(web)html=html.replace('<script>',()=>read('web.html')+'\n<script>');

@@ -80,8 +80,8 @@ const stationArt=landmarks.map(({color},i)=>make(32,32,(R,E,L)=>{
 
 // Darken the unplayable area and run a dotted rail along its four edges.
 // Only the portion visible in the camera is painted.
-function perimeter(c,ox,oy,w,h){
- const m=fieldLo-17,M=fieldHi+17;
+function perimeter(c,ox,oy,w,h,radius=fieldHalf){
+ const m=320-radius-17,M=320+radius+17;
  for(let j=0;j<2;j++){
   const cx=j?oy:ox,cy=j?ox:oy,w0=j?h:w,h0=j?w:h;
   c.save();if(j)c.transform(0,1,1,0,0,0);
@@ -195,9 +195,9 @@ function drawChests(c,clock,t,visible){
  }
 }
 function huntArrow(c,g,p,ox,oy,w,h,z){
- const clock=huntClock(g);if(!clock||p.hp<=0)return;
- const box=clock.chests.reduce((a,e)=>!a||dist(e,p)<dist(a,p)?e:a,null);
- const target=box||clock.lair||g.en.find(e=>e.hoarder&&e.hp>0);
+ const clock=huntClock(g);if((!clock&&!g.rush)||p.hp<=0)return;
+ const box=(g.crates||clock.chests).reduce((a,e)=>!a||dist(e,p)<dist(a,p)?e:a,null);
+ const target=box||clock?.lair||g.en.find(e=>e.hoarder&&e.hp>0);
  if(!target)return;
  const dx=target.x-ox,dy=target.y-oy,n=Math.max(Math.abs(dx*z)/(w*.327),Math.abs(dy*z)/(h*.232));
  if(n<1.07)return;
@@ -207,10 +207,16 @@ function huntArrow(c,g,p,ox,oy,w,h,z){
   line(c,12,s*8,21,0,ink,8);line(c,12,s*8,21,0,gold,4)
  }
  c.restore();oval(c,0,0,14,14,ink);ring(c,0,0,14,'#ffe496',2);
- pic(c,box?trophyBox:hoardCrown,0,0,.65);c.restore()
+ pic(c,g.rush?Garage.chest[0]:box?trophyBox:hoardCrown,0,0,.65);
+ if(g.rush){const gap=Math.round(dist(p,box));boxLabel(c,0,24,gap)}
+ c.restore()
 }
 
+function boxLabel(c,x,y,gap){
+ box(c,x-20,y-8,40,16,'#1c122fe8');print(c,String(gap),x,y,12,'#ffe59a')
+}
 function fieldObjects(c,g,p,t,visible,full){
+ if(g.rush)for(const prize of g.crates)if(visible(prize))Garage.crate(c,prize,t);
  const gate=g.route?.portal;
  if(gate&&visible(gate)){
   const x=Math.round(gate.x),y=Math.round(gate.y),i=gate.state,col=portalTones[i][2];
@@ -259,7 +265,7 @@ function fieldMap(c,g,p,width,height){
   box(c,4,4+i*20,80,1,'#7059878f');box(c,4+i*20,4,1,80,'#7059878f')
  }
  function radar(a){
-  if(!p.solo)return [a.x,a.y].map(n=>Math.round(6+(n-fieldLo)*76/(2*fieldHalf)));
+  if(bounded(p))return [a.x,a.y].map(n=>Math.round(44+(n-320)*38/mapHalf(p)));
   const dx=a.x-p.x,dy=a.y-p.y,scale=36/Math.max(990,Math.abs(dx),Math.abs(dy));
   return [44+Math.round(dx*scale),44+Math.round(dy*scale)]
  }
@@ -279,6 +285,7 @@ function fieldMap(c,g,p,width,height){
  if(gate)pin(gate,4,portalTones[gate.state][2]);
  const clock=huntClock(g);
  if(clock?.lair)pic(c,hoardCrown,...radar(clock.lair),.38);
+ if(g.rush)for(const prize of g.crates)pin(prize,0,'#ffd04c');
  if(clock)for(const box of clock.chests)pic(c,trophyBox,...radar(box),.36);
  for(const e of g.en)if(e.boss&&e.hp>0)pin(e,5,e.hoarder?gold:'#ff7884');
  const [px,py]=radar(p);

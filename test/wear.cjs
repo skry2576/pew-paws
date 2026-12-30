@@ -2,9 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=k=>fs.readFileSync(path.join(__dirname,'../game/'+k+'.js'),'utf8');
 const render=read('wear');
-const {hero,Game,items,training,heroes,mutations,kitPlan,actionCount,validGift,wearIndex,talentMax,fitsClass,garment,rodTip,bodyParts}=new Function(
+const {hero,Game,items,training,heroes,mutations,kitPlan,actionCount,aidStart,validGift,wearIndex,talentMax,fitsClass,garment,rodTip,bodyParts}=new Function(
  read('data')+'\n'+read('game')+'\n'+render.slice(render.indexOf('const headHeights='),render.indexOf('function weaveColors('))+
- '\nreturn {hero,Game,items,training,heroes,mutations,kitPlan,actionCount,validGift,wearIndex,talentMax,fitsClass,garment,rodTip,bodyParts}')();
+ '\nreturn {hero,Game,items,training,heroes,mutations,kitPlan,actionCount,aidStart,validGift,wearIndex,talentMax,fitsClass,garment,rodTip,bodyParts}')();
 const all=items.map((_,i)=>i).filter(validGift),full=mutations.map((_,i)=>i);
 const badges=training.map((_,j)=>items.length+j);
 const gear=p=>kitPlan(p).copies.map(q=>q.id);
@@ -32,8 +32,8 @@ const check=(p,plan)=>{
 };
 let sets=0,total=0;
 for(let h=0;h<heroes.length;h++){
- const cfg={h,g:0,mount:0,mode:0,world:0},g=new Game(cfg,[cfg]),p=g.ps[0];
- const ids=all.filter(i=>fitsClass(h,i));assert.equal(ids.length,215);
+ const cfg={h,g:0,mount:0,mode:0,world:0},g=h===1?new Game(cfg,[cfg]):Game.solo({...cfg,mode:1}),p=g.ps[0];
+ const ids=all.filter(i=>fitsClass(h,i)&&(p.trio||i<aidStart));assert.equal(ids.length,h===1?215:231);
  const expected=[],talents=[0,1,2].map(j=>actionCount+h*3+j);
  for(const id of ids){
   const [key,,,,cap]=items[id];
@@ -45,7 +45,7 @@ for(let h=0;h<heroes.length;h++){
    if(expected.length<=50||expected.length%20===0)check(p,kitPlan(p))
   }
  }
- assert.equal(expected.length,504);
+ assert.equal(expected.length,h===1?504:520);
  p.spare=3;
  g.action(0,'points');
  for(let j=0;j<3;j++){g.action(0,'talent',j);expected.push(talents[j])}

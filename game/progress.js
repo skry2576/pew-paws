@@ -56,7 +56,7 @@ function invest(kind,n){
  if(kind==='perk'){
   const s=pathSchool,total=schoolRanks(account,h,s),g=schoolGear(h,s)[gearRanks.indexOf(total)];
   if(h===3&&total===5)treeNotice(account.fields.length===2&&account.fields.includes(s)?fieldCombos[fieldKey(account)][0]:fieldTraits[s][1]);
-  else if(g!==undefined&&availableGuns(h)>before)treeNotice('Открыто · '+arsenal(h)[g].name);
+  else if(g!==undefined&&availableGuns(h)>before)treeNotice('Открыто · '+rackUI(h)[g].name);
   else if(account.perks[h][n]===rankLimit)treeNotice('Пассивка изучена · 5/5')
  }
  if(kind==='core'&&account.core[n]%rankLimit===0)treeNotice('Ядра за перерождение · '+prestigeGain(account));
@@ -102,10 +102,10 @@ function basePage(echo=false){
  const n=prestigeGain(account),kind=echo?'echo':'core',ranks=account[kind];
  const link=n?btn('reform','Переродиться · +'+costArt(n,true),'gold ascend'):
   '<p>Собери 5 рангов в одной ветви «Базы». Каждый полный узел даёт ядро при перерождении.</p>';
- const rules='<details class="yieldInfo"><summary>Как получать Искры</summary><p>За волны, с шансом 1% за каждого побеждённого врага и по одной за каждые 500 заработанных за забег монет. Покупки не мешают накоплению. Продажа оружия не считается.</p>'+
-  difficulties.map((a,i)=>'<div class="row"><b style="color:'+a.color+'">'+a.name+'</b><span>'+waveSparks(20,i)+' за 20 волн</span></div>').join('')+'</details>';
+ const rules='<details class="yieldInfo"><summary>Как получать Искры</summary><p>За каждую полную минуту «Разгона», волну «Осады» или портал «Бесконечности». В натиске «Разгона» вся награда удваивается каждые 10 с, начиная с 05:00. Ещё по одной с шансом 1% за каждого побеждённого врага и по одной за каждые 500 заработанных за забег монет. Покупки не мешают накоплению. Продажа оружия не считается.</p>'+
+  difficulties.map((a,i)=>'<div class="row"><b style="color:'+a.color+'">'+a.name+'</b><span>'+waveSparks(20,i)+' за 20 этапов</span></div>').join('')+'</details>';
  const labels=echo?echoNames:baseNames,colors=['#91f3c1','#ff9b84','#ffda77'];
- const glyphs=echo?[itemSprites[5],talentPins[cfg.h][1],itemSprites[7]]:[itemSprites[5],itemSprites[0],coinSprite];
+ const glyphs=echo?[itemSprites[5],talentArt(cfg.h,1),itemSprites[7]]:[itemSprites[5],itemSprites[0],coinSprite];
  const units=echo?echoStat:['к максимуму здоровья','урона при каждом пятом попадании, раз в 0,6 с','монет в начале забега'];
  const nodes=[],limit=echo?Number.MAX_SAFE_INTEGER:baseLimit;
  for(let k=0;k<3;k++){
@@ -145,14 +145,14 @@ function finalTalent(h,k,rank){
 }
 let lesson=-1;
 function talentMap(p){
- const h=p.h,tree=skillTrees[h],nodes=[];
+ const h=p.h,tree=talentUI(p),nodes=[];
  for(let k=0;k<3;k++){
   const rank=talent(p,k);
   for(let j=1;j<=Math.min(rank+2,talentMax);j++){
    const id=k*10+j;
    nodes.push({id,k,j,title:tree[k][0]+' '+numerals[j-1],type:heroes[h][1],short:numerals[j-1],
     x:180+(k-1)*[0,95,137,112,73][j],y:[0,96,174,253,325][j]+(k===1?10:0),
-    color:talentColors[j-1],kind:'basic',icon:talentPins[h][k],owned:j<=rank,ready:j===rank+1,parents:[j>1?id-1:-1]})
+    color:talentColors[j-1],kind:'basic',icon:talentArt(h,k),owned:j<=rank,ready:j===rank+1,parents:[j>1?id-1:-1]})
   }
  }
  const planned=currentPlan(h)?.skill;
@@ -250,9 +250,9 @@ function pickCrew(i){
 function gunTree(){
  const h=cfg.h,s=pathSchool,[name,color,sigil]=schools[s],nodes=[],ranks=account.perks[h];
  const scores=schoolRanks(account,h,s),gear=schoolGear(h,s),active=account.using[h];
- const next=gear.findIndex(g=>!ownsGun(h,g)),rack=arsenal(h);
- const icons=[itemSprites[0],sigils[sigil],itemSprites[25],itemSprites[21],itemSprites[38],talentPins[h][1],
-  ...[1,2,3,4].map(k=>sigils[schools[otherSchool(s,k)][2]]),talentPins[h][0],itemSprites[4],itemSprites[5],itemSprites[21],itemSprites[32]];
+ const next=gear.findIndex(g=>!ownsGun(h,g)),rack=rackUI(h);
+ const icons=[itemSprites[0],sigils[sigil],itemSprites[25],itemSprites[21],itemSprites[38],talentArt(h,1),
+  ...[1,2,3,4].map(k=>sigils[schools[otherSchool(s,k)][2]]),talentArt(h,0),itemSprites[4],itemSprites[5],itemSprites[21],itemSprites[32]];
  const lanes=['Удары','Стихии','Защита'],colors=[color,'#b29aff','#65e4c5'];
  const distance=new Map();
  for(let k=0;k<perkSize;k++){
@@ -276,7 +276,7 @@ function gunTree(){
  const reward=next<0?'Все образцы открыты':img(armArt(h,gear[next]))+rack[gear[next]].name+' · ещё '+Math.max(0,gearRanks[next]-scores)+' ур.';
  const options=Array.from({length:3},(_,i)=>s*3+i).filter(i=>ownsStyle(account,h,i));
  const style=options.length?'<details class="perkStyles"><summary>Стиль · '+(active<0?'выбрать':styleNames[h][active])+'</summary>'+
-   options.map(i=>btn('equipStyle',(i===active?'✓ ':'')+styleNames[h][i],i===active?'on':'',i===active?-1:i)+'<p>'+styleTriggers[h][i%3]+'</p>').join('')+'</details>':'';
+   options.map(i=>btn('equipStyle',(i===active?'✓ ':'')+styleNames[h][i],i===active?'on':'',i===active?-1:i)+'<p>'+styleTrigger(h,i%3)+'</p>').join('')+'</details>':'';
  const details='<section class="armDetail treePanel rankPanel" style="--tint:'+v.color+'">'+
   '<div class="row"><small>'+v.type+' · '+mode+'</small><span class="perkGift">'+reward+'</span></div>'+
   '<div class="row"><h2>'+v.title+'</h2>'+bar+'</div><p>'+tint(v.desc)+'</p>'+(h===3?fieldSummary(s,scores):'')+style+action+'</section>';
@@ -286,19 +286,19 @@ function gunTree(){
 function skinPage(){
  const h=cfg.h,n=skinPeek,unlocked=ownedLook(account,h,n),selected=n===cfg.looks[h],j=goalForSkin(h,n);
  const i=challengeStyle[h],g=styleGear(h,i);
- const description=j===1?'Включи стиль «'+styleNames[h][i]+'» и пройди 20 волн за один забег, сохраняя в арсенале «'+arsenal(h)[g].name+'».':
+ const description=j===1?'Включи стиль «'+styleNames[h][i]+'» и пройди 20 порталов за один забег, сохраняя в арсенале «'+rackUI(h)[g].name+'».':
   lookGoals[j]?.[1]||'Стартовый облик героя.';
  const max=[20,20,40,20,4][j]||1,v=unlocked?max:Math.min(max,account.records[h][j]||0);
  const portraits=Array.from({length:6},(_,v)=>'<button data-go="viewSkin" data-n="'+v+'" class="'+(v===n?'on ':'')+(ownedLook(account,h,v)?'':'locked')+'" aria-label="'+suitName(h,v)+'">'+img(Wardrobe.portrait(h,v))+(ownedLook(account,h,v)?'':img(lockIcon))+'</button>').join('');
  return '<div class="row treeTotals"><b>'+heroes[h][0]+'</b><span>Облики · '+(account.owned[h].toString(2).split('1').length-1)+' / 6</span></div>'+
   '<div class="closet">'+portraits+'</div><div class="awardStage"><canvas id="skinPreview" width="320" height="146"></canvas><h2>'+suitName(h,n)+'</h2></div>'+
-  '<article class="pathLane awardGoal"><div class="row"><b>'+(lookGoals[j]?.[0]||'Начало пути')+'</b><span>'+(unlocked?'Открыто':v+' / '+max)+'</span></div>'+
+  '<article class="pathLane awardGoal"><div class="row"><b>'+(lookGoals[j]?.[0]||'Начало пути')+'</b><span>'+(unlocked?'Открыто':j===0?Math.floor(100*v/max)+'%':v+' / '+max)+'</span></div>'+
   '<div class="goalBar"><i style="width:'+(v*100/max)+'%"></i></div><p>'+description+'</p>'+
   (unlocked?btn('dressSkin',selected?'Надето':'Надеть облик','gold',n,selected):j===1?btn('trackLook','Показать ветку','',i):'')+'</article>'
 }
 function drawSuit(){
  const cv=$('#skinPreview');if(!cv)return;
- const c=cv.getContext('2d'),q=hero(config(),0);
+ const c=cv.getContext('2d'),q=demoHero();
  q.skin=skinPeek;q.motion=0;q.x=0;q.y=0;
  const k=q.h===3?2.25:Math.min(2.12,103/roofFor(q));
  c.imageSmoothingEnabled=false;
@@ -323,7 +323,7 @@ function showPath(stay=false){
 function weaponChoices(h,g){
  const ids=armPage<0?Array.from({length:10},(_,i)=>i):mainGear(h,armPage);
  const button=i=>ownsGun(h,i)?armButton('gun',h,{g:i,r:0},i,i===g):
-    '<button class="locked" data-go="lockArm" data-n="'+i+'" aria-label="Открыть ветку · '+arsenal(h)[i].name+'">'+img(armArt(h,i))+img(lockIcon)+'</button>';
+    '<button class="locked" data-go="lockArm" data-n="'+i+'" aria-label="Открыть ветку · '+rackUI(h)[i].name+'">'+img(armArt(h,i))+img(lockIcon)+'</button>';
  let out=schoolTabs(armPage,'rackPage')+'<div class="picks rackPick'+(armPage<0||ids.length===5?'':' schoolRack')+'" aria-label="'+armLabel(h)+'">'+
   ids.filter(i=>i<10||h===3||designDepth(i)<=weaponHorizon(h,i)).map(button).join('')+'</div>';
  if(h===3&&armPage>=0){

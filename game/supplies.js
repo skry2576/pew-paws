@@ -25,7 +25,7 @@ function hudExtras(p,boss){
  const {t,lab,time}=game,points=$('#points'),dock=$('#fieldMail');
  const alert=p.spare>0&&t-p.levelAt<2.55,amt=pointText(p.spare);
  const buttonId=p.spare+'-'+p.lv+'-'+alert;
- points.hidden=!!game.collection||!p.spare||p.hp<=0;dock.classList.toggle('bossUp',!!boss);
+ points.hidden=!!game.rush||!!game.siege||!!game.collection||!p.spare||p.hp<=0;dock.classList.toggle('bossUp',!!boss);
  if(points.dataset.key!==buttonId){
   points.dataset.key=buttonId;
   points.className=alert?'newPoint':'';
@@ -53,7 +53,7 @@ function hudExtras(p,boss){
   if(k===3){text=mutations[i][1];color=mutations[i][3];icon=anatomy[i]}
   if(k===4){text=coursesFor(p.h)[i][1]+' · '+rarities[r];color=tiers[r];icon=itemSprites[training[i][4]]}
   if(k===5){text='Загадка · '+surpriseName(p.h,i);color=artifacts[15][3];icon=artifactIcons[15]}
-  if(k===7){text=capstone(p,i)?'IV · '+engineerFinal[i][0]:skillTrees[p.h][i][0]+' · '+numerals[r];color=talentColors[r];icon=talentPins[p.h][i]}
+  if(k===7){text=capstone(p,i)?'IV · '+engineerFinal[i][0]:talentUI(p)[i][0]+' · '+numerals[r];color=talentColors[r];icon=talentArt(p.h,i)}
   if(k===8){text=gearList(p.h)[i][1]+' · спасение';color=tiers[redTier];icon=gearIcon(p.h,i)}
   if(k===6){text='Компенсация · +'+i;color=gold;icon=coinSprite}
  }else if(lab&&!lab.open&&game.wave===1&&time>5&&time<8){
@@ -64,21 +64,30 @@ function hudExtras(p,boss){
   badge.dataset.note=text;badge.style.color=color;badge.innerHTML=img(icon)+'<span>'+text+'</span>'
  }
 }
+function ruleDescription(key,desc,rush,solo){
+ if(rush&&key==='kin')return 'Каждые 30 секунд вплоть до натиска выбирается один вид обычных врагов.';
+ if(rush&&key==='evolution')return 'Каждые 30 секунд вплоть до натиска враги получают одно усиление.';
+ if(rush&&key==='sacrifice')return 'Предметы с врагов выпадают чаще. Сундуки появляются в обычном темпе.';
+ if(solo&&key==='honor')return 'Все новые враги становятся элитными с 6-й волны «Осады», с 02:30 в «Разгоне» и с 5-й волны «Бесконечности». Они дают больше наград, получают +45% здоровья и +20% урона.';
+ return desc
+}
 function ruleScreen(stay=false){
- const count=countRules(cfg.rules),rows=artifacts.map(([k,title,desc,col],i)=>{
+ const count=countRules(allowedRules()),rush=setupType==='solo'&&cfg.mode===0,rows=artifacts.map(([k,title,desc,col],i)=>{
+  if(rush&&rushRulesOff.includes(k))return '';
+  desc=ruleDescription(k,desc,rush,setupType==='solo');
   const on=!!(cfg.rules&Rule[k]);
   const legend=i===19&&validGift(cfg.legacy)?'<small>Сейчас · '+gearList(cfg.h)[cfg.legacy][1]+'</small>':'';
   return '<button class="ruleCard'+(on?' chosen':'')+'" aria-pressed="'+on+'" data-go="rule" data-n="'+i+'" style="--tone:'+col+'">'+
    img(artifactIcons[i])+'<div><strong>'+title+'</strong><p>'+tint(desc)+'</p>'+legend+'</div><span>'+(on?'✓':'+')+'</span></button>'
  }).join('');
  show('artifacts',top('Артефакты','rulesDone')+
-  '<div class="rulesBar row"><b>Выбрано '+count+' / '+artifacts.length+'</b>'+btn('clearRules','Сбросить','flat',0,!count)+'</div>'+
+  '<div class="rulesBar row"><b>Выбрано '+count+' / '+(artifacts.length-(rush?rushRulesOff.length:0))+'</b>'+btn('clearRules','Сбросить','flat',0,!count)+'</div>'+
   '<p class="ruleIntro">Меняют правила всего забега. Можно сочетать любые. В кооперативе выбор ведущего действует на обоих.</p><div class="stack">'+rows+'</div>'+
   '<div class="bottom">'+btn('rulesDone',count?'ГОТОВО · '+count:'БЕЗ АРТЕФАКТОВ','gold cta')+'</div>','rulePage',stay)
 }
 function activeRules(p){
  if(!game.rules)return '';
- const bits=artifacts.map(([k,title,desc,a],i)=>hasRule(game,k)?'<div class="miniRule">'+img(artifactIcons[i])+'<div><b style="color:'+a+'">'+title+'</b><p>'+tint(desc)+'</p></div></div>':'').join('');
+ const bits=artifacts.map(([k,title,desc,a],i)=>hasRule(game,k)?'<div class="miniRule">'+img(artifactIcons[i])+'<div><b style="color:'+a+'">'+title+'</b><p>'+tint(ruleDescription(k,desc,game.rush,game.trio))+'</p></div></div>':'').join('');
  let foot='';
  if(hasRule(game,'evolution'))foot+='<p>У врагов · '+enemyGifts.map((x,i)=>x+' ×'+game.evolution[i]).join(' · ')+'</p>';
  if(hasRule(game,'enigma'))foot+='<p>Следующее умение · '+surpriseName(p.h,p.surprise)+'</p>';
@@ -88,7 +97,7 @@ function activeRules(p){
 function dressedPreview(p,extra=-1,focus=-1){
  const cv=$('#outfit');if(!cv)return;
  const d=cv.getContext('2d'),mut=extra<0||mutated(p,extra)?p.mutations:[...p.mutations,extra];
- const q={...p,face:1,hp:Math.max(1,p.hp),x:0,y:0,inv:0,walk:0,motion:0,special:0,mutations:mut,mount:0,ws:[],focus};
+ const q={...p,convoy:false,face:1,hp:Math.max(1,p.hp),x:0,y:0,inv:0,walk:0,motion:0,special:0,mutations:mut,mount:0,ws:[],focus};
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,start=performance.now();
  const backdrop=sheet(320,148),c=backdrop.getContext('2d');
  const tone=extra<0?heroes[p.h][4]:mutations[extra][3];
@@ -127,8 +136,8 @@ function equipmentPanel(id=-1,stay=false){
  const heading=heroes[p.h][0]+' · '+suitName(p.h,p.skin);
  function details(i){
   if(i>=actionCount){
-   const j=(i-actionCount)%3,[name,,effect]=skillTrees[p.h][j],rank=talent(p,j);
-   return [name+' '+numerals[rank-1],effect(rank)+(capstone(p,j)?' · '+engineerFinal[j].join('. '):''),talentPins[p.h][j],talentColors[rank-1],heroes[p.h][1]]
+   const j=(i-actionCount)%3,[name,,effect]=talentUI(p)[j],rank=talent(p,j);
+   return [name+' '+numerals[rank-1],effect(rank)+(capstone(p,j)?' · '+engineerFinal[j].join('. '):''),talentArt(p.h,j),talentColors[rank-1],heroes[p.h][1]]
   }
   if(i<items.length){
    const [key,name,desc,,,r]=gearList(p.h)[i];return [name+' ×'+p.it[key],desc,gearIcon(p.h,i),tiers[r],rarities[r]]
@@ -139,7 +148,7 @@ function equipmentPanel(id=-1,stay=false){
  let html=top('Снаряжение','inspectDone')+'<div class="kitTop"><h3>'+heading+'</h3>'+outfitView;
  if(id>=0){
   const [title,desc,icon,color,type]=details(id);
-  html+='<div class="miniRule panel">'+img(icon)+'<div><strong style="color:'+color+'">'+title+'</strong> <small>'+type+'</small><p>'+tint(desc)+'</p></div></div>'
+  html+='<div class="miniRule panel">'+img(icon)+'<div><strong style="color:'+color+'">'+title+'</strong> <small>'+type+'</small><p>'+(id<items.length?itemText(p,id,desc):tint(desc))+'</p></div></div>'
  }
  html+='</div>';
  if(id>=0){
@@ -170,7 +179,7 @@ function storeTabs(p,selected){
 function waveReceipt(p){
  if(game.mode===2)return '<div class="waveReceipt">'+serum('+'+p.mutagenWave+' с прошлого портала · '+p.mutagen+' всего')+'</div>';
  const q=p.returned;
- const haul=q&&(q.coins||q.xp)?'<span>Сбор 30% <b>+'+numText(q.coins)+' мон.</b> <b>+'+numText(q.xp)+' опыта</b></span>':'';
+ const haul=q&&(q.coins||q.xp)?'<span>Сбор 30% <b>+'+numText(q.coins)+' мон.</b>'+(game.siege?'':' <b>+'+numText(q.xp)+' опыта</b>')+'</span>':'';
  const parts=p.scrap.map((n,r)=>n?'<strong style="color:'+tiers[r]+'">'+rarities[r]+' '+numText(n/10)+'</strong>':'').filter(Boolean).join(' ');
  const built=q?.built?.length?'Собрано целых · '+q.built.length:'';
  const progress=parts||built?'<details class="partsMeter"><summary>Доли предметов · '+[parts,built].filter(Boolean).join(' · ')+'</summary>'+
@@ -251,6 +260,8 @@ function rememberItem(){
 }
 function specialBack(){
  if(hideDetail())return true;
+ if(screenName==='modes'){home();return true}
+ if(screenName==='setup'&&setupType==='solo'){modeMenu();return true}
  if(screenName==='settings'){if(game)pauseScreen();else home();return true}
  if(screenName==='paths'){closePath();return true}
  if(screenName==='rebirth'){showPath();return true}
