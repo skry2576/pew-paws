@@ -191,7 +191,7 @@ const devicePoints=p=>p.it.mech+.5*p.it.spring+(linked(p,'drive')?1:0)+
 const machineHit=(p,base)=>base*machine(p)+devicePoints(p);
 function weaponPoints(p,standing=true){
  const it=p.it;
- const runner=it.runner?clamp(Math.floor((moveSpeed(p)-heroes[p.h][7])/6),0,6)*.5:0;
+ const runner=!it.runner?0:p.rush?(runningNow(p)?wheelDamage(p):0):clamp(Math.floor(speedSurplus(p)/6),0,6)*.5;
  const life=it.bullRing?Math.min(4,Math.floor(maxhp(p)/100)):0;
  const kills=it.stoker?Math.min(8,Math.floor(Math.max(0,p.kills-(p.stokerAt??p.kills))/30)):0;
  return life+kills+it.power*.5+it.pepper+it.cannon*2+it.amplify*signalCount(it)
@@ -296,7 +296,7 @@ function onRail(p,z){
 }
 const overheatAt=1.7;
 const moveSpeed=p=>attr(p,'stridePoint')+heroes[p.h][7]*Math.max(.4,1+pace(p)*.01)+
- 6*p.it.speed+8*p.it.sock+6*p.it.soap-3*(p.it.plush+p.it.lens)+(p.escape>0?p.it.rush*12:0)+
+ shoeSpeed(p)+8*p.it.sock+6*p.it.soap-3*(p.it.plush+p.it.lens)+(p.escape>0?p.it.rush*12:0)+
  10*p.it.waders+18*Number(!!mutated(p,19))+8*(p.triggers?.channel1?.length||0);
 const eliteTarget=e=>e.boss||e.elite||e.chief||e.kind===2;
 // Each doubling after wave 20 adds one step. Smooth growth between steps.
@@ -469,9 +469,8 @@ function keepSpawnInside(e,p){
  if(Math.abs(e.x-320)>mapHalf(p))e.x=worldAt(p,2*p.x-e.x);
  if(Math.abs(e.y-320)>mapHalf(p))e.y=worldAt(p,2*p.y-e.y)
 }
-// Two distinct carried weapons of the same element landing on one enemy
-// within two seconds trigger a shared technique. A turret deployment, extra
-// pellet, duplicate in the shop or autonomous escort is never a second arm.
+// Siege and Endless retain their original, school-specific techniques.
+// Rush uses the cross-element reactions in Game.react instead.
 const pairTechniques=[
  [
   ['Угли поджигают двух соседей.',(g,p,e)=>g.transmit(p,e,0,2,142,e)],
@@ -1055,7 +1054,7 @@ class Game{
   const grade=()=>source==='rift'?(Math.random()<.20?4:3):
    Math.max(source==='captain'?1:0,rollTier(Math.min(26,2+Math.floor(rushAge(this)/18)),attr(p,'luck')+14));
   const maxed=p.traits.length>=3;
-  const eligible=maxed?p.traits.map(t=>t.id):rollableTraits(p).map((_,i)=>i);
+  const eligible=traitPool(p);
   let pool=this.pool(p).filter(i=>source!=='rift'||items[i][5]>=3);
   const loose=pool.filter(i=>!prior.some(t=>t.item===i));
   if(loose.length>=3)pool=loose;
@@ -1067,7 +1066,12 @@ class Game{
     if(item!==undefined){chosen.push({item,tier:items[item][5]});continue}
    }
    const fresh=eligible.filter(id=>!prior.some(t=>t.trait===id));
-   const id=pick(fresh.length?fresh:eligible);
+   const options=fresh.length?fresh:eligible;
+   // The first passive in a sumo chest favours an HP build. No forced
+   // choice, extra roll of rarity or fourth slot when the three are full.
+   const focus=p.h===2&&!maxed&&!chosen.some(v=>v.trait!=null)?
+    options.filter(id=>sumoPillars.has(passiveNames[id][0])):[];
+   const id=pick(focus.length?focus:options);
    chosen.push({trait:id,tier});eligible.splice(eligible.indexOf(id),1)
   }
   // A full loadout leaves only three distinct options at a captain.
@@ -1079,6 +1083,28 @@ class Game{
   }
   for(let j=2;j>0;j--){const k=Math.floor(Math.random()*(j+1));[chosen[k],chosen[j]]=[chosen[j],chosen[k]]}
   return chosen
+ }
+ // Keep the saved drum positions, rarity and free spins. Replace only
+ // offers no longer legal for this build. No RNG and no owned-item edits.
+ refreshRewards(p){
+  if(!p.rush)return;
+  const pool=this.pool(p);
+  const replacement=(id,skip=[])=>pool.find(i=>items[i][5]===items[id][5]&&!skip.includes(i));
+  for(const drops of [this.loot,this.rift?.frozen?.loot])for(const l of drops||[]){
+   if(validGift(l.item)&&!rushFits(p.h,l.item))l.item=replacement(l.item)??l.item
+  }
+  if(!rushKit(p)||!this.reel?.options)return;
+  const choices=this.reel.options,allowed=traitPool(p);
+  for(let j=0;j<choices.length;j++){
+   const {item,trait,tier}=choices[j];
+   if(item!=null){
+    if(claimable(p,item))continue;
+    const id=replacement(item,choices.map(v=>v.item));
+    if(id!=null){choices[j]={item:id,tier};continue}
+   }else if(allowed.includes(trait))continue;
+   const next=allowed.find(id=>!choices.some(v=>v.trait===id));
+   if(next!=null)choices[j]={trait:next,tier}
+  }
  }
  offerChest(p,box){
   const source=box.source||'field';
@@ -1099,7 +1125,7 @@ class Game{
   }else{
    const old=maxhp(p),id=pick.trait;
    const held=p.traits.find(t=>t.id===id);
-   if(!held&&p.traits.length===3)return;
+   if(!traitPool(p).includes(id))return;
    const entry=held||{id,points:0,rank:0,tier:0};
    entry.rank++;entry.points+=traitUnits[pick.tier];entry.tier=Math.max(entry.tier,pick.tier);
    if(!held)p.traits.push(entry);
@@ -1375,7 +1401,8 @@ class Game{
     const sentry=this.arrive(a+shift+.29*side,6,2,true,lead);
     sentry.rad=19;sentry.hp=sentry.max=Math.round(sentry.hp*1.38);
     sentry.plates=1+Math.min(2,Math.floor(threat*6));sentry.role=4;sentry.speed*=1.68;
-    sentry.intercept=true
+    sentry.intercept=true;
+    if(this.difficulty===3)sentry.cd=0
    }
   }
   if(!rangedUnlocked&&this.time>=this.nextHeavy&&this.en.length<swarmLimit&&this.kin<0){
@@ -1684,7 +1711,8 @@ class Game{
   if(p.hp<=0||p.inv>0||activeBoost(p,3))return;
   if(!searing&&(chargeItem(p,'evade',evadeCharges(p))||Math.random()<dodgePct(p)/100)){
    p.inv=.35;this.effect('float',p.x,p.y-45,powerColors.evade,0,2);
-   if(traitLevel(p,'counter'))this.bomb(p,p.x,p.y,154,dodgeBurst(p),powerColors.evade,100,'melee');
+   const surge=dodgeBurst(p);
+   if(surge>0)this.bomb(p,p.x,p.y,154,surge,powerColors.evade,100,'melee');
    if(p.it.boot)this.bomb(p,p.x,p.y,86,p.it.boot*55,powerColors.melee,180,'melee');
    if(p.it.pillow)this.restore(p,4*p.it.pillow);
    if(p.it.mantle)p.dark=1;
@@ -1779,6 +1807,63 @@ class Game{
    e.hops=Math.max(e.blight>0?e.hops:0,hops);e.blight=3.05+linger(p);e.host=p.id
   }
  }
+ // Per-target windows and per-hero cooldowns are separate for all six
+ // reactions. A single cold hit can finish four pairs but never itself.
+ react(p,e,g){
+  const s=kitSchool(p.h,g),counts=p.forceKit.schools;
+  if(!counts[s]||!p.ws.some(w=>w.g===g))return 0;
+  const marks=e.duets??=[];
+  let bonus=0;
+  for(const r of reactionsBySchool[s]){
+   if(!hasReaction(counts,r))continue;
+   const last=marks[r.index];
+   if(last?.s!==oppositeSchool(r,s)||last.until+1e-8<this.t||!this.readyAt(p,'mix_'+r.key,reactionWindow)){
+    marks[r.index]={s,g,until:this.t+reactionWindow};
+    continue
+   }
+   marks[r.index]=null;
+   const doses=e.poison>0?Math.min(5,e.doses||0):0;
+   switch(r.key){
+    case 'gas':
+     if(trialSumo(p)&&(g===3||last.g===3)&&!e.boss&&!e.warden&&!e.chief)
+      e.stasis=Math.max(e.stasis||0,.45);
+     this.effect('smoke',e.x,e.y,schools[1][1],areaAt(p,96));
+     this.blasts.push([p,e.x,e.y,96,8+2*doses,schools[0][1],0,'fire']);
+     break;
+    case 'steam':
+     this.effect('smoke',e.x,e.y,'#d4f8ff',areaAt(p,64));
+     this.blasts.push([p,e.x,e.y,64,6,'#c1ebef',0,'ice']);
+     break;
+    case 'venom':
+     this.effect('frost',e.x,e.y,'#b9ef8b',28);
+     bonus+=2+doses;
+     break;
+    case 'lock':{
+     const radius=areaAt(p,68);
+     this.effect('frost',e.x,e.y,'#b5a9ff',radius);
+     for(const q of this.en)if(q.hp>0&&dist(e,q)<radius){
+      q.ice=Math.max(q.ice||0,.4);
+      if(!q.boss&&!q.warden&&!q.chief)q.stasis=Math.max(q.stasis||0,.4)
+     }
+     break
+    }
+    case 'vortex':
+    case 'spore':{
+     const pull=r.key==='vortex',reach=areaAt(p,pull?130:90);
+     if(pull){bonus+=12;this.effect('well',e.x,e.y,schools[3][1],reach)}
+     this.nearGroup(e,pull?3:1,reach,q=>{
+      if(pull&&!q.boss&&!q.chief&&!q.warden){
+       q.knx=(e.x-q.x)*4;q.kny=(e.y-q.y)*4
+      }
+      this.effect('zap',e.x,e.y,schools[4][1],q.x,q.y);
+      this.afflict(p,q,4,0)
+     },e);
+     break
+    }
+   }
+  }
+  return bonus
+ }
  duet(p,e,g){
   const s=kitSchool(p.h,g);
   if(s<0||p.forceKit.schools[s]<2)return;
@@ -1791,9 +1876,11 @@ class Game{
  }
  onStrike(p,e,crit,g){
   if(e.hp<=0)return;
-  if(p.armory&&g>=0&&p.forceKit.pairs)this.duet(p,e,g);
-  const it=p.it,m=p.triggers||{},melee=p.h===2,marks=p.series=(p.series||0)+1;
   let extra=0;
+  if(p.armory&&g>=0&&p.forceKit.pairs){
+   if(rushKit(p))extra=this.react(p,e,g);else this.duet(p,e,g)
+  }
+  const it=p.it,m=p.triggers||{},melee=p.h===2,marks=p.series=(p.series||0)+1;
   if(trialRush(p)){
    if(it.brass&&dist(p,e)<=72)extra+=2*it.brass;
    if(it.trophy&&(e.elite||e.boss||e.warden||e.chief))extra+=4*it.trophy;
@@ -2429,6 +2516,10 @@ class Game{
     break;
    case 4:this.ignite(p,e,n*.18);if(burning&&this.readyAt(p,'clawSpread',.21))this.jumpFire(p,e,true);break;
    case 3:
+    if(trialSumo(p)){
+     if(v.nSwing%3===0)this.ignite(p,e,4);
+     break
+    }
     if(burning){stun(.6);if(!v.flash){v.flash=true;this.blasts.push([p,e.x,e.y,91,n*.52,d.color,70,'fire'])}}
     this.ignite(p,e,4);break;
    case 1:this.poison(p,e,3.4);break;
@@ -3716,20 +3807,21 @@ class Game{
   e.phase+=stride*.155;
   if(d<e.rad+9)this.damage(p,e.strikePower??((e.boss?21:e.kind===2?13:8)+this.d*.62)*e.force);
   if(e.riftGuard||e.captain)return;
-  // Only the first boss breaks the contact-only opening. This applies to
-  // early artifact copies, every difficulty, every world and both players.
-  if(this.d<rangedWave&&!(this.d===5&&e.boss))return;
+  // Nightmare's two shield bearers can wind up a visible close smash
+  // before the first ranged wave. The ground marker never follows a dodge.
+  const early=this.d<rangedWave&&!(this.d===5&&e.boss);
+  if(early&&!(e.intercept&&this.difficulty===3&&trialRush(p)))return;
   if(this.rush&&(e.kind===2||e.kind===3||e.boss||e.role===7||e.gunner||e.copy===2)&&!clearShot(this,e,p)){
    e.target=null;
    e.shoot=Math.max(.36,e.shoot||0);
    e.cd=Math.max(.24,e.cd||0);
    return
   }
-  if((e.kind===2||e.boss||e.role===7)&&e.cd<=0&&!e.target&&d<(e.boss?230:e.role===7?240:92))
+  if((e.kind===2||e.boss||e.role===7)&&e.cd<=0&&!e.target&&d<(e.boss?230:e.role===7?240:early?116:92))
    this.beginSmash(e,p,biome);
   if(e.hp<=0)return;
   if(e.target&&(e.target.t-=dt)<=0)this.endSmash(e,biome,a);
-  if(e.hp<=0)return;
+  if(early||e.hp<=0)return;
   if(e.gunner){
    if((e.shoot-=dt*e.reload)<=0&&d<330&&(this.rush||this.route||this.time+difficulties[this.difficulty].warning<this.dur))this.bombard(e,p)
   }else if(e.copy===2){

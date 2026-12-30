@@ -36,7 +36,7 @@ function verify(){
  for(let j=2;j>=0;j--){rush.action(0,'spin');assert.equal(rush.reel.free,j)}
  const end=rush.reel.options;rush.action(0,'spin');assert.equal(rush.reel.options,end);
  const index=end.findIndex(q=>q.item!==undefined),prize=end[index].item;
- assert.equal(kitBonus(p,prize),'');assert.ok(kitBonus({...p,rushV:undefined},prize));assert.equal(p.it[items[prize][0]],0);
+ assert.ok(claimable(p,prize));assert.equal(p.it[items[prize][0]],0);
  rush.action(0,'takeReward',index);rush.action(0,'takeReward',index);
  assert.equal(rush.opened,1);assert.equal(p.it[items[prize][0]],1);assert.equal(p.traits.length,0);
  jump(300-dt);assert.equal(rush.crates.length+1,29);

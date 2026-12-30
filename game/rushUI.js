@@ -16,7 +16,9 @@ const skillSeals=passiveNames.map(([key,,,icon],i)=>{
 
 function sealDesc(p,id){
  if(trialRush(p)&&id===0)return 'Сразу даёт запас HP. Он растёт каждые 20 убийств вплоть до '+titanMax(p)+'.';
- if(trialRush(p)&&id===11)return 'Каждая пара оружия одной стихии усиливает урон. Учитывается и четвёртое оружие.';
+ if(id===11)return 'Первая белая копия даёт +2% урона за каждую основную пару и +1% за каждую связку холода. Предел +12%.';
+ if(id===7)return 'При уклонении бьёт по кругу. За каждый процент уклонения первая белая копия даёт 1 урон, максимум 12.';
+ if(id===13)return 'Только на бегу. Первая белая копия даёт +1% урона за каждые 4 ед./с сверх базовой скорости. Предел +12%.';
  return passiveNames[id][2]
 }
 function buildLine(p,id){
@@ -30,13 +32,13 @@ function buildLine(p,id){
  case 'blood':return '+'+num(v)+'% урона · до +'+num(bloodLimit(p)*t)+'%';
  case 'scar':return 'Сейчас +'+num(v)+'% урона · до +'+num(t*100*scarRate(p))+'% вампиризма';
  case 'wind':return num(dodgePct(p))+'% уклонения → +'+num(dodgePct(p)*windRate(p))+'% темпа';
- case 'counter':return num(dodgePct(p))+'% уклонения → '+dodgeBurst(p)+' урона';
+ case 'counter':return num(dodgePct(p))+'% уклонения → '+dodgeBurst(p)+' урона при уклонении';
  case 'plating':return num(shieldPct(p))+'% брони → +'+num(v)+'% урона';
  case 'choir':return 'Стихий '+p.forceKit.elements+' → +'+num(choirRate(p)*t*p.forceKit.elements)+'% урона стихий';
  case 'pest':return '+'+num(marksPower(p)*t)+'% урона за эффект';
- case 'twins':return 'Пар '+p.forceKit.pairs+' → +'+num(v)+'% урона';
+ case 'twins':return 'Связок '+p.forceKit.pairs+' → +'+num(v)+'% урона';
  case 'sight':return num(critPct(p))+'% критов · сила ×'+num(critScale(p,p.h===0));
- case 'stride':return 'На бегу +'+num(Math.max(0,moveSpeed({...p,motion:1})-120)*strideRate(p)*t)+'% урона';
+ case 'stride':return 'Сверх базы '+num(speedSurplus(p))+' ед./с → +'+num(strideDamage(p,t))+'% на бегу';
  case 'rally':return 'Откат '+num(cool(p))+' с · +'+num(t*rhythmBonus(p))+'% темпа на 4 с';
  case 'space':{
   const w=p.ws[0],reach=p.h===2?meleeRange(p,{...w,bloom:6}):0;
@@ -58,6 +60,8 @@ function lifeLinks(p,q){
  delta(traitPower(q,'mass')-traitPower(p,'mass'),'% урона');
  delta(traitRegen(q)-traitRegen(p),' HP/с');
  delta(flatGuard(q)-flatGuard(p),' защиты');
+ if(p.it.bullRing)delta(Math.min(4,Math.floor(maxhp(q)/100))-Math.min(4,Math.floor(maxhp(p)/100)),' от перстня');
+ if(attr(p,'healing')||p.it.medallion)delta(recovery(q)-recovery(p)-traitRegen(q)+traitRegen(p),' HP/с от снаряжения');
  return changes.length?'<strong class="lifeLinks">↳ '+tint(changes.join(' · '))+'</strong>':''
 }
 function nextTrait(p,id,tier){
@@ -96,7 +100,14 @@ function rewardCard(p,v,j){
  }else{
   const key=items[item][0],q={...p,it:{...p.it,[key]:p.it[key]+1}};
   rebuildGear(q);
-  title=gearList(p.h)[item][1];desc=itemText(p,item)+lifeLinks(p,q);kind=fieldItem(item)?'Отряд':'Предмет'
+  title=gearList(p.h)[item][1];desc=itemText(p,item)+lifeLinks(p,q);kind=fieldItem(item)?'Отряд':'Предмет';
+  if(key==='speed')desc=tint('+'+Math.round(moveSpeed(q)-moveSpeed(p))+' ед./с к скорости бега.');
+  if(key==='speed'||key==='runner'){
+   const info=[Math.round(moveSpeed(q))+' ед./с'];
+   if(q.it.runner)info.push('Колесо +'+wheelDamage(q)+' к урону на бегу');
+   if(traitLevel(q,'stride'))info.push('С разбега +'+numText(strideDamage(q))+'%');
+   desc+='<strong class="lifeLinks">'+info.join(' · ')+'</strong>'
+  }
  }
  return btn('takeReward','<span class="drumIcon">'+img(wheelArt(p,v))+'<i>'+(j+1)+'</i></span><div><small>'+(star?'★ Сборка · ':'')+kind+' · '+rarityOf(tier)+'</small><b>'+title+'</b><p>'+desc+'</p></div><span class="prizeCheck">›</span>','item drumChoice '+tierCss(tier),j)
 }
@@ -104,10 +115,12 @@ function showDrums(p){
  const roll=game.reel,{options,free,source}=roll;
  const name=source==='rift'?'Сундук разлома':source==='captain'?'Трофей мини-босса':'Сундук №'+game.opened;
  const note=source==='rift'?'Только жёлтая и красная редкость':source==='captain'?'Только пассивные навыки':'Предметы и пассивные навыки';
+ const seals=traitPool(p),loot=game.pool(p).filter(i=>source!=='rift'||items[i][5]>=3);
  const dom=options.map((v,j)=>{
   let lane='';
   for(let n=0;n<=8;n++){
-   const frame=n===8?wheelArt(p,v):source==='captain'||n%2?skillSeals[(j*7+n+game.opened+free)%skillSeals.length]:itemSprites[(roll.id+j*29+n*17+free*3)%itemSprites.length];
+   const frame=n===8?wheelArt(p,v):source==='captain'||!loot.length||n%2?
+    skillSeals[seals[(j*7+n+game.opened+free)%seals.length]]:gearIcon(p.h,loot[(roll.id+j*29+n*17+free*3)%loot.length]);
    lane+='<span>'+img(frame)+'</span>'
   }
   return '<span class="drum '+tierCss(v.tier)+'" style="--drum:'+j+'"><span class="drumLane">'+lane+'</span><i>'+(j+1)+'</i></span>'
@@ -129,7 +142,19 @@ function showDrums(p){
 }
 function kitLink(h,g,p){
  if(kitSlot(h,g)<0)return '';
- const s=kitSchool(h,g),intro=supportKey(h,g)==='guard'&&p?' · сейчас '+Math.floor(maxhp(p)/90):'';
+ const s=kitSchool(h,g),rush=p?rushKit(p):rushUI(),support=supportKey(h,g,rush);
+ const intro=p&&support==='guard'?' · сейчас '+Math.floor(maxhp(p)/90):p&&support==='burden'?' · сейчас '+Math.floor(maxhp(p)/180)+' HP/с':'';
+ if(rush){
+  const counts=p?.forceKit?.schools||[],selected=counts[s]>0,owned=p?.ws.some(w=>w.g===g);
+  const rows=reactionsBySchool[s].map(r=>{
+   const other=oppositeSchool(r,s),ready=counts[other]>0;
+   const sign=ready?selected?'✓ ':'+ ':'';
+   return '<span style="color:'+schools[other][1]+'">'+sign+schools[other][0]+(ready?' · '+r.name:'')+'</span>'
+  });
+  const hint=selected&&!owned?' · повтор стихии':'';
+  return '<span class="perkLine">'+tint(armPerk(h,g,true)+intro)+'</span><span class="comboLine">'+
+   '<b style="color:'+schools[s][1]+'">'+schools[s][0]+'</b> × '+rows.join(' / ')+hint+'</span>'
+ }
  const partner=p?.ws.find(w=>w.g!==g&&kitSchool(h,w.g)===s)?.g;
  const same=partner??siblingId(h,g);
  const note=partner!==undefined?' · '+pairTechniques[h][s][0]:'';

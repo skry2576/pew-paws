@@ -51,7 +51,8 @@ function verify(){
   eq(group.map(sumoForm),[0,1,2,3]);
   const [,owner]=start(2,group[0]);
   owner.ws=group.map(g=>weapon(g));rebuildGear(owner);
-  eq(elementalPower(owner,s)-ownElement(owner,s),3*schoolDamage[s]);
+  eq(elementalPower(owner,s),ownElement(owner,s),'same school cannot trigger a reaction');
+  eq(owner.forceKit.pairs,0);
   for(const [j,g] of group.entries()){
    const [a,p]=start(2,g),w=p.ws[0];
    const targets=[0,.55,Math.PI/2,Math.PI,-Math.PI/2].map(t=>dummy(a,p,75,t));
@@ -79,18 +80,18 @@ function verify(){
  for(const h of roster){
   const [a,p]=start(h),[b,q]=start(h,0,3,1),[c,r]=start(h,0,3,2);
   const ids=a.pool(p),gear=ids.filter(i=>i>=trialStart);
-  eq(ids.length,h===4?84:72);eq(gear.length,26);eq(rollableTraits(p).length,21);
+  eq(ids.length,h===4?84:h===0?73:72);eq(gear.length,h===2?23:26);eq(sealCount(p),21);
   assert(!b.pool(q).some(i=>i>=trialStart)&&!c.pool(r).some(i=>i>=trialStart));
   eq(armIds(h,trialRush(q)).length,15);eq(armIds(h,trialRush(r)).length,15);
-  for(const id of ids)eq(kitBonus(p,id),'');
-  const legacy={...p,rushV:undefined};eq(rollableTraits(legacy).length,15);
-  assert(kitBonus(legacy,0)&&!a.pool(legacy).some(i=>i>=trialStart));
+  const legacy={...p,rushV:undefined,it:{...p.it,speed:1}};eq(sealCount(legacy),15);
+  rebuildGear(legacy);eq(generalDamage(legacy),generalDamage(p));
+  assert(!a.pool(legacy).some(i=>i>=trialStart));
   eq(rankDamage(p,7),2.4);eq(rankDamage(legacy,7),4.66);
   const delay=cool(p),period=attackPeriod(p,.9),hp=maxhp(p);
   const initial=attackPower(p,p.ws[0],false),base=moveSpeed(p);
   a.addItem(p,item('sauce'));assert(attackPower(p,p.ws[0],false)>initial);
   a.addItem(p,item('rice'));eq(maxhp(p),hp+14);eq(p.hp,hp+14);
-  a.addItem(p,item('runnerSocks'));eq(moveSpeed(p),base+4);
+  a.addItem(p,item('runnerSocks'));eq(moveSpeed(p),base+(h===2?0:4));
   eq(generalDamage(p),0);
   perk(p,15,16,17);
   eq(skillSize(p),1.06);eq(linger(p),.5);eq(skillTempo(p),5);

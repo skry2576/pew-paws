@@ -76,7 +76,8 @@ function verify(){
   const target=game.spawn(0,69,0);target.hp=1000;game.hurt(p,target,100);
   near(1000-target.hp,100+maxhp(p)/45);
   pickTrait(game,p,0,3);eq(p.traits.length,3);eq(p.traits[0].rank,2);assert(maxhp(p)>initial+25);
-  const [,blade]=start(2,5);eq(dodgePct(blade),4)
+  const [,blade]=start(2,5);eq(dodgePct(blade),0);eq(attr(blade,'healing'),1);
+  const [,other]=start(2,5,1);eq(dodgePct(other),4)
  }
  {
   const [game,p]=start();pickTrait(game,p,3);pickTrait(game,p,4);

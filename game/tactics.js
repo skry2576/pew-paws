@@ -14,23 +14,63 @@ const fieldPlans=soloIds.map((ids,h)=>ids.map((g,i)=>{
  const pair=bonds.findIndex(b=>b.ids.includes(items.findIndex(t=>t[0]===planEquipment[traits[1]])));
  return {g,h,partner,traits,style:i,skill:i%3,name:fieldBooks[h][g].name,pair:Math.max(0,pair),extra:items.findIndex(t=>t[0]===kit)}
 }));
-// Plan IDs 0..14 are also used by veteran profiles. Append the auras, then
-// order the cards by shape only when presenting the Rush school.
-const trialPlans=fieldPlans.map((row,h)=>row.map(a=>{
- const traits=[...a.traits];
- if(h===2&&sumoForm(a.g)===2&&traits[0]!==0)traits[2]=15;
- else if((h===3||h===4)&&traits[0]!==0)traits[2]=a.g%2?16:18;
- else if([0,1,4].includes(kitSchool(h,a.g))&&traits[0]===11)traits[2]=17;
- const plan={...a,traits};
- if(h===2)plan.name=rushKata[a.g].name;
- return plan
-}));
-for(let s=0;s<5;s++){
- const g=15+s,partner=siblingId(2,g),extra=['cell','cheese','fruitIce','plug','scripture'][s];
- const traits=[[15,16,17],[15,17,10],[15,16,20],[15,18,19],[15,2,4]][s];
- trialPlans[2].push({h:2,g,partner,style:g,name:rushKata[g].name,extra:items.findIndex(v=>v[0]===extra),traits})
+// Keep bookmark indices 0..14. Only the display order changes for the
+// sumo's four attack forms. Every example has a compatible second school.
+const sumoPlans=[
+ // attack form order, four per school
+ ['smelter',0,1,17],['whaleBone',0,1,16],['lifeVest',0,1,2],['fieldMed',0,15,16],
+ ['bloodPearl',0,10,17],['bullRing',0,1,3],['firstAid',2,3,4],['medallion',0,2,15],
+ ['iceTank',0,1,10],['ironShell',0,8,14],['scripture',0,4,15],['spikeMask',8,15,20],
+ ['medallion',0,2,4],['bathy',0,1,11],['armor',0,8,20],['sampler',2,14,15],
+ ['graft',0,1,10],['scripture',2,3,4],['pulseWatch',0,4,14],['royalJelly',0,2,15]
+];
+function rushPlans(extended){
+ return fieldPlans.map((row,h)=>armIds(h,extended).map((g,i)=>{
+  const a=row[i],partner=reactionPartner(h,g,extended),name=h===2&&extended?rushKata[g].name:a.name;
+  let kit,traits;
+  if(h===2&&extended){
+   [kit,...traits]=sumoPlans[sumoArms.indexOf(g)]
+  }else{
+   const key=supportKey(h,g,true);
+   traits=[...planTraits[key]];
+   if(h===2){
+    if(!traits.some(n=>n<3||n===8))traits[2]=0;
+    kit=['lifeVest','ironShell','medallion'][i%3]
+   }else if(extended){
+    if(h===3||h===4)traits[2]=g%2?16:18;
+    else if(key==='pace'||key==='blade'||key==='aim')kit=key==='pace'?'runner':'speed';
+    else if(traits[0]===11)traits[2]=17
+   }
+  }
+  return {g,h,partner,traits,style:i,name,extra:kit?items.findIndex(v=>v[0]===kit):a.extra}
+ }))
 }
-function guidePlans(h){return trialUI()?trialPlans[h]:modernUI()?fieldPlans[h]:loadoutPlans[h]}
+const trialPlans=rushPlans(true),priorRushPlans=rushPlans(false);
+function guidePlans(h){
+ return trialUI()?trialPlans[h]:rushUI()?priorRushPlans[h]:modernUI()?fieldPlans[h]:loadoutPlans[h]
+}
+function elementLabel(s){
+ const [name,color,icon]=schools[s];
+ return '<span style="color:'+color+'">'+img(sigils[icon])+name+'</span>'
+}
+function reactionLabel(r){
+ return '<div class="reactionTags">'+elementLabel(r.a)+'<i>+</i>'+elementLabel(r.b)+'</div>'
+}
+function reactionGuide(p,h){
+ const counts=p?.forceKit.schools||[];
+ const active=reactions.filter(r=>hasReaction(counts,r));
+ const intro='<p>Попади по одной цели оружием двух стихий за 2 с. Порядок любой. У каждой связки свой откат 2 с.</p>';
+ const rows=reactions.map((r,i)=>{
+  const on=active.includes(r),progress=Number(counts[r.a]>0)+Number(counts[r.b]>0);
+  return (i===2?'<h2>Поддержка холода</h2><p>Один удар холодом может запустить все четыре реакции сразу.</p>':'')+
+   '<article class="panel linked reactionBox'+(on?' readyMix':'')+'" style="--accent:'+schools[r.a][1]+'">'+
+   '<div class="row"><h3>'+r.name+'</h3>'+(p?'<b class="'+(on?'done':'')+'">'+(on?'✓ Готова':progress+' / 2')+'</b>':'')+'</div>'+
+   reactionLabel(r)+'<p>'+tint(r.desc)+'</p></article>'
+ }).join('');
+ const gear=guidePairs(p||catalogueHero(h)).map(b=>pairPanel(h,b,p)).join('');
+ return '<div class="row fieldTitle"><h2>Стихии оружия</h2>'+(p?'<b>'+active.length+' / 6</b>':'')+'</div>'+intro+rows+
+  '<h2>Предметы</h2><p>Примеры сочетаний. Прибавку даёт сама характеристика, её можно получить и из других источников.</p>'+gear
+}
 function buildPage(p,h){
  const {rush}=fieldMode(),accent=schools[planSchool][1];
  const plans=guidePlans(h),quad=trialUI()&&h===2;
@@ -38,21 +78,25 @@ function buildPage(p,h){
  if(quad)row.sort((a,b)=>sumoForm(a.g)-sumoForm(b.g));
  const cards=row.map(plan=>{
   const {g,partner,extra,traits,style}=plan,def=rackUI(h)[g];
-  const active=cfg.plans[h]===style;
+  const active=cfg.plans[h]===style,mix=rush&&reactionBetween(planSchool,kitSchool(h,partner));
   const parts=[g,partner].map(i=>'<span class="part'+(p?.ws.some(w=>w.g===i)?' owned':'')+'">'+img(armArt(h,i))+'<span>'+rackUI(h)[i].name+'</span></span>');
   const seals=traits.map(id=>'<span class="part'+(p?.traits?.some(r=>r.id===id)?' owned':'')+'">'+img(skillSeals[id])+'<span>'+passiveNames[id][1]+'</span></span>');
   return '<article class="panel route'+(active?' routeOn':'')+'" style="--accent:'+accent+'">'+
-   '<div class="routeTitle">'+img(armArt(h,g))+'<div><h2>'+(quad?forms[sumoForm(g)]+' · ':'')+def.name+'</h2><strong>'+tint(armPerk(h,g))+'</strong></div></div>'+
-   '<div class="parts">'+parts.join('<b>+</b>')+'</div><p>'+tint(def.desc)+'</p>'+
+   '<div class="routeTitle">'+img(armArt(h,g))+'<div><h2>'+(quad?forms[sumoForm(g)]+' · ':'')+def.name+'</h2><strong>'+tint(armPerk(h,g,rush))+'</strong></div></div>'+
+   '<div class="parts">'+parts.join('<b>+</b>')+'</div>'+
+   (mix?'<div class="planMix">'+reactionLabel(mix)+'<b>'+mix.name+'</b><p>'+tint(mix.desc)+'</p></div>':'')+
+   '<p>'+tint(def.desc)+'</p>'+
    '<p>'+tint(rackUI(h)[partner].desc)+'</p>'+
    (rush?'<h3>Три пассивки</h3><div class="parts">'+seals.join('')+'</div>':'<p>Талант · '+talentUI({h,convoy:h===4})[plan.skill][0]+'</p>')+
    '<div class="lastPart"><span>Ищи в '+(rush?'сундуке':'магазине')+'</span>'+pairArt(h,extra,p)+'</div>'+
    btn('trackPlan',p?active?'Снять отметку':'Отмечать в наградах':active&&cfg.h===h&&cfg.g===g?'✓ Выбрано':'Начать с этим оружием',active?'on':'',style)+'</article>'
  }).join('');
  return (p?'':rosterButtons('planHero',h))+'<div class="row fieldTitle"><h2 style="color:'+heroes[h][4]+'">'+heroes[h][0]+'</h2><span>'+plans.length+' сборок</span></div>'+
-  schoolTabs(planSchool,'planSchool')+'<p>Два разных вида оружия школы «'+schools[planSchool][0]+'» дают +'+schoolDamage[planSchool]+' к урону стихии. Три дают +'+schoolDamage[planSchool]*2+(quad?', четыре дают +'+schoolDamage[planSchool]*3:'')+'.</p>'+
-  '<div class="panel duetHelp"><b style="color:'+accent+'">Парный удар</b> · '+pairTechniques[h][planSchool][0]+
-  '<p>Возьми два разных вида оружия этой школы и порази обоими одну цель за 2 с. Откат приёма 2 с.</p></div>'+cards
+  schoolTabs(planSchool,'planSchool')+(rush?
+   '<div class="panel duetHelp">Попади по одной цели за 2 с. '+(planSchool===2?'Холод помогает каждой стихии. Четыре связки могут сработать одновременно.':'Жар сочетается с ядом, бездна с заражением. Холод поддерживает обе пары.')+'</div>':
+   '<p>Два разных вида оружия школы «'+schools[planSchool][0]+'» дают +'+schoolDamage[planSchool]+' к урону стихии. Три дают +'+schoolDamage[planSchool]*2+'.</p>'+
+   '<div class="panel duetHelp"><b style="color:'+accent+'">Парный удар</b> · '+pairTechniques[h][planSchool][0]+
+   '<p>Возьми два разных вида оружия этой школы и порази обоими одну цель за 2 с. Откат приёма 2 с.</p></div>')+cards
 }
 cfg.plans=heroes.map((_,h)=>smallInt(cfg.plans?.[h],Math.max(loadoutPlans[h].length,trialPlans[h].length)-1)?cfg.plans[h]:-1);
 cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.max(0,cfg.records[i]):0);
@@ -208,7 +252,7 @@ function riskPage(p){
   'Дольше видно прицел. Враги медленнее, а их удары слабее.',
   'Стартовый баланс. Есть время среагировать на прицел и сменить позицию.',
   'Громилы крепче, а вожаки появляются чаще.',
-  trialUI()?'Щитоносцы выбирают точку впереди героя. Сила ударов растёт с прокачкой дерева.':'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
+  trialUI()?'Щитоносцы перехватывают героя. Выйди из круга за 0,92 с до удара щитом. Круг за тобой не движется.':'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
  ];
  return '<p>Показатели врагов по сравнению с «Охотой». Выбор действует до конца забега. Вдвоём сложность задаёт хозяин комнаты.</p>'+
   difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за '+unit:'')+'</strong></div>'+
@@ -221,7 +265,7 @@ function fieldPage(tab){
  fieldTab=tab;
  const tabs='<div class="bar fieldTabs">'+['Сборки','Связки','Враги','Сложность'].map((v,i)=>btn('fieldTab',v,i===tab?'on':'',i)).join('')+'</div>';
  const p=game?.ps[me];
- const body=tab===0?planPage(p):tab===1?'<p>Собери оба предмета у одного героя. Бонус действует, пока у тебя есть пара. Копии усиливают сами вещи.</p>'+
+ const body=tab===0?planPage(p):tab===1?rushUI()?reactionGuide(p,fieldHero):'<p>Собери оба предмета у одного героя. Бонус действует, пока у тебя есть пара. Копии усиливают сами вещи.</p>'+
    [...bonds].sort((a,b)=>p?bondCount(p,b)-bondCount(p,a):0).map(b=>pairPanel(fieldHero,b,p)).join(''):
    tab===2?enemyPage():riskPage(p);
  show('tactics',top('Тактика','fieldDone')+tabs+body+'<div class="bottom">'+btn('fieldDone','Назад','gold cta')+'</div>','field')
@@ -251,7 +295,9 @@ function shopForecast(p){
   (plan?'<p class="tracking">Сборка «'+plan.name+'» · '+(p.armory?[plan.g,plan.partner].filter(g=>p.ws.some(o=>o.g===g)).length:bondCount(p,bonds[plan.pair]))+' / 2</p>':'')
 }
 function bondSummary(p){
- const names=bonds.filter(b=>linked(p,b.key)).map(b=>tone(b.color,b.name));
+ const names=rushKit(p)?reactions.filter(r=>hasReaction(p.forceKit.schools,r)).map(r=>tone(schools[r.a][2],r.name)):
+  bonds.filter(b=>linked(p,b.key)).map(b=>tone(b.color,b.name));
+ if(rushKit(p))for(const b of guidePairs(p))if(bondCount(p,b)===2)names.push(tone(b.color,b.name));
  return btn('fieldOpen',names.length?'Связки · '+names.length+' ›':'Сборки и связки ›','kitOpen',names.length?1:0)+
   (names.length?'<p class="pairNames">'+names.join(' · ')+'</p>':'')
 }

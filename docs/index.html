@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-LfVyRIoZXwOjiRUpdKOs0oBL9M5qbECcBEZWi0iIyjQ='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-eW1XhUMqrsp2D5g7tfUxluKLrkFdLMO1sImVi3Z5zMw='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 body{background:radial-gradient(ellipse at top,#433068,#110f24 74%);display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;color:#fff6e4;margin:0;font-family:Arial,sans-serif;font-weight:700;overscroll-behavior:none}
@@ -489,6 +489,11 @@ button.pair{min-height:19cqw;padding:2cqw 2.5cqw}
 .routeTitle strong{display:block;margin-top:.75cqw;font-size:3.12cqw}
 .parts{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1cqw;margin:1.8cqw 0}
 .parts>b{color:var(--dim)}
+.route h3+.parts{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.route h3+.parts .part{flex-direction:column;text-align:center;padding:1.1cqw .4cqw;justify-content:flex-start;overflow-wrap:anywhere}
+.route h3+.parts .part span{max-width:100%;line-height:1.15;text-wrap:balance}
+.route h3+.parts .part img{width:7.6cqw;height:7.6cqw}
+.parts .part span{min-width:0;overflow-wrap:anywhere}
 .part{color:var(--tier);line-height:1.18;font-size:3.02cqw;gap:.95cqw;border:.4cqw solid var(--tier);border-radius:1.7cqw;padding:.8cqw;background:#180f2e;min-height:10.5cqw}
 .part img{flex:none;width:7.9cqw;height:7.9cqw}
 .part.owned{background:#154142}
@@ -499,6 +504,17 @@ button.pair{min-height:19cqw;padding:2cqw 2.5cqw}
 .route button,.tierRow button{min-height:9cqw;font-size:3.48cqw}
 .route p,.linked p,.tierRow p,.bookEnemies p,.rotation p{font-size:3.15cqw;line-height:1.3}
 .field .done{color:#74fed2}
+.reactionTags,.reactionTags span{display:flex;align-items:center;gap:1.1cqw}
+.reactionTags{font-size:3.15cqw;font-weight:750;margin:.8cqw 0}
+.reactionTags span{padding:.55cqw 1.6cqw .55cqw 1cqw;background:#1a102e;border-radius:1.35cqw}
+.reactionTags img{width:4.45cqw;height:4.45cqw;image-rendering:pixelated}
+.reactionTags i{font-style:normal;color:#b69ace}
+.reactionBox.readyMix{border-color:#74fed2;background:linear-gradient(108deg,#174745,#241737)}
+.reactionBox .row b{font-size:3.2cqw}
+.planMix{display:flex;flex-wrap:wrap;align-items:center;gap:0 2cqw;padding:1cqw 2cqw;border-radius:1.5cqw;background:#190e29a6}
+.planMix>b{color:#ffdb77;font-size:3.3cqw}
+.planMix p{flex-basis:100%;margin:.5cqw 0 1cqw}
+.forgeNew .comboLine b{font-size:inherit;display:inline}
 .field .grounds button{min-height:9cqw;padding:1.2cqw;font-size:3.36cqw}
 .field .legendLine+.legendLine,.rotation>div+div{border-top:.35cqw solid #694c85;margin-top:2.2cqw;padding-top:2.4cqw}
 .field .legendLine>img{width:10cqw;height:10cqw}
@@ -1099,8 +1115,8 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
 <section id="view"></section><div id="toast" hidden></div>
 </div>
 <canvas aria-hidden="true" id="sky"></canvas>
-<aside id="desktop" data-build="28dd1cde8ae0" aria-label="Веб-версия Pew Paws">
- <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 2.7.0</span></div></header>
+<aside id="desktop" data-build="a92890651888" aria-label="Веб-версия Pew Paws">
+ <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 2.7.1</span></div></header>
  <section class="manual">
   <h2>Управление</h2>
   <dl>
@@ -1115,10 +1131,10 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
  <section class="changes">
   <h2>Что нового</h2>
   <ul id="webNews">
-   <li>Новая игра в «Разгоне» запускает тестовый баланс. Старый забег можно продолжить с прежней прокачкой.</li>
-   <li>26 новых предметов. Из сундуков убран скрытый процентный бонус. Пассивки меняют радиус, темп и длительность эффектов.</li>
-   <li>У Ёкодзуны 20 приёмов. В каждой стихии есть размах, укол, полный оборот и растущая аура.</li>
-   <li>На «Кошмаре» обходи щитоносцев с фланга. Для выстрела врагу нужно сблизиться и попасть в кадр.</li>
+   <li>Жар взрывает яд. Бездна стягивает врагов и распространяет заражение.</li>
+   <li>Холод поддерживает все четыре стихии одновременно. Смотри «Тактика» → «Связки».</li>
+   <li>Ёкодзуна собирает здоровье, защиту и лечение. Кеды и уклонение больше не выпадают.</li>
+   <li>У Луны кеды ускоряют бег. Беговое колесо отдельно усиливает удары на ходу.</li>
   </ul>
  </section>
  <footer><a id="apk" href="https://github.com/skry2576/pew-paws/releases/latest/download/Pew-Paws.apk" rel="noreferrer"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 1h4v5h3v2h-2v2H9v2H7v-2H5V8H3V6h3zM1 11h2v2h10v-2h2v4H1z"/></svg>Скачать APK</a>
@@ -1428,8 +1444,8 @@ martial.push(...weaponBooks[2].slice(10));
 // Current solo designs keep the old family numbers so legacy inventory and
 // the paired game can continue using their original weapon definitions.
 const dojoIds=[4,0,3,1,8,10,2,7,11,5,6,12,9,13,14];
-// 2.7 changes only new Rush runs. In particular a resumed 2.6 run keeps
-// the stat budget, weapon geometry, perk pool and chest it was saved with.
+// 2.7 introduced the extended rack and new relics. Older saves retain
+// their arm IDs and progression curve. Rush balance fixes apply on resume.
 const trialRush=p=>p?.rushV===2;
 const isAura=g=>g>=15&&g<20;
 const dojoSchool=g=>isAura(g)?g-15:Math.floor(dojoIds.indexOf(g)/3);
@@ -1473,7 +1489,7 @@ for(const [s,[name,desc,damage,delay,reach,color]] of auraList.entries())
  rushKata[15+s]={key:'aura'+s,name,desc,damage,delay,reach,color,count:1,push:0,arc:360};
 for(const [g,damage,delay,reach,arc,desc] of [
  [0,18,.39,88,0,'Прямой удар пробивает строй. Каждый третий вдвое сильнее, поджигает и оглушает.'],
- [3,29,1.07,79,360,'Крутит молот вокруг себя. Горящая цель оглушается и вызывает вспышку.'],
+ [3,29,1.07,79,360,'Каждый третий оборот поджигает. В паре с ядом «Гремучий газ» оглушает рядовую цель на 0,45 с.'],
  [8,23,.43,92,0,'Саи бьют в одну линию. Добавляют дозу яда и по 4 урона за предыдущие дозы.'],
  [10,20,1.02,96,360,'Серп обходит полный круг. Подтягивает врагов и переносит яд с цели на соседа.'],
  [11,17,.99,83,360,'Зонт вращается вокруг героя. За оборот ловит один снаряд и лечит на 3 HP.'],
@@ -1651,9 +1667,37 @@ const supportByHero=[
  'fire guard vigor toxic critical leech ice scope armor void skill shield haste burden bloom',
  'armor guard fire toxic haste leech ice critical vigor void blade skill bloom pace heal'
 ].map(row=>row.split(' '));
-const supportKey=(h,g)=>supportByHero[h][kitSlot(h,g)];
-const armPerk=(h,g)=>supportKey(h,g)==='guard'?'+1 к защите от удара за 90 HP':supportTraits[supportKey(h,g)]?.[0]||'';
+// Only Rush changes the sumo's weapon passives. Saved weapon IDs and
+// the stance, reach and attack pattern of each weapon stay intact.
+const sumoSupport={8:'vigor',5:'burden',9:'heal'};
+const supportKey=(h,g,rush=false)=>rush&&h===2&&sumoSupport[g]||supportByHero[h][kitSlot(h,g)];
+function armPerk(h,g,rush=false){
+ const key=supportKey(h,g,rush);
+ return key==='guard'?'+1 к защите от удара за 90 HP':supportTraits[key]?.[0]||''
+}
 const siblingId=(h,g)=>{if(h===2&&isAura(g))return sumoArms[4*(g-15)+2];const n=kitSlot(h,g);return gearFor(h,Math.floor(n/3),(n+1)%3)};
+// The catalogue, plans, passive preview and combat use the same six
+// unordered combinations. Weights only count for the Unity passive.
+const reactionWindow=2;
+const reactions=[
+ [0,1,'gas','Гремучий газ','Взрыв в радиусе 96. Базовый урон 8 и ещё 2 за дозу яда, до 18.'],
+ [3,4,'vortex','Споровая воронка','Стягивает к цели до трёх соседей в радиусе 130 и заражает их. Цель получает 12 урона.'],
+ [0,2,'steam','Облако пара','Вспышка пара в радиусе 64 наносит 6 базового урона.'],
+ [1,2,'venom','Едкий иней','Цель получает 2 урона и ещё 1 за дозу яда, до 7.'],
+ [2,3,'lock','Ледяные тиски','На 0,4 с замораживает врагов в радиусе 68. Боссы и стражи замедляются.'],
+ [2,4,'spore','Хрупкая спора','Заражает одного соседа в радиусе 90.']
+].map(([a,b,key,name,desc],index)=>({a,b,key,name,desc,index,cold:a===2||b===2}));
+const reactionsBySchool=schools.map((_,s)=>reactions.filter(r=>r.a===s||r.b===s));
+const oppositeSchool=(r,s)=>r.a===s?r.b:r.a;
+const reactionBetween=(a,b)=>reactionsBySchool[a]?.find(r=>oppositeSchool(r,a)===b);
+const hasReaction=(counts,r)=>counts[r.a]>0&&counts[r.b]>0;
+function reactionPartner(h,g,quad=false){
+ const s=kitSchool(h,g),slot=h===2&&quad?sumoForm(g):kitSlot(h,g)%3;
+ // Keep different attack patterns in each plan. The cold support has
+ // one suggested partner per card but accepts all four in combat.
+ const target=s===2?[0,1,3,4][slot]:slot===(h===2&&quad?3:2)?2:oppositeSchool(reactionsBySchool[s][0],s);
+ return h===2&&quad?sumoArms[4*target+(slot+2)%4]:gearFor(h,target,(slot+1)%3)
+}
 const passiveNames=[
  ['titan','Сердце великана','Сразу даёт запас HP. Каждые 10 убийств он растёт, вплоть до 750 убийств.','honeyCore'],
  ['mass','Тяжёлый удар','Запас HP усиливает весь урон.','life'],
@@ -1666,7 +1710,7 @@ const passiveNames=[
  ['plating','Стальная воля','Дополнительная броня. Защита усиливает урон.','armor'],
  ['choir','Пять печатей','Каждая разная стихия в арсенале усиливает стихийный урон.','echo'],
  ['pest','Катализатор','Урон растёт за каждый разный эффект на цели.','vial'],
- ['twins','Единство','Пары и тройки оружия одной стихии разгоняют весь урон.','amplify'],
+ ['twins','Единство','Усиливает урон за разные связки стихий. Каждая основная пара даёт вдвое больше, чем связка с холодом.','amplify'],
  ['sight','Сердце охотника','Растёт шанс крита. Чем он выше, тем сильнее крит.','crit'],
  ['stride','С разбега','Скорость передвижения усиливает удары на бегу.','speed'],
  ['rally','Боевой клич','Больше оружия — чаще умение. После умения растёт темп атак.','hourHand']
@@ -1693,7 +1737,24 @@ const auraSize=(p,w)=>Math.min(1.58,.67+.33*clamp((w.bloom||0)/6,0,1)+.055*(w.r|
 const areaAt=(p,r)=>skillSize(p)*r;
 const wider=p=>Math.round(100*(skillSize(p)-1));
 const ripostePower=p=>Math.round(traitLevel(p,'riposte')*(13+shieldPct(p)*.65+flatGuard(p)*2));
-const rollableTraits=p=>passiveNames.slice(0,trialRush(p)?passiveNames.length:previousSeals);
+// Stable IDs are also used to validate existing saves. Filtering never
+// renumbers skills, and previously acquired ones keep their progress.
+const sealCount=p=>trialRush(p)?passiveNames.length:previousSeals;
+const mobileTraits=new Set(['wind','counter','stride']);
+function traitPool(p){
+ const owned=p.traits||[];
+ if(owned.length>=3)return owned.map(t=>t.id);
+ const ids=[];
+ for(let i=0;i<sealCount(p);i++){
+  const key=passiveNames[i][0];
+  if(owned.some(t=>t.id===i)){ids.push(i);continue}
+  if(p.h===2&&mobileTraits.has(key))continue;
+  if(key==='counter'&&dodgePct(p)<=0)continue;
+  if(key==='stride'&&speedSurplus(p)<=0)continue;
+  ids.push(i)
+ }
+ return ids
+}
 const titanMax=p=>trialRush(p)?600:750;
 const echoHit=p=>Math.min(.68,.28*traitLevel(p,'echoCast'));
 const rhythmBonus=p=>trialRush(p)?7:22;
@@ -1703,24 +1764,29 @@ const choirRate=p=>trialRush(p)?2:9;
 const fangRate=p=>trialRush(p)?.006:.018;
 const scarRate=p=>trialRush(p)?.007:.027;
 const bloodLimit=p=>trialRush(p)?10:65;
-const strideRate=p=>trialRush(p)?.075:.32;
+const speedSurplus=p=>Math.max(0,moveSpeed(p)-heroes[p.h][7]);
+const runningNow=p=>p.motion>.35&&p.advancing!==false;
+const strideDamage=(p,t=traitLevel(p,'stride'))=>Math.min(12,Math.floor(speedSurplus(p)/4)*t);
 function refreshKit(p){
  if(!p.armory)return;
  const values=p.forceKit={},types=[0,0,0,0,0],seen=new Set(),m=p.mods;
  for(const {g} of p.ws){
   if(seen.has(g)||kitSlot(p.h,g)<0)continue;
   seen.add(g);types[kitSchool(p.h,g)]++;
-  const [,stat,n]=supportTraits[supportKey(p.h,g)];
+  const [,stat,n]=supportTraits[supportKey(p.h,g,rushKit(p))];
   m[stat]=(m[stat]||0)+n
  }
  values.elements=types.filter(Boolean).length;
  values.schools=types;
- values.pairs=types.reduce((v,n)=>v+n*(n-1)/2,0);
+ if(rushKit(p)){
+  const links=reactions.filter(r=>hasReaction(types,r));
+  values.pairs=links.length;
+  values.linkPower=links.reduce((v,r)=>v+(r.cold?1:2),0)
+ }else values.pairs=types.reduce((v,n)=>v+n*(n-1)/2,0);
  for(const r of p.traits||[])values[passiveNames[r.id][0]]=sealPower(p,r.points);
  if(values.wind)m.evade=(m.evade||0)+(trialRush(p)?4:6)*values.wind;
  if(values.plating)m.armor=(m.armor||0)+(trialRush(p)?4:8)*values.plating;
  if(values.sight)m.crit=(m.crit||0)+(trialRush(p)?4:9)*values.sight;
- if(values.stride)m.pace=(m.pace||0)+(trialRush(p)?3:7)*values.stride;
  if(values.choir)m.elem=(m.elem||0)+choirRate(p)*values.choir*values.elements
 }
 const giantLife=(p,t=traitLevel(p,'titan'))=>trialRush(p)?Math.floor(t*(20+Math.min(30,Math.floor((p.kills||0)/20)))):Math.floor(t*(40+Math.min(150,2*Math.floor((p.kills||0)/10))));
@@ -1732,8 +1798,8 @@ const traitPower=(p,k,t=traitLevel(p,k))=>{
  case 'mass':return trialRush(p)?Math.min(26,t*maxhp(p)/45):Math.min(200,t*maxhp(p)/10);
  case 'blood':return Math.min(bloodLimit(p)*t,(p.bloodFed||0)*t*(trialRush(p)?.045:.18));
  case 'scar':return (trialRush(p)?13:65)*woundFactor(p)*t;
- case 'twins':return (trialRush(p)?Math.min(9,(mounted.pairs||0)*2.5):(mounted.pairs||0)*10)*t;
- case 'stride':return p.motion>.35?Math.max(0,moveSpeed(p)-120)*strideRate(p)*t:0;
+ case 'twins':return Math.min(12,(mounted.linkPower||0)*t);
+ case 'stride':return runningNow(p)?strideDamage(p,t):0;
  case 'plating':return (shieldPct(p)+Math.max(0,flatGuard(p))*3)*(trialRush(p)?.32:.86)*t;
  default:return 0
  }
@@ -1748,7 +1814,7 @@ const traitRegen=(p,t=traitLevel(p,'sap'))=>t?(trialRush(p)?Math.min(4,maxhp(p)*
 const traitCooldown=(p,t=traitLevel(p,'rally'))=>Math.min(4,(p.ws?.length||0)*t*(trialRush(p)?.17:.32));
 const traitLeech=p=>fangRate(p)*traitLevel(p,'fang')+(traitLevel(p,'scar')?scarRate(p)*traitLevel(p,'scar')*woundFactor(p):0);
 const traitLeechLimit=p=>trialRush(p)?Math.max(1.25,Math.min(3,maxhp(p)*.009)):Math.max(4,maxhp(p)*.085);
-const dodgeBurst=(p,t=traitLevel(p,'counter'))=>Math.round(t*(24+2*dodgePct(p)));
+const dodgeBurst=(p,t=traitLevel(p,'counter'))=>Math.min(12,Math.floor(t*dodgePct(p)));
 const targetMarks=e=>Number(e.fire>0)+Number(e.poison>0)+Number(e.ice>0)+Number(e.void>0)+Number(e.blight>0);
 const canUseWeapon=(p,g)=>Number.isInteger(g)&&g>=0&&g<armCount&&
  (p.armory?armIds(p.h,trialRush(p)).includes(g):g<10||(p.path?.[familyOf(g)]||0)>=designDepth(g));
@@ -2231,25 +2297,32 @@ const trialCommons=new Set(('power crit speed life armor regen mag skill leech f
  'aura quartz wick echo sock pillow vial mintgum patch comet star multi amplify heartcore '+
  'lifeVest trailShoes firstAid freshFlask medallion fieldMed hourHand royalJelly '+
  'smelter bloodPearl iceTank bathy graft').split(' '));
-const trialEligible=i=>i>=trialStart||fieldItem(i)||lastChance(i)||trialCommons.has(items[i][0]);
-// Rush percentages are additive per stat. Keep the catalogue immutable
-// so equipment in a paused siege or a LAN session has its original effect.
-const rushBoosts=items.map(([k,,,,,tier,m,meta])=>{
- const grade=[1,1.3,1.7,2.2,3][tier];
- let stat='dmg',amount=14,title='к урону';
- if(m?.hp>0||m?.regen>0||['life','regen','shield','armor','coral','leech','juice','bowl','nurse','straw'].includes(k)){
-  stat='vitality';amount=9;title='к максимуму здоровья'
- }else if(m?.haste>0||['rate','battery','spring','soap','runner','luck','trigger','multi','mag','gold','xp','compass'].includes(k)){
-  stat='haste';amount=9;title='к скорости атак'
- }else if(meta?.s>=0||m?.elem>0||['fire','frost','venom','shock','flask','wick','echo'].includes(k)){
-  stat='elem';amount=22;title='к урону стихий'
- }
- const n=Math.round(grade*amount);
- return {stat,n,text:'+'+n+'% '+title}
-});
+const mobilityGear=new Set('speed sock luck soap rollers runner runnerSocks skipRing comet pillow trailShoes skates boot rush waders brine herbPouch mantle'.split(' '));
+const sumoGear=new Set('linen pear pulseWatch plasmaBag whaleBone ironShell sampler honeyCore'.split(' '));
+const trialEligible=(i,h)=>i>=trialStart||fieldItem(i)||lastChance(i)||trialCommons.has(items[i][0])||
+ (h===2?sumoGear.has(items[i][0]):h===0&&items[i][0]==='runner');
+const rushFits=(h,i)=>h!==2||(!mobilityGear.has(items[i][0])&&items[i][7]?.mode!=='channel1');
+// Related gear only explains a stat interaction. It never grants a
+// second, hidden damage boost for owning an exact pair of item IDs.
+const buildPairs=[
+ ['speed','runner','Бег с разгона','Кеды добавляют скорость. Колесо превращает каждые 8 лишних ед./с в +1 к урону оружия на бегу, до +4.','xp'],
+ ['life','bullRing','Тяжёлый удар','Каждые 100 максимальных HP дают кольцу +1 к урону оружия, до +4.','heal'],
+ ['lifeVest','medallion','Пульс','Каждые 100 максимальных HP усиливают восстановление на 1 HP/с, до 4.','heal'],
+ ['rice','whaleBone','Крепкий замах','Каждые 50 максимальных HP дают +2 к пятому попаданию, до +12.','melee'],
+ ['bloodGlass','ironShell','Прочный щит','Умение даёт щит. За каждые 50 максимальных HP он поглощает ещё 2 урона, до 12.','evade'],
+ ['armor','spikeMask','Шипы','За каждую единицу поглощения ответный удар маски наносит ещё 3 урона.','melee'],
+ ['cheese','vial','Долгий яд','Сыр накладывает яд. Густой сироп позволяет накопить до восьми доз.','poison'],
+ ['fieldMed','scripture','Волна жизни','Каждые 15 восстановленных HP вызывают волну. Лечение сверх максимума не считается.','heal']
+].map(([a,b,name,desc,color])=>({a,b,name,desc,color,ids:[a,b].map(k=>items.findIndex(t=>t[0]===k))}));
+const sumoPillars=new Set(['titan','mass','sap','plating','riposte']);
+const shoeSpeed=(p,n=p.it.speed)=>6*n+(p.rush&&n>0?10:0);
+const wheelDamage=p=>Math.min(4,Math.floor(speedSurplus(p)/8));
+const rushItemNotes={
+ speed:'+16 ед./с к скорости бега. Каждая следующая пара даёт ещё 6 ед./с.',
+ runner:'Только на бегу. За каждые 8 ед./с сверх базовой скорости добавляет 1 к урону оружия, до +4.'
+};
 const rushExcluded=new Set(['fare','voucher','locker']);
 const rushRulesOff=['command','devotion','delusion','prestige','metamorph','vengeance'];
-const kitBonus=(p,i)=>p?.rush&&!trialRush(p)&&validGift(i)?rushBoosts[i].text:'';
 const emergencyHeal=p=>p.it.honeyCore?2:1;
 function recovery(p){
  const a=p.it;
@@ -2271,7 +2344,7 @@ function ownElement(p,s){
 }
 function elementalPower(p,s){
  let value=ownElement(p,s);
- if(p.armory){
+ if(p.armory&&!rushKit(p)){
   const pairs=p.forceKit?.schools?.[s]||0;
   if(pairs>1)value+=schoolDamage[s]*(pairs-1)
  }
@@ -2297,7 +2370,7 @@ function syncElements(p){
  }
 }
 const blockedRescue=(p,i)=>lastChance(i)&&(p.oneLife||p.usedSaves?.includes(i));
-const regularSlot=(p,i)=>(trialRush(p)?trialEligible(i):i<trialStart)&&(i<aidStart||!!p.trio)&&(!fieldItem(i)||!!p.convoy)&&(!p.rush||!rushExcluded.has(items[i][0]))&&(i<dockItemStart||p.solo!==false)&&fitsClass(p.h,i)&&!blockedRescue(p,i);
+const regularSlot=(p,i)=>(trialRush(p)?trialEligible(i,p.h):i<trialStart)&&(!p.rush||rushFits(p.h,i))&&(i<aidStart||!!p.trio)&&(!fieldItem(i)||!!p.convoy)&&(!p.rush||!rushExcluded.has(items[i][0]))&&(i<dockItemStart||p.solo!==false)&&fitsClass(p.h,i)&&!blockedRescue(p,i);
 const triggerGroups=['tale0','tale1','tale2','tale3','channel0','channel1','channel2','channel3','channel4'];
 const mod=(a,b)=>((a%b)+b)%b, clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),rand=(l,h)=>l+Math.random()*(h-l), pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -2904,10 +2977,6 @@ function rebuildGear(p){
  for(const [key,,,,,,mods] of items)if(mods&&a[key]){
   for(const k in mods)m[k]=(m[k]||0)+a[key]*mods[k]
  }
- if(p.rush&&!trialRush(p))for(let i=0;i<items.length;i++){
-  const count=a[items[i][0]];if(!count)continue;
-  const {stat,n}=rushBoosts[i];m[stat]=(m[stat]||0)+count*n
- }
  if(a.transmit)m.range=(m.range||0)+signalCount(a)*22;
  refreshKit(p);syncElements(p)
 }
@@ -3158,7 +3227,7 @@ const devicePoints=p=>p.it.mech+.5*p.it.spring+(linked(p,'drive')?1:0)+
 const machineHit=(p,base)=>base*machine(p)+devicePoints(p);
 function weaponPoints(p,standing=true){
  const it=p.it;
- const runner=it.runner?clamp(Math.floor((moveSpeed(p)-heroes[p.h][7])/6),0,6)*.5:0;
+ const runner=!it.runner?0:p.rush?(runningNow(p)?wheelDamage(p):0):clamp(Math.floor(speedSurplus(p)/6),0,6)*.5;
  const life=it.bullRing?Math.min(4,Math.floor(maxhp(p)/100)):0;
  const kills=it.stoker?Math.min(8,Math.floor(Math.max(0,p.kills-(p.stokerAt??p.kills))/30)):0;
  return life+kills+it.power*.5+it.pepper+it.cannon*2+it.amplify*signalCount(it)
@@ -3263,7 +3332,7 @@ function onRail(p,z){
 }
 const overheatAt=1.7;
 const moveSpeed=p=>attr(p,'stridePoint')+heroes[p.h][7]*Math.max(.4,1+pace(p)*.01)+
- 6*p.it.speed+8*p.it.sock+6*p.it.soap-3*(p.it.plush+p.it.lens)+(p.escape>0?p.it.rush*12:0)+
+ shoeSpeed(p)+8*p.it.sock+6*p.it.soap-3*(p.it.plush+p.it.lens)+(p.escape>0?p.it.rush*12:0)+
  10*p.it.waders+18*Number(!!mutated(p,19))+8*(p.triggers?.channel1?.length||0);
 const eliteTarget=e=>e.boss||e.elite||e.chief||e.kind===2;
 // Each doubling after wave 20 adds one step. Smooth growth between steps.
@@ -3436,9 +3505,8 @@ function keepSpawnInside(e,p){
  if(Math.abs(e.x-320)>mapHalf(p))e.x=worldAt(p,2*p.x-e.x);
  if(Math.abs(e.y-320)>mapHalf(p))e.y=worldAt(p,2*p.y-e.y)
 }
-// Two distinct carried weapons of the same element landing on one enemy
-// within two seconds trigger a shared technique. A turret deployment, extra
-// pellet, duplicate in the shop or autonomous escort is never a second arm.
+// Siege and Endless retain their original, school-specific techniques.
+// Rush uses the cross-element reactions in Game.react instead.
 const pairTechniques=[
  [
   ['Угли поджигают двух соседей.',(g,p,e)=>g.transmit(p,e,0,2,142,e)],
@@ -4022,7 +4090,7 @@ class Game{
   const grade=()=>source==='rift'?(Math.random()<.20?4:3):
    Math.max(source==='captain'?1:0,rollTier(Math.min(26,2+Math.floor(rushAge(this)/18)),attr(p,'luck')+14));
   const maxed=p.traits.length>=3;
-  const eligible=maxed?p.traits.map(t=>t.id):rollableTraits(p).map((_,i)=>i);
+  const eligible=traitPool(p);
   let pool=this.pool(p).filter(i=>source!=='rift'||items[i][5]>=3);
   const loose=pool.filter(i=>!prior.some(t=>t.item===i));
   if(loose.length>=3)pool=loose;
@@ -4034,7 +4102,12 @@ class Game{
     if(item!==undefined){chosen.push({item,tier:items[item][5]});continue}
    }
    const fresh=eligible.filter(id=>!prior.some(t=>t.trait===id));
-   const id=pick(fresh.length?fresh:eligible);
+   const options=fresh.length?fresh:eligible;
+   // The first passive in a sumo chest favours an HP build. No forced
+   // choice, extra roll of rarity or fourth slot when the three are full.
+   const focus=p.h===2&&!maxed&&!chosen.some(v=>v.trait!=null)?
+    options.filter(id=>sumoPillars.has(passiveNames[id][0])):[];
+   const id=pick(focus.length?focus:options);
    chosen.push({trait:id,tier});eligible.splice(eligible.indexOf(id),1)
   }
   // A full loadout leaves only three distinct options at a captain.
@@ -4046,6 +4119,28 @@ class Game{
   }
   for(let j=2;j>0;j--){const k=Math.floor(Math.random()*(j+1));[chosen[k],chosen[j]]=[chosen[j],chosen[k]]}
   return chosen
+ }
+ // Keep the saved drum positions, rarity and free spins. Replace only
+ // offers no longer legal for this build. No RNG and no owned-item edits.
+ refreshRewards(p){
+  if(!p.rush)return;
+  const pool=this.pool(p);
+  const replacement=(id,skip=[])=>pool.find(i=>items[i][5]===items[id][5]&&!skip.includes(i));
+  for(const drops of [this.loot,this.rift?.frozen?.loot])for(const l of drops||[]){
+   if(validGift(l.item)&&!rushFits(p.h,l.item))l.item=replacement(l.item)??l.item
+  }
+  if(!rushKit(p)||!this.reel?.options)return;
+  const choices=this.reel.options,allowed=traitPool(p);
+  for(let j=0;j<choices.length;j++){
+   const {item,trait,tier}=choices[j];
+   if(item!=null){
+    if(claimable(p,item))continue;
+    const id=replacement(item,choices.map(v=>v.item));
+    if(id!=null){choices[j]={item:id,tier};continue}
+   }else if(allowed.includes(trait))continue;
+   const next=allowed.find(id=>!choices.some(v=>v.trait===id));
+   if(next!=null)choices[j]={trait:next,tier}
+  }
  }
  offerChest(p,box){
   const source=box.source||'field';
@@ -4066,7 +4161,7 @@ class Game{
   }else{
    const old=maxhp(p),id=pick.trait;
    const held=p.traits.find(t=>t.id===id);
-   if(!held&&p.traits.length===3)return;
+   if(!traitPool(p).includes(id))return;
    const entry=held||{id,points:0,rank:0,tier:0};
    entry.rank++;entry.points+=traitUnits[pick.tier];entry.tier=Math.max(entry.tier,pick.tier);
    if(!held)p.traits.push(entry);
@@ -4342,7 +4437,8 @@ class Game{
     const sentry=this.arrive(a+shift+.29*side,6,2,true,lead);
     sentry.rad=19;sentry.hp=sentry.max=Math.round(sentry.hp*1.38);
     sentry.plates=1+Math.min(2,Math.floor(threat*6));sentry.role=4;sentry.speed*=1.68;
-    sentry.intercept=true
+    sentry.intercept=true;
+    if(this.difficulty===3)sentry.cd=0
    }
   }
   if(!rangedUnlocked&&this.time>=this.nextHeavy&&this.en.length<swarmLimit&&this.kin<0){
@@ -4651,7 +4747,8 @@ class Game{
   if(p.hp<=0||p.inv>0||activeBoost(p,3))return;
   if(!searing&&(chargeItem(p,'evade',evadeCharges(p))||Math.random()<dodgePct(p)/100)){
    p.inv=.35;this.effect('float',p.x,p.y-45,powerColors.evade,0,2);
-   if(traitLevel(p,'counter'))this.bomb(p,p.x,p.y,154,dodgeBurst(p),powerColors.evade,100,'melee');
+   const surge=dodgeBurst(p);
+   if(surge>0)this.bomb(p,p.x,p.y,154,surge,powerColors.evade,100,'melee');
    if(p.it.boot)this.bomb(p,p.x,p.y,86,p.it.boot*55,powerColors.melee,180,'melee');
    if(p.it.pillow)this.restore(p,4*p.it.pillow);
    if(p.it.mantle)p.dark=1;
@@ -4746,6 +4843,63 @@ class Game{
    e.hops=Math.max(e.blight>0?e.hops:0,hops);e.blight=3.05+linger(p);e.host=p.id
   }
  }
+ // Per-target windows and per-hero cooldowns are separate for all six
+ // reactions. A single cold hit can finish four pairs but never itself.
+ react(p,e,g){
+  const s=kitSchool(p.h,g),counts=p.forceKit.schools;
+  if(!counts[s]||!p.ws.some(w=>w.g===g))return 0;
+  const marks=e.duets??=[];
+  let bonus=0;
+  for(const r of reactionsBySchool[s]){
+   if(!hasReaction(counts,r))continue;
+   const last=marks[r.index];
+   if(last?.s!==oppositeSchool(r,s)||last.until+1e-8<this.t||!this.readyAt(p,'mix_'+r.key,reactionWindow)){
+    marks[r.index]={s,g,until:this.t+reactionWindow};
+    continue
+   }
+   marks[r.index]=null;
+   const doses=e.poison>0?Math.min(5,e.doses||0):0;
+   switch(r.key){
+    case 'gas':
+     if(trialSumo(p)&&(g===3||last.g===3)&&!e.boss&&!e.warden&&!e.chief)
+      e.stasis=Math.max(e.stasis||0,.45);
+     this.effect('smoke',e.x,e.y,schools[1][1],areaAt(p,96));
+     this.blasts.push([p,e.x,e.y,96,8+2*doses,schools[0][1],0,'fire']);
+     break;
+    case 'steam':
+     this.effect('smoke',e.x,e.y,'#d4f8ff',areaAt(p,64));
+     this.blasts.push([p,e.x,e.y,64,6,'#c1ebef',0,'ice']);
+     break;
+    case 'venom':
+     this.effect('frost',e.x,e.y,'#b9ef8b',28);
+     bonus+=2+doses;
+     break;
+    case 'lock':{
+     const radius=areaAt(p,68);
+     this.effect('frost',e.x,e.y,'#b5a9ff',radius);
+     for(const q of this.en)if(q.hp>0&&dist(e,q)<radius){
+      q.ice=Math.max(q.ice||0,.4);
+      if(!q.boss&&!q.warden&&!q.chief)q.stasis=Math.max(q.stasis||0,.4)
+     }
+     break
+    }
+    case 'vortex':
+    case 'spore':{
+     const pull=r.key==='vortex',reach=areaAt(p,pull?130:90);
+     if(pull){bonus+=12;this.effect('well',e.x,e.y,schools[3][1],reach)}
+     this.nearGroup(e,pull?3:1,reach,q=>{
+      if(pull&&!q.boss&&!q.chief&&!q.warden){
+       q.knx=(e.x-q.x)*4;q.kny=(e.y-q.y)*4
+      }
+      this.effect('zap',e.x,e.y,schools[4][1],q.x,q.y);
+      this.afflict(p,q,4,0)
+     },e);
+     break
+    }
+   }
+  }
+  return bonus
+ }
  duet(p,e,g){
   const s=kitSchool(p.h,g);
   if(s<0||p.forceKit.schools[s]<2)return;
@@ -4758,9 +4912,11 @@ class Game{
  }
  onStrike(p,e,crit,g){
   if(e.hp<=0)return;
-  if(p.armory&&g>=0&&p.forceKit.pairs)this.duet(p,e,g);
-  const it=p.it,m=p.triggers||{},melee=p.h===2,marks=p.series=(p.series||0)+1;
   let extra=0;
+  if(p.armory&&g>=0&&p.forceKit.pairs){
+   if(rushKit(p))extra=this.react(p,e,g);else this.duet(p,e,g)
+  }
+  const it=p.it,m=p.triggers||{},melee=p.h===2,marks=p.series=(p.series||0)+1;
   if(trialRush(p)){
    if(it.brass&&dist(p,e)<=72)extra+=2*it.brass;
    if(it.trophy&&(e.elite||e.boss||e.warden||e.chief))extra+=4*it.trophy;
@@ -5396,6 +5552,10 @@ class Game{
     break;
    case 4:this.ignite(p,e,n*.18);if(burning&&this.readyAt(p,'clawSpread',.21))this.jumpFire(p,e,true);break;
    case 3:
+    if(trialSumo(p)){
+     if(v.nSwing%3===0)this.ignite(p,e,4);
+     break
+    }
     if(burning){stun(.6);if(!v.flash){v.flash=true;this.blasts.push([p,e.x,e.y,91,n*.52,d.color,70,'fire'])}}
     this.ignite(p,e,4);break;
    case 1:this.poison(p,e,3.4);break;
@@ -6683,20 +6843,21 @@ class Game{
   e.phase+=stride*.155;
   if(d<e.rad+9)this.damage(p,e.strikePower??((e.boss?21:e.kind===2?13:8)+this.d*.62)*e.force);
   if(e.riftGuard||e.captain)return;
-  // Only the first boss breaks the contact-only opening. This applies to
-  // early artifact copies, every difficulty, every world and both players.
-  if(this.d<rangedWave&&!(this.d===5&&e.boss))return;
+  // Nightmare's two shield bearers can wind up a visible close smash
+  // before the first ranged wave. The ground marker never follows a dodge.
+  const early=this.d<rangedWave&&!(this.d===5&&e.boss);
+  if(early&&!(e.intercept&&this.difficulty===3&&trialRush(p)))return;
   if(this.rush&&(e.kind===2||e.kind===3||e.boss||e.role===7||e.gunner||e.copy===2)&&!clearShot(this,e,p)){
    e.target=null;
    e.shoot=Math.max(.36,e.shoot||0);
    e.cd=Math.max(.24,e.cd||0);
    return
   }
-  if((e.kind===2||e.boss||e.role===7)&&e.cd<=0&&!e.target&&d<(e.boss?230:e.role===7?240:92))
+  if((e.kind===2||e.boss||e.role===7)&&e.cd<=0&&!e.target&&d<(e.boss?230:e.role===7?240:early?116:92))
    this.beginSmash(e,p,biome);
   if(e.hp<=0)return;
   if(e.target&&(e.target.t-=dt)<=0)this.endSmash(e,biome,a);
-  if(e.hp<=0)return;
+  if(early||e.hp<=0)return;
   if(e.gunner){
    if((e.shoot-=dt*e.reload)<=0&&d<330&&(this.rush||this.route||this.time+difficulties[this.difficulty].warning<this.dur))this.bombard(e,p)
   }else if(e.copy===2){
@@ -15573,6 +15734,7 @@ function migrateRun(v,p,g){
  p.shop=p.shop.map(a=>!a?null:a.g!==undefined?(canUseWeapon(p,a.g)&&!mastered(p,a.g)?a:null):
   a.key===26||claimable(p,a.key)?a:null);
  rebuildGear(p)
+ if(p.rush){p.hp=Math.min(p.hp,maxhp(p)); g.refreshRewards(p)}
 }
 function sparkSummary(p,brief=false){
  const b=p.book;if(!b)return '';
@@ -15616,7 +15778,7 @@ function validFieldRun(p,s){
  if(!p.ws.every(w=>ids.includes(w.g)))return false;
  if(!s.rush)return true;
  if(!p.rush||p.ws.length>6||new Set(p.ws.map(w=>w.g)).size!==p.ws.length||
-  !Array.isArray(p.traits)||p.traits.length>3||p.traits.some(t=>!t||!smallInt(t.id,rollableTraits(p).length-1)||!Number.isFinite(t.points)||t.points<=0||!Number.isSafeInteger(t.rank)||t.rank<=0||!smallInt(t.tier,4))||
+  !Array.isArray(p.traits)||p.traits.length>3||p.traits.some(t=>!t||!smallInt(t.id,sealCount(p)-1)||!Number.isFinite(t.points)||t.points<=0||!Number.isSafeInteger(t.rank)||t.rank<=0||!smallInt(t.tier,4))||
   new Set(p.traits.map(t=>t.id)).size!==p.traits.length)return false;
  if(s.rift&&(!s.rift.frozen||!s.rift.plan||!Number.isFinite(s.rift.age)||
    !['en','crates','loot','flights','shots','echoes'].every(k=>Array.isArray(s.rift.frozen[k]))))return false;
@@ -15624,7 +15786,7 @@ function validFieldRun(p,s){
  if(s.phase!=='reel')return true;
  const r=s.reel;
  return r&&smallInt(r.free,3)&&Array.isArray(r.options)&&r.options.length===3&&r.options.every(v=>
-  v&&smallInt(v.tier,4)&&(r.source!=='rift'||v.tier>=3)&&(v.item!==undefined?r.source!=='captain'&&validGift(v.item)&&items[v.item][5]===v.tier:smallInt(v.trait,rollableTraits(p).length-1)&&
+  v&&smallInt(v.tier,4)&&(r.source!=='rift'||v.tier>=3)&&(v.item!==undefined?r.source!=='captain'&&validGift(v.item)&&items[v.item][5]===v.tier:smallInt(v.trait,sealCount(p)-1)&&
   (p.traits.length<3||p.traits.some(t=>t.id===v.trait))))
 }
 const sceneRecord=v=>{
@@ -15751,6 +15913,7 @@ function convoyUI(){
 const vehicleJobs=['Танк ведёт частый огонь из пушки.','Броневик бьёт веером из семи дробин.','Рельсотрон пробивает пять целей в ряд.','Ракетная батарея накрывает толпу взрывом.','Излучатель перебрасывает ток на две соседние цели.','Штурмовик выпускает плазму с двойным пробитием.','Ударный вертолёт поливает цель огнём.','Снегоход замедляет противника на 40%.','Истребитель ведёт огонь из двух пушек.','Гусеничный резак запускает сквозные диски.'];
 const columnRack=arsenal(4).map((d,g)=>({...d,name:g<10?Garage.names[g]:Garage.names[g%10]+' · '+d.name,desc:vehicleJobs[g%10]+(g>=10?' '+d.desc:'')}));
 function modernUI(){return game?!!game.ps[me]?.armory:!['host','join'].includes(setupType)}
+function rushUI(){return game?rushKit(game.ps[me]):modernUI()&&cfg.mode===0}
 function trialUI(){return game?trialRush(game.ps[me]):modernUI()&&cfg.mode===0}
 const rackUI=h=>trialUI()&&h===2?rushKata:modernUI()&&roster.includes(h)?fieldBooks[h]:h===4&&convoyUI()?columnRack:arsenal(h);
 const convoySkills=[
@@ -15876,7 +16039,7 @@ for(const [a,b,tip] of [
  ['nail','lure','Крит пробивает врага и оставляет на нём метку.'],
  ['rush','runner','Ускорение после ранения помогает быстро оторваться от врагов.'],
  ['vial','mist','После гибели цели отравление переходит на соседей.'],
- ['runner','speed','Кеды дают бонус к скорости и к урону.'],
+ ['runner','speed','Кеды увеличивают скорость. Колесо усиливает оружие за дополнительную скорость.'],
  ['clock','shield','Заблокированный удар сохраняет накопленный темп атак.'],
  ['locker','cannon','Две «Фарфоровые пушки» по цене одной. Входящий урон тоже вырастет.'],
  ['gyro','mirrorbot','Двойник копирует оружие и может наносить критический урон.'],
@@ -15936,6 +16099,26 @@ const engineeringPairs=[
  ['shell','ric','Чем чаще атаки, тем больше шансов задеть соседнюю цель.'],
  ['echo','multi','Эхо копирует усиленную атаку устройства.']
 ];
+function catalogueHero(h){
+ return {h,rush:rushUI(),rushV:trialUI()?2:0,convoy:h===4&&convoyUI(),solo:true,trio:true}
+}
+function guidePairs(p){
+ return [...buildPairs,...bonds].filter(b=>b.ids.every(i=>regularSlot(p,i)))
+}
+function classItem(h,key,i){
+ if(h===0)return mobilityGear.has(key);
+ if(h===2)return sumoGear.has(key);
+ if(h===3)return vitalSource.includes(key);
+ return fieldItem(i)
+}
+function itemPartner(p,i){
+ const key=items[i][0],bond=p.rush?guidePairs(p).find(b=>b.ids.includes(i)):bondFor[i];
+ if(bond)return [bond.a===key?bond.b:bond.a,bond.desc,bond.name];
+ const pair=classPair(p.h,key);
+ if(!pair||!p.rush)return pair;
+ const other=items.findIndex(v=>v[0]===pair[0]);
+ return other>=0&&regularSlot(p,other)?pair:null
+}
 function classPair(h,key){
  const pairs=h===2?dojoPairs:h===3?engineeringPairs:null;
  const found=pairs?.find(([a,b])=>key===a||key===b);
@@ -16013,12 +16196,13 @@ function guide(){
 let bookTab=0,bookTier=0,bookSelected=50;
 function book(group=0,chosen=-1,stay=false,filter=bookTier){
  bookTab=group;bookTier=filter;
- const list=gearList(cfg.h),icon=i=>gearIcon(cfg.h,i);
+ const list=gearList(cfg.h),icon=i=>gearIcon(cfg.h,i),hero=catalogueHero(cfg.h);
  const ids=items.map((_,i)=>i).filter(i=>{
   const [key,,,,,tier]=items[i];
+  if(hero.rush&&(!validGift(i)||!regularSlot(hero,i)))return false;
   if(i>=trialStart&&!modernUI()||filter&&tier!==filter-1||relicClass(i)===1||fieldItem(i)&&cfg.h!==4)return false;
   if(group===0)return modernUI()?i>=trialStart:i>=dockItemStart&&fitsClass(cfg.h,i);
-  if(group===5)return relicClass(i)===cfg.h;
+  if(group===5)return hero.rush?classItem(cfg.h,key,i):relicClass(i)===cfg.h;
   if(group===4)return true;
   return group===(i>=aidStart&&i<convoyStart||defenseKeys.has(key)||lastChance(i)||['barkskin','waders'].includes(key)?2:utilityKeys.has(key)||['supply','hourHand'].includes(key)?3:1)
  });
@@ -16028,9 +16212,8 @@ function book(group=0,chosen=-1,stay=false,filter=bookTier){
  const filters=['Любая',...numerals].map((label,i)=>'<button class="'+(i?tierCss(i-1):'')+(i===filter?' chosen':'')+'" data-go="bookTier" data-n="'+i+'" aria-pressed="'+(i===filter)+'" aria-label="'+(i?rarities[i-1]:'Любая редкость')+'">'+label+'</button>').join('');
  let detail='';
  if(bookItem>=0){
-  const [key,name,desc,cost,cap,r]=list[bookItem],bond=bondFor[bookItem];
-  const combo=bond?[bond.a===key?bond.b:bond.a,bond.desc]:classPair(cfg.h,key);
-  detail='<div class="panel detail '+tierCss(r)+'"><div class="relic">'+img(icon(bookItem))+'</div><div><div class="row"><h2>'+name+'</h2>'+(bookItem>=trialStart?'<small>Разгон</small>':money(cost))+'</div><p>'+itemText({h:cfg.h,convoy:cfg.h===4&&convoyUI()},bookItem,desc)+'</p><small>'+tierChip(r)+' · '+(key==='heal'?'Расходник':'Макс. ур. '+cap)+'</small></div></div>';
+  const [key,name,desc,cost,cap,r]=list[bookItem],combo=itemPartner(hero,bookItem);
+  detail='<div class="panel detail '+tierCss(r)+'"><div class="relic">'+img(icon(bookItem))+'</div><div><div class="row"><h2>'+name+'</h2>'+(hero.rush||bookItem>=trialStart?'<small>Разгон</small>':money(cost))+'</div><p>'+itemText(hero,bookItem,desc)+'</p><small>'+tierChip(r)+' · '+(key==='heal'?'Расходник':'Макс. ур. '+cap)+'</small></div></div>';
   const meta=items[bookItem][7];
   if(meta?.h>=0){
    const h=meta.h;
@@ -16039,7 +16222,7 @@ function book(group=0,chosen=-1,stay=false,filter=bookTier){
   if(lastChance(bookItem))detail+='<div class="loreText">Одно спасение за забег. «Одна жизнь» отключает эти предметы.</div>';
   if(combo){
    const pair=items.findIndex(a=>a[0]===combo[0]);
-   detail+=btn('pair',img(icon(pair))+'<div><b>'+(bond?bond.name:'Хорошая пара')+' · '+list[pair][1]+'</b><p>'+tint(combo[1])+'</p></div><span>›</span>','pair '+tierCss(items[pair][5]),pair)
+   detail+=btn('pair',img(icon(pair))+'<div><b>'+(combo[2]||'Хорошая пара')+' · '+list[pair][1]+'</b><p>'+tint(combo[1])+'</p></div><span>›</span>','pair '+tierCss(items[pair][5]),pair)
   }
  }else detail='<div class="panel center"><p>В этой группе пока нет предметов такой редкости.</p>'+btn('bookTier','Любая редкость','',0)+'</div>';
  const grid=ids.map(i=>'<button data-go="bookItem" data-n="'+i+'" class="'+tierCss(items[i][5])+(i===bookItem?' on':'')+'" aria-label="'+list[i][1]+' · '+rarities[items[i][5]]+'" aria-pressed="'+(i===bookItem)+'">'+img(icon(i))+tierCorner(items[i][5])+'</button>').join('');
@@ -16247,7 +16430,7 @@ function effectText(p,desc){
  return tint(desc)
 }
 function itemText(p,i,desc=gearList(p.h)[i][2]){
- return effectText(p,desc)+(kitBonus(p,i)?'<strong class="kitBoost">'+kitBonus(p,i)+'</strong>':'')
+ return effectText(p,p.rush&&rushItemNotes[items[i][0]]||desc)
 }
 function showReel(p){
  if(rushKit(p))return showDrums(p);
@@ -16315,7 +16498,8 @@ function itemDeltas(p,key){
  if(p.it.whaleBone)h+=line('Серия от здоровья',other.it.whaleBone?hpSteps(other):0,hpSteps(p));
  if(p.it.plasmaBag)h+=line('Бонус аптечки',other.it.plasmaBag?hpSteps(other):0,hpSteps(p));
  if(p.it.ironShell)h+=line('Щит от здоровья',other.it.ironShell?hpSteps(other):0,hpSteps(p));
- if(p.armory)h+=line('Защита от удара',flatGuard(other),flatGuard(p));
+ if(p.rush&&p.it.runner)h+=line('Урон колеса на бегу',other.it.runner?wheelDamage(other):0,wheelDamage(p));
+ if(traitLevel(p,'stride'))h+=line('С разбега',strideDamage(other),strideDamage(p),'%');
  h+=line('Перезарядка умения',cool(other),cool(p),' с',true)+line('Радиус сбора',lootRadius(other),lootRadius(p));
  if(p.ws[0]){
   const w=p.ws[0],delay=rackUI(p.h)[w.g].delay;
@@ -16339,10 +16523,10 @@ function itemDeltas(p,key){
 }
 function ownedCard(p,i){
  const [key,name,desc,,cap,r]=gearList(p.h)[i],n=p.it[key],meta=items[i][7];
- const bond=bondFor[i],pair=bond?[bond.a===key?bond.b:bond.a,bond.desc]:classPair(p.h,key);
+ const pair=itemPartner(p,i);
  let h='<div class="cardTitle '+tierCss(r)+'">'+thumb(gearIcon(p.h,i),r)+'<div>'+tierChip(r)+'<h2 id="detailName">'+name+'</h2></div></div>'+
   '<div class="row"><b>В рюкзаке · '+n+' из '+cap+'</b>'+(n===cap?tone('heal','Максимум'):'')+'</div>'+
-  '<p>'+(n>1?'<small>За одну копию</small><br>':'')+itemText(p,i,desc)+'</p>'+itemDeltas(p,key);
+  '<p>'+(n>1&&!(p.rush&&key==='speed')?'<small>За одну копию</small><br>':'')+itemText(p,i,desc)+'</p>'+itemDeltas(p,key);
  if(meta?.lore)h+='<p class="loreText">'+meta.lore+'</p>';
  if(lastChance(i))h+='<p>Спасение сработает один раз за забег.</p>';
  if(pair){
@@ -16489,7 +16673,7 @@ function classHelp(preview=1,stay=false){
  let extra=q.convoy?'<p>Каждый слот призывает свою машину. Две лёгкие машины сопровождают отряд постоянно. При остановке они добивают отмеченную цель. Способность пополняет резерв, сохраняя боевой строй.</p>':q.h===3?'<p>Каждые 3 с установки перестраиваются вокруг героя. Повторяют устройства по порядку, начиная с первого слота. Базовая опора наносит 50% урона с 85% дальности. В «Разгоне» каждый дополнительный слот делит мощность реактора с остальными установками. На IV ранге «Батареи» добавляются две тяжёлые с дальностью 102%. В одиночном режиме опоры делят мощность реактора. От неё зависит и прибавка за попадание. Если залп разделён на несколько снарядов, они делят бонус между собой. Урон опор смотри в карточке устройства.</p><p>В одиночной игре в ветке «Жар» открываются пять приёмов. Выбирай перед стартом, с любым оружием. Каждые пять рангов «Жара» усиливают приём, до пяти раз. В кооперативе приёмы зависят от талантов забега.</p>':
   q.h===2?'<p>В лапах основное оружие. Остальные бьют сами, когда враг в зоне удара. Меняй стойку между волнами.</p><p>«Землетрясение» бьёт по площади и стягивает к тебе рядовых врагов в радиусе 245. Пока ты неуязвим, они преследуют тебя и оставляют напарника в покое. Боссы, стражи и тени сопротивляются.</p><p>'+dojoStances.map((a,i)=>a+' · '+stanceNotes[i]).join('<br>')+'</p>':'';
  show('classHelp',top(a[1],'closeClass')+'<div class="panel bio"><div class="row"><h2 style="color:'+a[4]+'">'+a[0]+'</h2><b>'+a[2]+' · '+a[8]+' с</b></div><p>'+heroText(a)+'</p>'+extra+'</div>'+
-  (modernUI()&&cfg.mode===0?'<div class="panel"><h3>Разгон</h3><p>Уровень даёт одно оружие или ранг. Выбери до 6 видов. Оружие даёт постоянный бонус, пока оно в арсенале. Два разных вида оружия одной стихии повышают её урон. Попади обоими по одной цели за 2 с, чтобы сработал парный удар.</p><p>Сундуки дают предметы и пассивки. Мини-босс оставляет только пассивки. Для них три места, после заполнения растут выбранные.</p></div>':'<div class="label">Таланты класса</div><p>При выборе усиления открой вкладку «'+a[1]+'». Один ранг стоит одно очко уровня.</p>'+
+  (modernUI()&&cfg.mode===0?'<div class="panel"><h3>Разгон</h3><p>Уровень даёт одно оружие или ранг. Выбери до 6 видов. Оружие даёт постоянный бонус, пока оно в арсенале. Попади по одной цели за 2 с оружием двух совместимых стихий. Жар взрывает яд, бездна стягивает врагов и распространяет заражение. Холод поддерживает все четыре стихии. У каждой связки свой откат 2 с.</p><p>Сундуки дают предметы и пассивки. Мини-босс оставляет только пассивки. Для них три места, после заполнения растут выбранные.</p></div>':'<div class="label">Таланты класса</div><p>При выборе усиления открой вкладку «'+a[1]+'». Один ранг стоит одно очко уровня.</p>'+
   '<div class="bar rankPreview" aria-label="Предпросмотр ранга">'+talentColors.map((col,j)=>btn('previewRank','Ранг '+numerals[j],preview===j+1?'on':'',j+1)).join('')+'</div>'+
   skillList({...q,talents:[preview,preview,preview]}))+'<div class="bottom">'+btn('closeClass','Назад','gold cta')+'</div>','classHelp',stay)
 }
@@ -16658,7 +16842,9 @@ const skillSeals=passiveNames.map(([key,,,icon],i)=>{
 
 function sealDesc(p,id){
  if(trialRush(p)&&id===0)return 'Сразу даёт запас HP. Он растёт каждые 20 убийств вплоть до '+titanMax(p)+'.';
- if(trialRush(p)&&id===11)return 'Каждая пара оружия одной стихии усиливает урон. Учитывается и четвёртое оружие.';
+ if(id===11)return 'Первая белая копия даёт +2% урона за каждую основную пару и +1% за каждую связку холода. Предел +12%.';
+ if(id===7)return 'При уклонении бьёт по кругу. За каждый процент уклонения первая белая копия даёт 1 урон, максимум 12.';
+ if(id===13)return 'Только на бегу. Первая белая копия даёт +1% урона за каждые 4 ед./с сверх базовой скорости. Предел +12%.';
  return passiveNames[id][2]
 }
 function buildLine(p,id){
@@ -16672,13 +16858,13 @@ function buildLine(p,id){
  case 'blood':return '+'+num(v)+'% урона · до +'+num(bloodLimit(p)*t)+'%';
  case 'scar':return 'Сейчас +'+num(v)+'% урона · до +'+num(t*100*scarRate(p))+'% вампиризма';
  case 'wind':return num(dodgePct(p))+'% уклонения → +'+num(dodgePct(p)*windRate(p))+'% темпа';
- case 'counter':return num(dodgePct(p))+'% уклонения → '+dodgeBurst(p)+' урона';
+ case 'counter':return num(dodgePct(p))+'% уклонения → '+dodgeBurst(p)+' урона при уклонении';
  case 'plating':return num(shieldPct(p))+'% брони → +'+num(v)+'% урона';
  case 'choir':return 'Стихий '+p.forceKit.elements+' → +'+num(choirRate(p)*t*p.forceKit.elements)+'% урона стихий';
  case 'pest':return '+'+num(marksPower(p)*t)+'% урона за эффект';
- case 'twins':return 'Пар '+p.forceKit.pairs+' → +'+num(v)+'% урона';
+ case 'twins':return 'Связок '+p.forceKit.pairs+' → +'+num(v)+'% урона';
  case 'sight':return num(critPct(p))+'% критов · сила ×'+num(critScale(p,p.h===0));
- case 'stride':return 'На бегу +'+num(Math.max(0,moveSpeed({...p,motion:1})-120)*strideRate(p)*t)+'% урона';
+ case 'stride':return 'Сверх базы '+num(speedSurplus(p))+' ед./с → +'+num(strideDamage(p,t))+'% на бегу';
  case 'rally':return 'Откат '+num(cool(p))+' с · +'+num(t*rhythmBonus(p))+'% темпа на 4 с';
  case 'space':{
   const w=p.ws[0],reach=p.h===2?meleeRange(p,{...w,bloom:6}):0;
@@ -16700,6 +16886,8 @@ function lifeLinks(p,q){
  delta(traitPower(q,'mass')-traitPower(p,'mass'),'% урона');
  delta(traitRegen(q)-traitRegen(p),' HP/с');
  delta(flatGuard(q)-flatGuard(p),' защиты');
+ if(p.it.bullRing)delta(Math.min(4,Math.floor(maxhp(q)/100))-Math.min(4,Math.floor(maxhp(p)/100)),' от перстня');
+ if(attr(p,'healing')||p.it.medallion)delta(recovery(q)-recovery(p)-traitRegen(q)+traitRegen(p),' HP/с от снаряжения');
  return changes.length?'<strong class="lifeLinks">↳ '+tint(changes.join(' · '))+'</strong>':''
 }
 function nextTrait(p,id,tier){
@@ -16738,7 +16926,14 @@ function rewardCard(p,v,j){
  }else{
   const key=items[item][0],q={...p,it:{...p.it,[key]:p.it[key]+1}};
   rebuildGear(q);
-  title=gearList(p.h)[item][1];desc=itemText(p,item)+lifeLinks(p,q);kind=fieldItem(item)?'Отряд':'Предмет'
+  title=gearList(p.h)[item][1];desc=itemText(p,item)+lifeLinks(p,q);kind=fieldItem(item)?'Отряд':'Предмет';
+  if(key==='speed')desc=tint('+'+Math.round(moveSpeed(q)-moveSpeed(p))+' ед./с к скорости бега.');
+  if(key==='speed'||key==='runner'){
+   const info=[Math.round(moveSpeed(q))+' ед./с'];
+   if(q.it.runner)info.push('Колесо +'+wheelDamage(q)+' к урону на бегу');
+   if(traitLevel(q,'stride'))info.push('С разбега +'+numText(strideDamage(q))+'%');
+   desc+='<strong class="lifeLinks">'+info.join(' · ')+'</strong>'
+  }
  }
  return btn('takeReward','<span class="drumIcon">'+img(wheelArt(p,v))+'<i>'+(j+1)+'</i></span><div><small>'+(star?'★ Сборка · ':'')+kind+' · '+rarityOf(tier)+'</small><b>'+title+'</b><p>'+desc+'</p></div><span class="prizeCheck">›</span>','item drumChoice '+tierCss(tier),j)
 }
@@ -16746,10 +16941,12 @@ function showDrums(p){
  const roll=game.reel,{options,free,source}=roll;
  const name=source==='rift'?'Сундук разлома':source==='captain'?'Трофей мини-босса':'Сундук №'+game.opened;
  const note=source==='rift'?'Только жёлтая и красная редкость':source==='captain'?'Только пассивные навыки':'Предметы и пассивные навыки';
+ const seals=traitPool(p),loot=game.pool(p).filter(i=>source!=='rift'||items[i][5]>=3);
  const dom=options.map((v,j)=>{
   let lane='';
   for(let n=0;n<=8;n++){
-   const frame=n===8?wheelArt(p,v):source==='captain'||n%2?skillSeals[(j*7+n+game.opened+free)%skillSeals.length]:itemSprites[(roll.id+j*29+n*17+free*3)%itemSprites.length];
+   const frame=n===8?wheelArt(p,v):source==='captain'||!loot.length||n%2?
+    skillSeals[seals[(j*7+n+game.opened+free)%seals.length]]:gearIcon(p.h,loot[(roll.id+j*29+n*17+free*3)%loot.length]);
    lane+='<span>'+img(frame)+'</span>'
   }
   return '<span class="drum '+tierCss(v.tier)+'" style="--drum:'+j+'"><span class="drumLane">'+lane+'</span><i>'+(j+1)+'</i></span>'
@@ -16771,7 +16968,19 @@ function showDrums(p){
 }
 function kitLink(h,g,p){
  if(kitSlot(h,g)<0)return '';
- const s=kitSchool(h,g),intro=supportKey(h,g)==='guard'&&p?' · сейчас '+Math.floor(maxhp(p)/90):'';
+ const s=kitSchool(h,g),rush=p?rushKit(p):rushUI(),support=supportKey(h,g,rush);
+ const intro=p&&support==='guard'?' · сейчас '+Math.floor(maxhp(p)/90):p&&support==='burden'?' · сейчас '+Math.floor(maxhp(p)/180)+' HP/с':'';
+ if(rush){
+  const counts=p?.forceKit?.schools||[],selected=counts[s]>0,owned=p?.ws.some(w=>w.g===g);
+  const rows=reactionsBySchool[s].map(r=>{
+   const other=oppositeSchool(r,s),ready=counts[other]>0;
+   const sign=ready?selected?'✓ ':'+ ':'';
+   return '<span style="color:'+schools[other][1]+'">'+sign+schools[other][0]+(ready?' · '+r.name:'')+'</span>'
+  });
+  const hint=selected&&!owned?' · повтор стихии':'';
+  return '<span class="perkLine">'+tint(armPerk(h,g,true)+intro)+'</span><span class="comboLine">'+
+   '<b style="color:'+schools[s][1]+'">'+schools[s][0]+'</b> × '+rows.join(' / ')+hint+'</span>'
+ }
  const partner=p?.ws.find(w=>w.g!==g&&kitSchool(h,w.g)===s)?.g;
  const same=partner??siblingId(h,g);
  const note=partner!==undefined?' · '+pairTechniques[h][s][0]:'';
@@ -17258,23 +17467,63 @@ const fieldPlans=soloIds.map((ids,h)=>ids.map((g,i)=>{
  const pair=bonds.findIndex(b=>b.ids.includes(items.findIndex(t=>t[0]===planEquipment[traits[1]])));
  return {g,h,partner,traits,style:i,skill:i%3,name:fieldBooks[h][g].name,pair:Math.max(0,pair),extra:items.findIndex(t=>t[0]===kit)}
 }));
-// Plan IDs 0..14 are also used by veteran profiles. Append the auras, then
-// order the cards by shape only when presenting the Rush school.
-const trialPlans=fieldPlans.map((row,h)=>row.map(a=>{
- const traits=[...a.traits];
- if(h===2&&sumoForm(a.g)===2&&traits[0]!==0)traits[2]=15;
- else if((h===3||h===4)&&traits[0]!==0)traits[2]=a.g%2?16:18;
- else if([0,1,4].includes(kitSchool(h,a.g))&&traits[0]===11)traits[2]=17;
- const plan={...a,traits};
- if(h===2)plan.name=rushKata[a.g].name;
- return plan
-}));
-for(let s=0;s<5;s++){
- const g=15+s,partner=siblingId(2,g),extra=['cell','cheese','fruitIce','plug','scripture'][s];
- const traits=[[15,16,17],[15,17,10],[15,16,20],[15,18,19],[15,2,4]][s];
- trialPlans[2].push({h:2,g,partner,style:g,name:rushKata[g].name,extra:items.findIndex(v=>v[0]===extra),traits})
+// Keep bookmark indices 0..14. Only the display order changes for the
+// sumo's four attack forms. Every example has a compatible second school.
+const sumoPlans=[
+ // attack form order, four per school
+ ['smelter',0,1,17],['whaleBone',0,1,16],['lifeVest',0,1,2],['fieldMed',0,15,16],
+ ['bloodPearl',0,10,17],['bullRing',0,1,3],['firstAid',2,3,4],['medallion',0,2,15],
+ ['iceTank',0,1,10],['ironShell',0,8,14],['scripture',0,4,15],['spikeMask',8,15,20],
+ ['medallion',0,2,4],['bathy',0,1,11],['armor',0,8,20],['sampler',2,14,15],
+ ['graft',0,1,10],['scripture',2,3,4],['pulseWatch',0,4,14],['royalJelly',0,2,15]
+];
+function rushPlans(extended){
+ return fieldPlans.map((row,h)=>armIds(h,extended).map((g,i)=>{
+  const a=row[i],partner=reactionPartner(h,g,extended),name=h===2&&extended?rushKata[g].name:a.name;
+  let kit,traits;
+  if(h===2&&extended){
+   [kit,...traits]=sumoPlans[sumoArms.indexOf(g)]
+  }else{
+   const key=supportKey(h,g,true);
+   traits=[...planTraits[key]];
+   if(h===2){
+    if(!traits.some(n=>n<3||n===8))traits[2]=0;
+    kit=['lifeVest','ironShell','medallion'][i%3]
+   }else if(extended){
+    if(h===3||h===4)traits[2]=g%2?16:18;
+    else if(key==='pace'||key==='blade'||key==='aim')kit=key==='pace'?'runner':'speed';
+    else if(traits[0]===11)traits[2]=17
+   }
+  }
+  return {g,h,partner,traits,style:i,name,extra:kit?items.findIndex(v=>v[0]===kit):a.extra}
+ }))
 }
-function guidePlans(h){return trialUI()?trialPlans[h]:modernUI()?fieldPlans[h]:loadoutPlans[h]}
+const trialPlans=rushPlans(true),priorRushPlans=rushPlans(false);
+function guidePlans(h){
+ return trialUI()?trialPlans[h]:rushUI()?priorRushPlans[h]:modernUI()?fieldPlans[h]:loadoutPlans[h]
+}
+function elementLabel(s){
+ const [name,color,icon]=schools[s];
+ return '<span style="color:'+color+'">'+img(sigils[icon])+name+'</span>'
+}
+function reactionLabel(r){
+ return '<div class="reactionTags">'+elementLabel(r.a)+'<i>+</i>'+elementLabel(r.b)+'</div>'
+}
+function reactionGuide(p,h){
+ const counts=p?.forceKit.schools||[];
+ const active=reactions.filter(r=>hasReaction(counts,r));
+ const intro='<p>Попади по одной цели оружием двух стихий за 2 с. Порядок любой. У каждой связки свой откат 2 с.</p>';
+ const rows=reactions.map((r,i)=>{
+  const on=active.includes(r),progress=Number(counts[r.a]>0)+Number(counts[r.b]>0);
+  return (i===2?'<h2>Поддержка холода</h2><p>Один удар холодом может запустить все четыре реакции сразу.</p>':'')+
+   '<article class="panel linked reactionBox'+(on?' readyMix':'')+'" style="--accent:'+schools[r.a][1]+'">'+
+   '<div class="row"><h3>'+r.name+'</h3>'+(p?'<b class="'+(on?'done':'')+'">'+(on?'✓ Готова':progress+' / 2')+'</b>':'')+'</div>'+
+   reactionLabel(r)+'<p>'+tint(r.desc)+'</p></article>'
+ }).join('');
+ const gear=guidePairs(p||catalogueHero(h)).map(b=>pairPanel(h,b,p)).join('');
+ return '<div class="row fieldTitle"><h2>Стихии оружия</h2>'+(p?'<b>'+active.length+' / 6</b>':'')+'</div>'+intro+rows+
+  '<h2>Предметы</h2><p>Примеры сочетаний. Прибавку даёт сама характеристика, её можно получить и из других источников.</p>'+gear
+}
 function buildPage(p,h){
  const {rush}=fieldMode(),accent=schools[planSchool][1];
  const plans=guidePlans(h),quad=trialUI()&&h===2;
@@ -17282,21 +17531,25 @@ function buildPage(p,h){
  if(quad)row.sort((a,b)=>sumoForm(a.g)-sumoForm(b.g));
  const cards=row.map(plan=>{
   const {g,partner,extra,traits,style}=plan,def=rackUI(h)[g];
-  const active=cfg.plans[h]===style;
+  const active=cfg.plans[h]===style,mix=rush&&reactionBetween(planSchool,kitSchool(h,partner));
   const parts=[g,partner].map(i=>'<span class="part'+(p?.ws.some(w=>w.g===i)?' owned':'')+'">'+img(armArt(h,i))+'<span>'+rackUI(h)[i].name+'</span></span>');
   const seals=traits.map(id=>'<span class="part'+(p?.traits?.some(r=>r.id===id)?' owned':'')+'">'+img(skillSeals[id])+'<span>'+passiveNames[id][1]+'</span></span>');
   return '<article class="panel route'+(active?' routeOn':'')+'" style="--accent:'+accent+'">'+
-   '<div class="routeTitle">'+img(armArt(h,g))+'<div><h2>'+(quad?forms[sumoForm(g)]+' · ':'')+def.name+'</h2><strong>'+tint(armPerk(h,g))+'</strong></div></div>'+
-   '<div class="parts">'+parts.join('<b>+</b>')+'</div><p>'+tint(def.desc)+'</p>'+
+   '<div class="routeTitle">'+img(armArt(h,g))+'<div><h2>'+(quad?forms[sumoForm(g)]+' · ':'')+def.name+'</h2><strong>'+tint(armPerk(h,g,rush))+'</strong></div></div>'+
+   '<div class="parts">'+parts.join('<b>+</b>')+'</div>'+
+   (mix?'<div class="planMix">'+reactionLabel(mix)+'<b>'+mix.name+'</b><p>'+tint(mix.desc)+'</p></div>':'')+
+   '<p>'+tint(def.desc)+'</p>'+
    '<p>'+tint(rackUI(h)[partner].desc)+'</p>'+
    (rush?'<h3>Три пассивки</h3><div class="parts">'+seals.join('')+'</div>':'<p>Талант · '+talentUI({h,convoy:h===4})[plan.skill][0]+'</p>')+
    '<div class="lastPart"><span>Ищи в '+(rush?'сундуке':'магазине')+'</span>'+pairArt(h,extra,p)+'</div>'+
    btn('trackPlan',p?active?'Снять отметку':'Отмечать в наградах':active&&cfg.h===h&&cfg.g===g?'✓ Выбрано':'Начать с этим оружием',active?'on':'',style)+'</article>'
  }).join('');
  return (p?'':rosterButtons('planHero',h))+'<div class="row fieldTitle"><h2 style="color:'+heroes[h][4]+'">'+heroes[h][0]+'</h2><span>'+plans.length+' сборок</span></div>'+
-  schoolTabs(planSchool,'planSchool')+'<p>Два разных вида оружия школы «'+schools[planSchool][0]+'» дают +'+schoolDamage[planSchool]+' к урону стихии. Три дают +'+schoolDamage[planSchool]*2+(quad?', четыре дают +'+schoolDamage[planSchool]*3:'')+'.</p>'+
-  '<div class="panel duetHelp"><b style="color:'+accent+'">Парный удар</b> · '+pairTechniques[h][planSchool][0]+
-  '<p>Возьми два разных вида оружия этой школы и порази обоими одну цель за 2 с. Откат приёма 2 с.</p></div>'+cards
+  schoolTabs(planSchool,'planSchool')+(rush?
+   '<div class="panel duetHelp">Попади по одной цели за 2 с. '+(planSchool===2?'Холод помогает каждой стихии. Четыре связки могут сработать одновременно.':'Жар сочетается с ядом, бездна с заражением. Холод поддерживает обе пары.')+'</div>':
+   '<p>Два разных вида оружия школы «'+schools[planSchool][0]+'» дают +'+schoolDamage[planSchool]+' к урону стихии. Три дают +'+schoolDamage[planSchool]*2+'.</p>'+
+   '<div class="panel duetHelp"><b style="color:'+accent+'">Парный удар</b> · '+pairTechniques[h][planSchool][0]+
+   '<p>Возьми два разных вида оружия этой школы и порази обоими одну цель за 2 с. Откат приёма 2 с.</p></div>')+cards
 }
 cfg.plans=heroes.map((_,h)=>smallInt(cfg.plans?.[h],Math.max(loadoutPlans[h].length,trialPlans[h].length)-1)?cfg.plans[h]:-1);
 cfg.records=difficulties.map((_,i)=>Number.isSafeInteger(cfg.records?.[i])?Math.max(0,cfg.records[i]):0);
@@ -17452,7 +17705,7 @@ function riskPage(p){
   'Дольше видно прицел. Враги медленнее, а их удары слабее.',
   'Стартовый баланс. Есть время среагировать на прицел и сменить позицию.',
   'Громилы крепче, а вожаки появляются чаще.',
-  trialUI()?'Щитоносцы выбирают точку впереди героя. Сила ударов растёт с прокачкой дерева.':'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
+  trialUI()?'Щитоносцы перехватывают героя. Выйди из круга за 0,92 с до удара щитом. Круг за тобой не движется.':'Враги быстрее и опаснее с первой волны. Самое короткое предупреждение.'
  ];
  return '<p>Показатели врагов по сравнению с «Охотой». Выбор действует до конца забега. Вдвоём сложность задаёт хозяин комнаты.</p>'+
   difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за '+unit:'')+'</strong></div>'+
@@ -17465,7 +17718,7 @@ function fieldPage(tab){
  fieldTab=tab;
  const tabs='<div class="bar fieldTabs">'+['Сборки','Связки','Враги','Сложность'].map((v,i)=>btn('fieldTab',v,i===tab?'on':'',i)).join('')+'</div>';
  const p=game?.ps[me];
- const body=tab===0?planPage(p):tab===1?'<p>Собери оба предмета у одного героя. Бонус действует, пока у тебя есть пара. Копии усиливают сами вещи.</p>'+
+ const body=tab===0?planPage(p):tab===1?rushUI()?reactionGuide(p,fieldHero):'<p>Собери оба предмета у одного героя. Бонус действует, пока у тебя есть пара. Копии усиливают сами вещи.</p>'+
    [...bonds].sort((a,b)=>p?bondCount(p,b)-bondCount(p,a):0).map(b=>pairPanel(fieldHero,b,p)).join(''):
    tab===2?enemyPage():riskPage(p);
  show('tactics',top('Тактика','fieldDone')+tabs+body+'<div class="bottom">'+btn('fieldDone','Назад','gold cta')+'</div>','field')
@@ -17495,7 +17748,9 @@ function shopForecast(p){
   (plan?'<p class="tracking">Сборка «'+plan.name+'» · '+(p.armory?[plan.g,plan.partner].filter(g=>p.ws.some(o=>o.g===g)).length:bondCount(p,bonds[plan.pair]))+' / 2</p>':'')
 }
 function bondSummary(p){
- const names=bonds.filter(b=>linked(p,b.key)).map(b=>tone(b.color,b.name));
+ const names=rushKit(p)?reactions.filter(r=>hasReaction(p.forceKit.schools,r)).map(r=>tone(schools[r.a][2],r.name)):
+  bonds.filter(b=>linked(p,b.key)).map(b=>tone(b.color,b.name));
+ if(rushKit(p))for(const b of guidePairs(p))if(bondCount(p,b)===2)names.push(tone(b.color,b.name));
  return btn('fieldOpen',names.length?'Связки · '+names.length+' ›':'Сборки и связки ›','kitOpen',names.length?1:0)+
   (names.length?'<p class="pairNames">'+names.join(' · ')+'</p>':'')
 }

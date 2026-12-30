@@ -71,7 +71,7 @@ for(let h=0;h<heroes.length;h++){
 }
 for(const h of [0,2,3,4]){
  const g=Game.solo({mode:0,h,g:0,mount:0,world:0}),p=g.ps[0],ids=[];
- for(let i=trialStart;i<items.length;i++){
+ for(const i of g.pool(p).filter(i=>i>=trialStart)){
   for(let n=0;n<items[i][4];n++){g.addItem(p,i);ids.push(i)}
  }
  assert.deepEqual(sorted(gear(p)),ids);
