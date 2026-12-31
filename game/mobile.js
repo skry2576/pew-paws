@@ -159,6 +159,7 @@ function nativeEvent(text){
  }
  if(kind==='pause'){backgroundSave();return}
  if(kind==='back'){
+  if(screenName==='flowPrefs')return rushFlowTap('flowBack',0);
   if(screenName==='guide')return returnFromGuide();
   if(specialBack())return;
   if(game?.phase==='play')action('pause');

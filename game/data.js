@@ -354,7 +354,7 @@ for(const [g,damage,delay,reach,arc,desc] of [
  [9,15,.91,87,360,'Две тени обегают героя с сюрикенами. Переносят заразу при гибели врага.'],
  [13,32,.58,101,0,'Клюв тэнгу пронзает врагов по прямой. Укол носителя лечит на 3 раз в 2 с и заражает соседа.']
 ])rushKata[g]={...kataWeapons[g],damage,delay,reach,arc,desc};
-const dojoArm=(p,g)=>trialSumo(p)?rushKata[g]:isDojo(p)?kataWeapons[g]:martial[g];
+const dojoArm=(p,g)=>trialSumo(p)?rushRackFor(p)[g]:isDojo(p)?kataWeapons[g]:martial[g];
 const dojoGear=s=>dojoIds[s*3];
 const dojoChoice=g=>dojoIds.includes(g)?g:dojoGear(schoolOf(2,g))??0;
 // The advancing edge of the slash is shared by hit detection and art.
@@ -439,7 +439,7 @@ const partnerOf=g=>{
  const s=schoolOf(3,g),index=hybridsBySchool[s].indexOf(g);
  return index<0?-1:(s+index+1)%5
 };
-const deviceDef=(p,g)=>p?.solo===false?legacyMounts[g]:p?.armory?fieldBooks[3][g]:machines[g];
+const deviceDef=(p,g)=>p?.solo===false?legacyMounts[g]:p?.armory?(trialRush(p)?rushRackFor(p):fieldBooks[3])[g]:machines[g];
 const gunBooks=weaponBooks.map((rack,h)=>rack.map((d,g)=>{
  const f=familyOf(g),v=guns[f];if(g<10||h===2||h===3)return v;
  const speed=Math.round(v[4]*[1,1.18,.94,1.12,.9][d.depth]);
@@ -505,8 +505,20 @@ for(const [h,list] of [[0,fieldWeapons],[4,columnWeapons]]){
   fieldSpecs[h][g]=[name,damage,delay,count,speed,pierce,blast,color,desc]
  }
 }
-const armDef=(p,g)=>trialSumo(p)?rushKata[g]:p.armory?fieldBooks[p.h][g]:p.h===3?deviceDef(p,g):p.h===2?dojoArm(p,g):arsenal(p.h)[g];
-const shotSpec=(p,g)=>p.armory?fieldSpecs[p.h][g]:gunSpec(p.h,g);
+// Keep the old base stats for in-progress runs and the two shop modes.
+// Preview, targeting and actual hits read the same Rush weapon tables.
+const trialBooks=fieldBooks.map((row,h)=>(h===2?rushKata:row).slice());
+const trialRack=h=>trialBooks[h];
+const currentRush=p=>trialRush(p)&&(!p.book||p.book.ruleset===280);
+const rushRackFor=p=>currentRush(p)?trialBooks[p.h]:p.h===2?rushKata:fieldBooks[p.h];
+trialBooks[2][3]={...rushKata[3],damage:26,reach:74,push:138};
+trialBooks[3][10]={...fieldBooks[3][10],damage:16,reach:171};
+trialBooks[3][17]={...fieldBooks[3][17],damage:42,reach:201};
+trialBooks[4][7]={...fieldBooks[4][7],damage:26,desc:'Снегоход охлаждает цели. Попадание эскорта по охлаждённой цели на 0,6 с замораживает группу рядом с ней. Раз в 1,25 с.'};
+const polarShot=fieldSpecs[4][7].slice();
+polarShot[1]=trialBooks[4][7].damage;polarShot[8]=trialBooks[4][7].desc;
+const armDef=(p,g)=>trialRush(p)?rushRackFor(p)[g]:p.armory?fieldBooks[p.h][g]:p.h===3?deviceDef(p,g):p.h===2?dojoArm(p,g):arsenal(p.h)[g];
+const shotSpec=(p,g)=>p.h===4&&g===7&&currentRush(p)?polarShot:p.armory?fieldSpecs[p.h][g]:gunSpec(p.h,g);
 const supportTraits={
  guard:['Броня от здоровья','guard',1],blade:['+4 к уклонению','evade',4],vigor:['+22 к запасу HP','hp',22],
  haste:['+6 к темпу атак','haste',6],scope:['+24 к дальности','range',24],pace:['+7 к скорости движения','pace',7],
@@ -1595,8 +1607,12 @@ function validCard(v){
 const sparkPace=[0,4,2,1];
 const waveSparks=(w,d)=>w+(sparkPace[d]?Math.floor(w/sparkPace[d]):0);
 const sparkRate=d=>['1 за волну','1 за волну + 1 за каждую 4-ю','1 за волну + 1 за каждую 2-ю','2 за волну'][d];
-const receiptBase=b=>waveSparks(b.waves,b.diff)+b.drops+Math.floor(b.income/500);
-const receiptTotal=b=>Math.min(Number.MAX_SAFE_INTEGER,receiptBase(b)*(b.multiplier||1));
+// The contract belongs to the saved run. Never reprice a 2.7 or LAN receipt.
+const rushEconomy=b=>b?.ruleset===280&&b.trio&&b.mode===0;
+const stageSparks=b=>waveSparks(b.waves,b.diff)+(rushEconomy(b)&&b.diff===3?b.waves:0);
+const surgeSparks=b=>rushEconomy(b)?2*Math.min(6,Math.floor(Math.log2(Math.max(1,b.multiplier||1)))):0;
+const receiptBase=b=>stageSparks(b)+b.drops+Math.floor(b.income/500);
+const receiptTotal=b=>Math.min(Number.MAX_SAFE_INTEGER,rushEconomy(b)?receiptBase(b)+surgeSparks(b):receiptBase(b)*(b.multiplier||1));
 function earn(p,n){
  p.coins=wrapNumber(p.coins+n);
  if(n>0&&p.book)p.book.income=wrapNumber(p.book.income+n)
@@ -1613,7 +1629,9 @@ function awardRun(a,p){
  b.paid=receipt[1]=paid+add;
  const w=b.waves;
  if(b.trio?b.mode===0&&w>=5||b.mode===1&&w>=10:b.mode===0&&w>=20)a.worlds[h]|=1<<b.world;
- const steps=[b.trio?(b.mode===1?2*w:b.mode===0?4*w:0):b.mode===0?w:0,b.styleWaves,b.mode===2?w:0,b.diff===3?w:0,!b.trio&&b.mode===1&&w>=40?4:a.worlds[h].toString(2).split('1').length-1];
+ // Portal achievements use the best single expedition. Keep prior unlocks.
+ const portals=!b.trio||b.mode===2;
+ const steps=[b.trio?(b.mode===1?2*w:b.mode===0?4*w:0):b.mode===0?w:0,portals?b.styleWaves:0,b.mode===2?w:0,b.diff===3&&portals?w:0,!b.trio&&b.mode===1&&w>=40?4:a.worlds[h].toString(2).split('1').length-1];
  const caps=[20,20,40,20,4];
  for(let i=0;i<5;i++){
   a.records[h][i]=Math.max(a.records[h][i],Math.min(caps[i],steps[i]));

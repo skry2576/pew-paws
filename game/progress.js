@@ -102,8 +102,8 @@ function basePage(echo=false){
  const n=prestigeGain(account),kind=echo?'echo':'core',ranks=account[kind];
  const link=n?btn('reform','Переродиться · +'+costArt(n,true),'gold ascend'):
   '<p>Собери 5 рангов в одной ветви «Базы». Каждый полный узел даёт ядро при перерождении.</p>';
- const rules='<details class="yieldInfo"><summary>Как получать Искры</summary><p>За каждую полную минуту «Разгона», волну «Осады» или портал «Бесконечности». В натиске «Разгона» вся награда удваивается каждые 10 с, начиная с 05:00. Ещё по одной с шансом 1% за каждого побеждённого врага и по одной за каждые 500 заработанных за забег монет. Покупки не мешают накоплению. Продажа оружия не считается.</p>'+
-  difficulties.map((a,i)=>'<div class="row"><b style="color:'+a.color+'">'+a.name+'</b><span>'+waveSparks(20,i)+' за 20 этапов</span></div>').join('')+'</details>';
+ const rules='<details class="yieldInfo"><summary>Как получать Искры</summary><p>За каждую полную минуту «Разгона», волну «Осады» или портал «Бесконечности». В новых забегах «Разгона» на «Кошмаре» — 3 Искры в минуту. Натиск даёт +2 Искры в 05:00 и ещё по 2 каждые 10 с, всего до +12. Множитель повышает очки рекорда. Ещё по одной с шансом 1% за каждого побеждённого врага и по одной за каждые 500 заработанных за забег монет. Покупки не мешают накоплению. Продажа оружия не считается.</p>'+
+  difficulties.map((a,i)=>'<div class="row"><b style="color:'+a.color+'">'+a.name+'</b><span>'+waveSparks(20,i)+' за 20 волн или порталов</span></div>').join('')+'</details>';
  const labels=echo?echoNames:baseNames,colors=['#91f3c1','#ff9b84','#ffda77'];
  const glyphs=echo?[itemSprites[5],talentArt(cfg.h,1),itemSprites[7]]:[itemSprites[5],itemSprites[0],coinSprite];
  const units=echo?echoStat:['к максимуму здоровья','урона при каждом пятом попадании, раз в 0,6 с','монет в начале забега'];

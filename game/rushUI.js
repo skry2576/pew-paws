@@ -85,7 +85,7 @@ function sealSlots(p,detail=false){
 }
 function passiveShelf(p){
  if(!rushKit(p))return talentsPanel(p);
- return '<div class="label">Пассивки · '+p.traits.length+' / 3</div>'+sealSlots(p,true)
+ return (trialRush(p)?flowSettings(p):'')+'<div class="label">Пассивки · '+p.traits.length+' / 3</div>'+sealSlots(p,true)
 }
 function wheelArt(p,v){
  return v.trait!==undefined?skillSeals[v.trait]:gearIcon(p.h,v.item)
@@ -125,19 +125,19 @@ function showDrums(p){
   }
   return '<span class="drum '+tierCss(v.tier)+'" style="--drum:'+j+'"><span class="drumLane">'+lane+'</span><i>'+(j+1)+'</i></span>'
  }).join('');
- const html='<article class="modal prizeBox tripleBox"><div class="rollHead">'+img(Garage.chest[source==='rift'?4:source==='captain'?2:0])+
+ const html='<article class="modal prizeBox tripleBox">'+flowProgress(p)+'<div class="rollHead">'+img(Garage.chest[source==='rift'?4:source==='captain'?2:0])+
   '<div><h2>'+name+'</h2><small>'+note+'</small></div></div>'+
   btn('skipRoll',dom,'tripleWindow')+'<div class="rollInvite">Выбери одну награду</div>'+
   '<div class="rewardStack">'+options.map((v,j)=>rewardCard(p,v,j)).join('')+'</div>'+
   '<div class="row passiveHint">Пассивки · '+p.traits.length+' / 3<span>'+(p.traits.length===3?'Усиливаются выбранные':'')+'</span></div>'+sealSlots(p)+
-  btn('spin',free?'Перекрутить бесплатно · '+free+'/3':'Перекрутки закончились','spinFree',0,!free)+btn('saveExit','Сохранить и выйти','flat')+'</article>';
+  btn('spin',free?'Перекрутить бесплатно · '+free+'/3':'Перекрутки закончились','spinFree',0,!free)+flowFooter(p)+'</article>';
  show('reel',html,'overlay reel');
  const box=el.querySelector('.tripleBox');
  const reveal=()=>{
   if(!box.isConnected||box.classList.contains('revealed'))return;
   box.classList.add('revealed');if(!document.hidden)sound('treasure')
  };
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||flowSkipAnimation(p,roll))reveal();
  else{box.querySelector('.drum:last-child .drumLane').addEventListener('animationend',reveal,{once:true});setTimeout(reveal,1200)}
 }
 function kitLink(h,g,p){
@@ -173,14 +173,14 @@ function fieldLevel(p){
  }).join('');
  const cards=open.map(g=>{
   const d=armDef(p,g);
-  return btn('forge',thumb(armArt(h,g),0)+'<div><b>'+tracked(g)+d.name+'</b><p>'+tint(d.desc)+'</p>'+kitLink(h,g,p)+'</div><span class="prizeCheck">+</span>','item forgeNew '+tierCss(0),g)
+  return btn('forge',thumb(armArt(h,g),0)+'<div><b>'+(typeof Daily!=='undefined'?Daily.label(game,g):'')+tracked(g)+d.name+'</b><p>'+tint(d.desc)+'</p>'+kitLink(h,g,p)+'</div><span class="prizeCheck">+</span>','item forgeNew '+tierCss(0),g)
  }).join('');
  const all=p.choices[0]===-1;
- const markup='<article class="modal forgePanel"><h1>Уровень '+(p.lv-p.spare+1)+'</h1><div class="row"><b>Оружие · '+p.ws.length+' / 6</b><span>'+pointText(p.spare)+'</span></div>'+
+ const markup='<article class="modal forgePanel">'+flowProgress(p)+'<h1>Уровень '+(p.lv-p.spare+1)+'</h1><div class="row"><b>Оружие · '+p.ws.length+' / 6</b><span>'+pointText(p.spare)+'</span></div>'+
   '<div class="forgeHeldRow">'+current+'</div>'+
   (all?btn('forge','Закалить весь арсенал · +2 к урону','gold cta',-1):'')+
   (open.length?'<div class="label">Усиль оружие сверху или выбери новое</div>'+cards+
    btn('reroll','Другой выбор '+money(respecPrice(p)),'',0,p.coins<respecPrice(p)):'')+
-  sealSlots(p)+btn('saveExit','Сохранить и выйти','flat')+'</article>';
+  sealSlots(p)+flowFooter(p)+'</article>';
  show('upgrade',markup,'overlay level')
 }

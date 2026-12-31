@@ -301,13 +301,14 @@ function fieldMap(c,g,p,width,height){
  c.restore()
 }
 function portalArrow(c,g,p,ox,oy,w,h,z){
- const gate=g.breach||g.route?.portal;if(!gate||p.hp<=0)return;
+ const stranded=riftWait(g)>=8-1e-7;
+ const gate=stranded?{state:1,guard:g.en[0].id}:g.breach||g.route?.portal;if(!gate||p.hp<=0)return;
  const a=gate.state===1?g.en.find(e=>e.id===gate.guard):gate;if(!a)return;
  const dx=a.x-ox,dy=a.y-oy,n=Math.max(Math.abs(dx*z)/(w*.419),Math.abs(dy*z)/(h*.292));
  if(n<1.04){
   // Paint signage over a crowd. Arrows stay at the viewport edge.
-  if(gate.state!==1||Math.abs(gate.x-ox)<w*.43/z&&Math.abs(gate.y-oy)<h*.32/z){
-   const caption=g.breach?'РАЗЛОМ':['ПОРТАЛ','СТРАЖ','МАГАЗИН'][gate.state],tone=portalTones[gate.state??0][2];
+  if(stranded||gate.state!==1||Math.abs(gate.x-ox)<w*.43/z&&Math.abs(gate.y-oy)<h*.32/z){
+   const caption=stranded?Math.ceil(dist(p,a))+' ед.':g.breach?'РАЗЛОМ':['ПОРТАЛ','СТРАЖ','МАГАЗИН'][gate.state],tone=portalTones[gate.state??0][2];
    c.save();c.translate(clamp(gate.x,ox-w*.5/z+48/z,ox+w*.5/z-48/z),gate.y-101);
    c.scale(1/z,1/z);box(c,-41,-10,82,20,'#1a102fe8');box(c,-36,9,72,2,tone);
    print(c,caption,0,0,13,tone);c.restore()
@@ -322,7 +323,10 @@ function portalArrow(c,g,p,ox,oy,w,h,z){
   box(c,x-4,i,10,1,ink);if(Math.abs(i)<9){box(c,x-2,i,6,1,col);box(c,x+2,i,2,1,ivory)}
  }
  c.restore();oval(c,0,0,15,15,ink);oval(c,0,0,13,13,col);oval(c,0,0,10,10,ink);
- if(gate.state===1)print(c,'!',0,0,14,hot);
+ if(stranded){
+  print(c,'!',0,0,14,hot);
+  const x=dx>0?-29:29;box(c,x-23,16,46,16,ink);print(c,Math.ceil(dist(p,a))+'',x,24,12,ivory)
+ }else if(gate.state===1)print(c,'!',0,0,14,hot);
  else pic(c,arches[gate.state??0][Math.floor(g.t*10)%12],0,0,.4)
  c.restore()
 }

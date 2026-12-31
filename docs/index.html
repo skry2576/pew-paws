@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-eW1XhUMqrsp2D5g7tfUxluKLrkFdLMO1sImVi3Z5zMw='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-7c9VMG18TvZwRVuNZU6UIRDiqIARCmOQWkM8uTgMkhs='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#19132d"><title>Pew Paws</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 body{background:radial-gradient(ellipse at top,#433068,#110f24 74%);display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;color:#fff6e4;margin:0;font-family:Arial,sans-serif;font-weight:700;overscroll-behavior:none}
@@ -851,6 +851,10 @@ details.videoHelp{padding:2.6cqw}
 
 #hud #portalEnter{position:absolute;bottom:calc(var(--bottom) + 29cqw);left:29cqw;width:46cqw;z-index:2;text-shadow:none;white-space:nowrap;padding:1cqw;min-height:12cqw;color:#19253e;background:linear-gradient(#c1ffe0,#71edcc 48%,#46ceac 49%);font-size:4cqw;box-shadow:inset 0 0 0 .6cqw #f2ffe4,0 1cqw #133c44}
 #hud #portalEnter[hidden]{display:none}
+#hud #leaveRift{position:absolute;bottom:calc(var(--bottom) + 29cqw);left:27cqw;width:46cqw;min-height:12cqw;z-index:2;color:#fff4e8;font-size:3.75cqw;padding:1cqw;border:solid .6cqw #ffa68e;background:#472538}
+#hud #leaveRift[hidden]{display:none}
+.runImpact{background:#1b1234;border:.5cqw solid #65518c;border-radius:2.5cqw;padding:2cqw 3cqw;font-size:3.7cqw;margin:2cqw 0}
+.runImpact .row{font-size:3.5cqw;margin:.75cqw 0}
 #hud #timer.longTime{font-size:4.25cqw;line-height:1.38}
 .modal .routeSave,.actions .routeSave{background:#284c51;box-shadow:inset 0 0 0 .48cqw #52c9b4,inset 0 1.3cqw #ffffff0b,0 .8cqw #130c28;color:#abffe7}
 
@@ -1056,6 +1060,72 @@ button.drumChoice small{display:block;font-size:2.75cqw;color:var(--tier);font-w
 .kitPick.four small{font-size:2.75cqw;font-weight:700;color:var(--element);margin:.6cqw 0}
 .gdesc .auraNote{color:#ffe7a8}
 
+/* One compact daily card under Continue, with the same three-column footer. */
+.actions .dayCard{
+ grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+ align-items:center;gap:1.75cqw;text-align:left;height:clamp(6.7cqh,13cqw,8.35cqh);padding:.6cqh 2.4cqw;
+ background:linear-gradient(100deg,#143f53,#302550 80%);box-shadow:inset 0 0 0 .45cqw #64dbda,inset 0 1.15cqw #ffffff13,0 .7cqw #130c28
+}
+.actions:has(.dayCard){row-gap:1.04cqh;bottom:max(2.6cqh,var(--bottom))}
+.actions .dayCard.complete{background:linear-gradient(100deg,#194e49,#292543);box-shadow:inset 0 0 0 .45cqw #75efaa,0 .7cqw #130c28}
+.dayIcon{display:grid;place-items:center;background:#201931;border:.41cqw solid #786399;border-radius:1.7cqw;width:10.4cqw;height:10.4cqw;flex:none}
+.dayIcon img{width:93%;height:93%;object-fit:contain;min-height:0}
+.actions .dayIcon{width:min(9.2cqw,5.1cqh);height:min(9.2cqw,5.1cqh)}
+.actions .dayIcon img{width:95%;max-height:min(8.7cqw,4.7cqh)}
+.dayCard strong{color:#ffdc7d;font-size:min(3.9cqw,2.4cqh)}
+.dayCopy{min-width:0;display:grid;gap:.22cqh}
+.dayCopy b{font-size:min(3.9cqw,2.43cqh);color:#92fff1}
+.dayCard.complete b{color:#91ffbf}
+.dayCopy small{color:#efe4ff;font-size:min(2.99cqw,1.9cqh);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.18}
+.dayCard>span:last-child{font-size:min(5.3cqw,3.8cqh)}
+#avatar.dayCrown,.dayIcon.dayCrown{border-color:#ffe075;background:#463153;box-shadow:inset 0 0 0 .5cqw #bf6826,0 0 0 .43cqw #5a3127,0 0 2cqw #ffdb7388}
+#avatar.dayCrown:after,.dayIcon.dayCrown:after{content:"";position:absolute;inset:auto .35cqw .35cqw auto;width:1.3cqw;height:1.3cqw;background:#fff2ae;box-shadow:0 -1.15cqw #ffa645,-1.15cqw 0 #ffa645}
+.dayIcon.dayCrown{position:relative}
+.dayPage .row{justify-content:flex-start}
+.dayPage .row h3{margin-bottom:.55cqw}
+.dayWeek,.dayMission,.dayArchive{display:grid;gap:1.65cqw}
+.dayMission.selected{border-color:#69e5d7;background:#1a3b47}
+.dayMission>p,.dayWeek>p{margin:0}
+.dayMission>b,.dayMission h3,.dayWeek h3{color:#ffeea0}
+.dayMission .daySelect{background:#21545f;box-shadow:inset 0 0 0 .48cqw #67d9db,inset 0 1.3cqw #ffffff0b,0 .8cqw #130c28}
+.dayDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1.2cqw}
+.dayDays>div{display:grid;text-align:center;padding:1.45cqw 0;gap:.6cqw;border:.4cqw solid #634c88;background:#201635;border-radius:1.5cqw}
+.dayDays .today{border-color:#ffe37b;color:#ffe37b}
+.dayDays .checked{background:#245951;color:#94ffd1}
+.dayDays .checked small{color:#c4ffe3}
+.dayResume{display:grid;background:#312450;gap:.65cqw}
+.dayArchive{padding:2.5cqw 0 3cqw}
+.dayArchive summary{padding:2.7cqw 2.3cqw;border:.42cqw solid #a68fc9;border-radius:2cqw;background:#352950;cursor:pointer}
+.dayArchive p{margin:1cqw 0}
+.dayHistory{display:grid;grid-template-columns:auto 1fr auto;width:100%;margin-top:1.55cqw}
+.dayHistory strong{color:var(--yellow)}
+.dayHint,.dayProgress{border:.46cqw solid #58aabd;background:#1f3249;padding:2.15cqw;border-radius:2cqw;text-align:left}
+.dayHint{margin-top:2cqw;font-size:3.05cqw}
+.dayProgress b,.dayHint b,.dayTag{color:#8bf7ed}
+.dayProgress strong{color:#ffe187;white-space:nowrap}
+.dayProgress p{margin-top:.95cqw}
+.dayTag{font-size:.87em}
+#view:has(.dayHint[data-daily="0"]) [data-go="gun"]:is([data-n="15"],[data-n="10"]),
+#view:has(.dayHint[data-daily="1"]) [data-go="gun"][data-n="17"],
+#view:has(.dayHint[data-daily="3"]) [data-go="gun"]:is([data-n="7"],[data-n="0"],[data-n="1"]){outline:.46cqw solid #83fff2;outline-offset:-.36cqw}
+
+#flowOpen{display:grid;gap:.45cqw;min-height:11cqw;min-width:32cqw;background:linear-gradient(180deg,#3b3264,#211a3d);border:.6cqw solid #181027;box-shadow:inset 0 0 0 .45cqw #f6be67,0 .6cqw #150c28;border-radius:2.6cqw;padding:1.55cqw 2.4cqw;text-align:left;justify-content:start}
+#flowOpen b{font-size:3.3cqw;color:#ffdf80}
+#flowOpen span{font-size:2.78cqw;color:#eee8ff}
+.flowProgress{display:flex;align-items:center;justify-content:space-between;font-size:3.05cqw;border-radius:1.7cqw;background:#1a122e;padding:1.4cqw 2cqw;gap:1cqw}
+.flowProgress strong,.flowSettings{color:#8ff7e1}
+.flowFooter{display:grid;grid-template-columns:1fr 1.15fr;gap:1.5cqw}
+.flowFooter button,.flowSettings{font-size:3.25cqw;padding:1.5cqw 1cqw;min-height:10.8cqw;letter-spacing:0}
+.flowPrefs{flex:none;padding:3.4cqw}
+.flowPrefs h3{margin:0 0 .7cqw;color:#ffdf80}
+.flowPrefs p{font-size:3.4cqw;margin:0;color:#e3daf5;line-height:1.33}
+.flowPrefs .flowFooter{position:sticky;bottom:0;background:#241733;padding:1.8cqw 0 1.1cqw}
+.flowGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.35cqw;margin-top:1.7cqw}
+.flowMark{display:grid;grid-template-columns:8cqw minmax(0,1fr) 4cqw;padding:1.5cqw 1cqw;gap:1cqw;font-size:3cqw;text-align:left;line-height:1.13}
+.flowMark img{width:8cqw;max-height:8cqw;object-fit:contain}
+.flowMark.active{color:#96ffdb;border-color:#76dfc4;background:#225559}
+.flowMark b{font-size:3.8cqw}
+
 body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,78px);background:linear-gradient(#160f31,#402063 44%,#93416d 68%,#fd835b 82%,#2a163c 83%);isolation:isolate}
 #sky{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1;pointer-events:none}
 #shell{height:calc(100dvh - 36px);width:min(calc(48.2dvh - 17.35px),52vw);border-radius:12px;box-shadow:0 0 0 4px #130c27,0 0 0 6px #9972bf,0 0 0 10px #1b112e,0 14px 50px #0f081fa8}
@@ -1108,6 +1178,7 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
  </div>
  <div id="gather" hidden><b></b><span></span><div><i></i></div></div>
  <button id="portalEnter" data-go="portal" hidden>Войти в магазин ›</button>
+ <button id="leaveRift" data-go="leaveRift" hidden>Уйти без трофея</button>
  <div id="belt"></div><button id="skill" data-go="skill" aria-label="Способность"></button>
  <div id="joy"><div></div></div>
  <div id="hint"></div>
@@ -1115,15 +1186,15 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
 <section id="view"></section><div id="toast" hidden></div>
 </div>
 <canvas aria-hidden="true" id="sky"></canvas>
-<aside id="desktop" data-build="a92890651888" aria-label="Веб-версия Pew Paws">
- <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 2.7.1</span></div></header>
+<aside id="desktop" data-build="441dce63f54e" aria-label="Веб-версия Pew Paws">
+ <header><span id="webFace"></span><div><strong>Pew Paws</strong><span id="edition">Веб-версия · 2.8.0</span></div></header>
  <section class="manual">
   <h2>Управление</h2>
   <dl>
    <div><dt>Движение</dt><dd><kbd data-key="KeyW ArrowUp">W</kbd><kbd data-key="KeyA ArrowLeft">A</kbd><kbd data-key="KeyS ArrowDown">S</kbd><kbd data-key="KeyD ArrowRight">D</kbd></dd></div>
    <div><dt id="power">Способность</dt><dd><kbd data-key="Space">Пробел</kbd></dd></div>
    <div><dt>Масштаб</dt><dd><kbd>Колесо мыши</kbd></dd></div>
-   <div><dt>Усиления в ∞</dt><dd><kbd data-key="KeyU">U</kbd></dd></div>
+   <div><dt>Награды и усиления</dt><dd><kbd data-key="KeyU">U</kbd></dd></div>
    <div><dt>Пауза</dt><dd><kbd data-key="Escape">Esc</kbd></dd></div>
   </dl>
   <p>Двигайся клавишами или веди мышью с зажатой левой кнопкой. Движение направляет автоатаку.</p>
@@ -1131,10 +1202,10 @@ body{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,7
  <section class="changes">
   <h2>Что нового</h2>
   <ul id="webNews">
-   <li>Жар взрывает яд. Бездна стягивает врагов и распространяет заражение.</li>
-   <li>Холод поддерживает все четыре стихии одновременно. Смотри «Тактика» → «Связки».</li>
-   <li>Ёкодзуна собирает здоровье, защиту и лечение. Кеды и уклонение больше не выпадают.</li>
-   <li>У Луны кеды ускоряют бег. Беговое колесо отдельно усиливает удары на ходу.</li>
+   <li>Задания дня, журнал и рамка за три дня игры на неделе.</li>
+   <li>В «Разгоне» награды собираются вместе. Нажми U, чтобы разобрать их раньше.</li>
+   <li>Множитель натиска повышает рекорд. За натиск начисляется до 12 дополнительных Искр.</li>
+   <li>Из затянувшегося разлома можно уйти без трофея.</li>
   </ul>
  </section>
  <footer><a id="apk" href="https://github.com/skry2576/pew-paws/releases/latest/download/Pew-Paws.apk" rel="noreferrer"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 1h4v5h3v2h-2v2H9v2H7v-2H5V8H3V6h3zM1 11h2v2h10v-2h2v4H1z"/></svg>Скачать APK</a>
@@ -1498,7 +1569,7 @@ for(const [g,damage,delay,reach,arc,desc] of [
  [9,15,.91,87,360,'Две тени обегают героя с сюрикенами. Переносят заразу при гибели врага.'],
  [13,32,.58,101,0,'Клюв тэнгу пронзает врагов по прямой. Укол носителя лечит на 3 раз в 2 с и заражает соседа.']
 ])rushKata[g]={...kataWeapons[g],damage,delay,reach,arc,desc};
-const dojoArm=(p,g)=>trialSumo(p)?rushKata[g]:isDojo(p)?kataWeapons[g]:martial[g];
+const dojoArm=(p,g)=>trialSumo(p)?rushRackFor(p)[g]:isDojo(p)?kataWeapons[g]:martial[g];
 const dojoGear=s=>dojoIds[s*3];
 const dojoChoice=g=>dojoIds.includes(g)?g:dojoGear(schoolOf(2,g))??0;
 // The advancing edge of the slash is shared by hit detection and art.
@@ -1583,7 +1654,7 @@ const partnerOf=g=>{
  const s=schoolOf(3,g),index=hybridsBySchool[s].indexOf(g);
  return index<0?-1:(s+index+1)%5
 };
-const deviceDef=(p,g)=>p?.solo===false?legacyMounts[g]:p?.armory?fieldBooks[3][g]:machines[g];
+const deviceDef=(p,g)=>p?.solo===false?legacyMounts[g]:p?.armory?(trialRush(p)?rushRackFor(p):fieldBooks[3])[g]:machines[g];
 const gunBooks=weaponBooks.map((rack,h)=>rack.map((d,g)=>{
  const f=familyOf(g),v=guns[f];if(g<10||h===2||h===3)return v;
  const speed=Math.round(v[4]*[1,1.18,.94,1.12,.9][d.depth]);
@@ -1649,8 +1720,20 @@ for(const [h,list] of [[0,fieldWeapons],[4,columnWeapons]]){
   fieldSpecs[h][g]=[name,damage,delay,count,speed,pierce,blast,color,desc]
  }
 }
-const armDef=(p,g)=>trialSumo(p)?rushKata[g]:p.armory?fieldBooks[p.h][g]:p.h===3?deviceDef(p,g):p.h===2?dojoArm(p,g):arsenal(p.h)[g];
-const shotSpec=(p,g)=>p.armory?fieldSpecs[p.h][g]:gunSpec(p.h,g);
+// Keep the old base stats for in-progress runs and the two shop modes.
+// Preview, targeting and actual hits read the same Rush weapon tables.
+const trialBooks=fieldBooks.map((row,h)=>(h===2?rushKata:row).slice());
+const trialRack=h=>trialBooks[h];
+const currentRush=p=>trialRush(p)&&(!p.book||p.book.ruleset===280);
+const rushRackFor=p=>currentRush(p)?trialBooks[p.h]:p.h===2?rushKata:fieldBooks[p.h];
+trialBooks[2][3]={...rushKata[3],damage:26,reach:74,push:138};
+trialBooks[3][10]={...fieldBooks[3][10],damage:16,reach:171};
+trialBooks[3][17]={...fieldBooks[3][17],damage:42,reach:201};
+trialBooks[4][7]={...fieldBooks[4][7],damage:26,desc:'Снегоход охлаждает цели. Попадание эскорта по охлаждённой цели на 0,6 с замораживает группу рядом с ней. Раз в 1,25 с.'};
+const polarShot=fieldSpecs[4][7].slice();
+polarShot[1]=trialBooks[4][7].damage;polarShot[8]=trialBooks[4][7].desc;
+const armDef=(p,g)=>trialRush(p)?rushRackFor(p)[g]:p.armory?fieldBooks[p.h][g]:p.h===3?deviceDef(p,g):p.h===2?dojoArm(p,g):arsenal(p.h)[g];
+const shotSpec=(p,g)=>p.h===4&&g===7&&currentRush(p)?polarShot:p.armory?fieldSpecs[p.h][g]:gunSpec(p.h,g);
 const supportTraits={
  guard:['Броня от здоровья','guard',1],blade:['+4 к уклонению','evade',4],vigor:['+22 к запасу HP','hp',22],
  haste:['+6 к темпу атак','haste',6],scope:['+24 к дальности','range',24],pace:['+7 к скорости движения','pace',7],
@@ -2739,8 +2822,12 @@ function validCard(v){
 const sparkPace=[0,4,2,1];
 const waveSparks=(w,d)=>w+(sparkPace[d]?Math.floor(w/sparkPace[d]):0);
 const sparkRate=d=>['1 за волну','1 за волну + 1 за каждую 4-ю','1 за волну + 1 за каждую 2-ю','2 за волну'][d];
-const receiptBase=b=>waveSparks(b.waves,b.diff)+b.drops+Math.floor(b.income/500);
-const receiptTotal=b=>Math.min(Number.MAX_SAFE_INTEGER,receiptBase(b)*(b.multiplier||1));
+// The contract belongs to the saved run. Never reprice a 2.7 or LAN receipt.
+const rushEconomy=b=>b?.ruleset===280&&b.trio&&b.mode===0;
+const stageSparks=b=>waveSparks(b.waves,b.diff)+(rushEconomy(b)&&b.diff===3?b.waves:0);
+const surgeSparks=b=>rushEconomy(b)?2*Math.min(6,Math.floor(Math.log2(Math.max(1,b.multiplier||1)))):0;
+const receiptBase=b=>stageSparks(b)+b.drops+Math.floor(b.income/500);
+const receiptTotal=b=>Math.min(Number.MAX_SAFE_INTEGER,rushEconomy(b)?receiptBase(b)+surgeSparks(b):receiptBase(b)*(b.multiplier||1));
 function earn(p,n){
  p.coins=wrapNumber(p.coins+n);
  if(n>0&&p.book)p.book.income=wrapNumber(p.book.income+n)
@@ -2757,7 +2844,9 @@ function awardRun(a,p){
  b.paid=receipt[1]=paid+add;
  const w=b.waves;
  if(b.trio?b.mode===0&&w>=5||b.mode===1&&w>=10:b.mode===0&&w>=20)a.worlds[h]|=1<<b.world;
- const steps=[b.trio?(b.mode===1?2*w:b.mode===0?4*w:0):b.mode===0?w:0,b.styleWaves,b.mode===2?w:0,b.diff===3?w:0,!b.trio&&b.mode===1&&w>=40?4:a.worlds[h].toString(2).split('1').length-1];
+ // Portal achievements use the best single expedition. Keep prior unlocks.
+ const portals=!b.trio||b.mode===2;
+ const steps=[b.trio?(b.mode===1?2*w:b.mode===0?4*w:0):b.mode===0?w:0,portals?b.styleWaves:0,b.mode===2?w:0,b.diff===3&&portals?w:0,!b.trio&&b.mode===1&&w>=40?4:a.worlds[h].toString(2).split('1').length-1];
  const caps=[20,20,40,20,4];
  for(let i=0;i<5;i++){
   a.records[h][i]=Math.max(a.records[h][i],Math.min(caps[i],steps[i]));
@@ -3379,6 +3468,11 @@ const rushSeconds=300;
 // Keep headroom for base HP and damage calculations near Number.MAX_VALUE.
 const rushAge=g=>g.t-(g.riftTime||0);
 const rushFactor=g=>2**Math.min(960,Math.max(0,g.surge||0));
+function riftWait(g){
+ const r=g.rift;
+ return r&&r.spawned===r.plan.count&&g.en.length===1&&g.en[0].id===r.lastId?Math.max(0,r.age-r.lastHit):0
+}
+const canAbandonRift=g=>!!g.rush&&g.phase==='play'&&riftWait(g)>=20-1e-7;
 const bounded=p=>!p.solo||p.rush;
 const mapHalf=p=>p.rush?rushHalf:fieldHalf;
 const worldAt=(p,v,pad=0)=>!bounded(p)?v:clamp(v,320-mapHalf(p)+pad,320+mapHalf(p)-pad);
@@ -3401,6 +3495,12 @@ const marketStage=g=>huntClock(g)?Math.max(g.wave,g.d-1):g.wave;
 // previous shop. Never leave the peak surge on for the entire expedition.
 const waveFraction=g=>g.rush?Math.min(1,rushAge(g)/rushSeconds):huntClock(g)?mod(g.t-huntClock(g).zero,dangerStep)/dangerStep:g.time/g.dur;
 const firstTrip=g=>huntClock(g)&&g.wave===1;
+const limitedLab=g=>!!(g?.siege&&g.wave>=4&&g.wave<=9&&g.ps[0].book?.ruleset===280);
+const mutationBlocked=(g,p)=>limitedLab(g)&&p.labUsed;
+function secondGuardOpening(g){
+ const door=g.route?.portal;
+ return g.wave===2&&door?.state===1&&g.ps[0].book?.ruleset===280&&g.t-door.called<8
+}
 // A shop visit changes gear, never the underlying spawn budget. Interpolate
 // from 96 to 224 seconds so the sixth wave does not double the crowd.
 const warmup=g=>huntClock(g)?clamp((g.d-4+waveFraction(g))/4,0,1):1;
@@ -3413,7 +3513,8 @@ function initialFlow(g){
  const pilot=soloEngineer(p);
  const ramp=warmup(g);
  const early=pilot?.55+.11*clamp((p.lv-1)/12,0,1):.38;
- return (early+(1-early)*ramp)*(firstTrip(g)&&g.route.portal?.state===1?.56:1)
+ const relief=firstTrip(g)&&g.route.portal?.state===1?.56:secondGuardOpening(g)?.85:1;
+ return (early+(1-early)*ramp)*relief
 }
 function scheduledRoute(g,legacy=false){
  const r=g.route;
@@ -3576,9 +3677,10 @@ class Game{
     p.armory=1;p.dojo=true;if(p.rush)p.rushV=2;
     p.ws[0].g=soloChoice(p.h,p.ws[0].g,p.rush);
     if(p.rush){p.traits=[];p.slots=6;p.bloodFed=0}
+    p.battle={healing:0,gas:0,gasTargets:0,frozen:0,chilled:0,damage:0,targets:0,mixes:0};
    }
    if(!p.solo){p.core=p.core.map(r=>Math.min(4,r));p.perks=[];p.fields=[];delete p.maneuver}
-   rebuildGear(p);p.mutagen=0;p.scrap=tiers.map(()=>0);p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);if(this.trio)p.book.trio=true;p.coins=baseValue(2,p.core[2]);
+   rebuildGear(p);p.mutagen=0;p.scrap=tiers.map(()=>0);p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);if(this.trio){p.book.trio=true;p.book.ruleset=280}p.coins=baseValue(2,p.core[2]);
    if(hasRule(this,'rebirth')){
     const id=players[p.id].legacy;
     this.addItem(p,claimable(p,id)&&!lastChance(id)?id:drawItem(this.pool(p),0,p))
@@ -3934,7 +4036,7 @@ class Game{
   }
  }
  shopRule(p,act,n){
-  if(act==='mutate'&&p.labMenu.includes(n)&&!mutated(p,n)&&p.mutagen>=mutationCost(p)){
+  if(act==='mutate'&&!mutationBlocked(this,p)&&p.labMenu.includes(n)&&!mutated(p,n)&&p.mutagen>=mutationCost(p)){
    const prev=maxhp(p);p.mutagen-=mutationCost(p);p.mutations.push(n);p.labUsed=true;
    p.labMenu=p.labMenu.filter(i=>i!==n);rebuildGear(p);
    p.hp=Math.min(maxhp(p),p.hp+maxhp(p)-prev);this.sign(p,3,n);
@@ -4022,6 +4124,9 @@ class Game{
  }
  riftStep(p,dt){
   const r=this.rift,{plan}=r;
+  if(r.spawned===plan.count&&this.en.length===1&&r.lastId!==this.en[0].id){
+   r.lastId=this.en[0].id;r.lastHit=r.age
+  }
   this.riftTime+=dt;r.age+=dt;
   if(r.spawned>=plan.count||r.age<r.next)return;
   const j=r.spawned++,kind=[2,1,0][j%3];
@@ -4031,7 +4136,7 @@ class Game{
   e.hp=e.max=Math.round(plan.hp*[.94,.8,1.18][kind]);
   r.next+=.72
  }
- closeRift(p){
+ closeRift(p,abandon=false){
   const {id,x,y,frozen,age,queued=[]}=this.rift;
   const dx=x-p.x,dy=y-p.y;
   for(const o of [...this.pets,...(p.gardens||[])]){o.x+=dx;o.y+=dy}
@@ -4047,6 +4152,7 @@ class Game{
   this.rift=null;this.nextRift=rushAge(this)+65;
   p.x=x;p.y=y;p.inv=Math.max(p.inv,2);
   formColumn(p,this.t);this.fx=[];this.blasts=queued.map(args=>[p,...args]);
+  if(abandon){this.effect('well',x,y,'#b390fd',114);return}
   this.effect('treasure',x,y,tiers[3],3);
   this.offerChest(p,{source:'rift',id})
  }
@@ -4142,12 +4248,82 @@ class Game{
    if(next!=null)choices[j]={trait:next,tier}
   }
  }
- offerChest(p,box){
+ // In Rush the unit of interruption is a visit, not a card. Roll each
+ // chest once at pickup and keep the three offers in the run checkpoint.
+ // Points and loot can then be spent without a single intervening frame.
+ makeRoll(p,box){
   const source=box.source||'field';
-  this.reel={options:this.rollRewards(p,source),source,free:3,id:box.id};
-  this.opened++;this.phase='reel'
+  return {options:this.rollRewards(p,source),source,free:3,id:box.id}
  }
- rewardAction(p,act,n){
+ offerChest(p,box){
+  if(trialRush(p)){
+   (this.lootQueue??=[]).push(this.makeRoll(p,box));
+   return this.openFlow(p)
+  }
+  this.reel=this.makeRoll(p,box);this.opened++;this.phase='reel'
+ }
+ flowCount(p){
+  return p.spare+(this.lootQueue?.length||0)+Number(!!this.reel)
+ }
+ openFlow(p,manual=false){
+  if(!trialRush(p)||this.phase!=='play'||!this.flowCount(p))return;
+  // The next UI phase already writes its own checkpoint.
+  delete this.flowDirty;
+  this.flowAt=this.t;
+  this.flowTotal=this.flowCount(p);
+  if(!manual)this.flowStops=(this.flowStops||0)+1;
+  if(p.spare)return this.action(0,'points');
+  this.nextRoll(p)
+ }
+ nextRoll(p){
+  if(!this.lootQueue?.length)return;
+  this.reel=this.lootQueue.shift();this.opened++;this.phase='reel';
+  // A previous choice or a floor pickup can cap an item or fill the
+  // last passive slot. Keep every other offer, its tier and free spins.
+  this.refreshRewards(p)
+ }
+ autoRoll(p,roll){
+  // Only repeats explicitly selected by the player. Never spend a rare
+  // offer, a captain trophy, a rift reward or a still vacant passive slot.
+  if(!this.autoPicks?.length||p.traits.length<3||roll.source!=='field'||
+     roll.options.some(v=>v.tier>=2))return false;
+  for(const key of this.autoPicks){
+   const j=roll.options.findIndex(v=>v.item!=null?
+    key==='i'+v.item&&p.it[items[v.item][0]]>0&&claimable(p,v.item):
+    key==='p'+v.trait&&p.traits.some(t=>t.id===v.trait));
+   if(j<0)continue;
+   this.reel=roll;
+   this.rewardAction(p,'takeReward',j,true);
+   if(this.reel){this.reel=null;return false}
+   this.opened++;this.flowNotice=key;return true
+  }
+  return false
+ }
+ flowTick(p){
+  if(!this.flowCount(p))return;
+  if(p.spare&&p.levelAt===this.t)this.flowDirty=true;
+  // A weapon mark cannot turn down a new weapon, including a partner
+  // suggested by the daily task. Wait for all six weapon slots.
+  if(p.spare&&p.ws.length===6&&this.autoPicks?.length){
+   if(!p.choices.length)this.choose(p);
+   while(p.spare){
+    const key=this.autoPicks.find(v=>v[0]==='a'&&p.choices.includes(+v.slice(1)));
+    if(!key)break;
+    const before=p.spare;this.forgeChoice(p,+key.slice(1),true);
+    if(p.spare===before)break;
+    this.flowNotice=key;this.flowDirty=true
+   }
+  }
+  const count=this.flowCount(p);
+  if(!count)return;
+  // Keep the first impression prompt, then leave time for uninterrupted
+  // movement. Flush before danger, the surge and entry into another arena.
+  const age=rushAge(this);
+  if(this.flowAt==null||this.t-this.flowAt>=13-1e-7||count>=4||
+     p.hp<=maxhp(p)*.35||age>=rushSeconds-1||
+     this.breach&&dist(p,this.breach)<56)this.openFlow(p)
+ }
+ rewardAction(p,act,n,auto=false){
   const roll=this.reel;
   if(!roll?.options)return;
   if(act==='spin'&&roll.free>0){
@@ -4168,7 +4344,8 @@ class Game{
    rebuildGear(p);p.hp=Math.min(maxhp(p),p.hp+Math.max(0,maxhp(p)-old));
    this.effect('ring',p.x,p.y,tiers[pick.tier],105)
   }
-  this.reel=null;this.phase='play'
+  this.reel=null;this.phase='play';
+  if(!auto)this.nextRoll(p)
  }
  chooseWeapons(p){
   const available=weaponPool(p);
@@ -4178,11 +4355,18 @@ class Game{
    const i=Math.floor(Math.random()*open.length);
    p.choices.push(open.splice(i,1)[0])
   }
+  if(trialRush(p)&&p.h===3&&p.ws.length===1&&[10,17].includes(p.ws[0].g)&&
+     p.lv-p.spare+1===2&&available.includes(15)){
+   const j=p.choices.indexOf(15);
+   if(j>1)p.choices[j]=p.choices[1];
+   p.choices[1]=15
+  }
+  if(this.daily&&typeof Daily!=='undefined')Daily.guide(this,p,available);
   // Once all six max out, level-ups temper the whole arsenal. Capped
   // weapons remain out of the offer pool, even after reload.
   if(!p.choices.length)p.choices.push(-1)
  }
- forgeChoice(p,g){
+ forgeChoice(p,g,auto=false){
   if(!p.choices.includes(g))return;
   const w=p.ws.find(w=>w.g===g),before=maxhp(p);
   if(g===-1){
@@ -4194,10 +4378,21 @@ class Game{
   else return;
   rebuildGear(p);p.hp+=Math.max(0,maxhp(p)-before);
   p.spare--;p.rerolls=0;this.choose(p);
-  if(!p.spare){this.phase=this.after;this.learner=null}
+  if(!p.spare&&!auto){this.phase=this.after;this.learner=null;this.nextRoll(p)}
  }
  rushPrize(){
   const p=this.ps[0],j=this.crates.findIndex(c=>dist(p,c)<46);
+  if(trialRush(p)){
+   let index=j;
+   while(index>=0){
+    const [box]=this.crates.splice(index,1),roll=this.makeRoll(p,box);
+    if(!this.autoRoll(p,roll))(this.lootQueue??=[]).push(roll);
+    this.flowDirty=true;
+    this.effect('treasure',box.x,box.y,tiers[Math.max(...roll.options.map(v=>v.tier))],2);
+    index=this.crates.findIndex(c=>dist(p,c)<46)
+   }
+   return this.flowTick(p)
+  }
   if(j<0)return;
   const [box]=this.crates.splice(j,1);
   if(rushKit(p))return this.offerChest(p,box);
@@ -4296,12 +4491,17 @@ class Game{
   const sum=v=>v.reduce((a,n)=>a+n,0);
   const profilePower=Math.log1p(.003*baseValue(1,p.core[1])+.01*echoPct(p,1)+
     .007*sum(p.path)+.008*sum(p.study)+.0015*sum(p.perks)+.0007*sum(p.minor));
-  const challenge=[.08,.23,.38,.78][tier];
+  // Hero damage already feeds measuredLoad. Keep the second (permanent)
+  // scaling term small so training buys an advantage even on Nightmare.
+  const tuned=currentRush(p);
+  const challenge=(tuned?[.04,.1,.14,.18]:[.08,.23,.38,.78])[tier];
+  const bulkCost=tuned?(tier===3?.2:.12):(tier===3?.42:.17);
+  const profileCost=tier===3?(tuned?.1:.54):0;
   const guard=Math.max(0,flatGuard(p));
   return {
    load:build-1,health:factor*profile*growth*levelScale*build*(1+challenge*profilePower),
-   force:factor*(1+.11*minutes+.008*level+(tier===3?.42:.17)*Math.sqrt(bulk)+(tier===3?.54:0)*profilePower+.026*guard)*[.87,.94,1,1.12][tier],
-   pace:factor*(1+.036*minutes+.03*Math.min(1.8,surplus)+.015*tier+.065*Math.min(1,profilePower)),reload:1
+   force:factor*(1+.11*minutes+.008*level+bulkCost*Math.sqrt(bulk)+profileCost*profilePower+(tuned?.012:.026)*guard)*[.87,.94,1,1.12][tier],
+   pace:factor*(1+.036*minutes+.03*Math.min(1.8,surplus)+.015*tier+(tuned?0:.065*Math.min(1,profilePower))),reload:1
   }
  }
  pressure(){
@@ -4316,11 +4516,15 @@ class Game{
   const levelScale=this.rush?1+.054*Math.min(party,20)+.018*Math.max(0,party-20):levelHealth(party);
   const growth=this.rush?(1+.12*age+.014*age*age):waveHealth(age);
   const surge=Math.min(3.15,Math.max(0,this.d-3)*.154)*[.52,1,1.16,1.30][this.difficulty];
+  // Keep the first three waves unchanged, ramp each reinforcement only
+  // once and cap the adjustment at the tenth wave.
+  const lateSiege=this.siege&&this.ps[0].book?.ruleset===280?
+   clamp((this.wave-4+waveFraction(this))/6,0,1)*[0,.05,.11,.18][this.difficulty]:0;
   return {
    // One curve for waves, instead of multiplying several polynomial ramps.
-   load,health:surgeFactor*opening*levelScale*growth*(1+heat*.22)*(1+.46*load),
+   load,health:surgeFactor*opening*levelScale*growth*(1+heat*.22)*(1+.46*load)*(1+lateSiege),
    force:surgeFactor*(1+.23*levels+.019*stage+heat*.14)*(1+.1*depth)*(1+.09*load),
-   pace:surgeFactor*(1+.055*levels+.058*surge+.12*depth/(2+depth))*(1+.2*load),
+   pace:surgeFactor*(1+.055*levels+.058*surge+.12*depth/(2+depth))*(1+.2*load)*(1+lateSiege*.45),
    reload:1+.12*depth
   }
  }
@@ -4409,6 +4613,20 @@ class Game{
   const standard=Math.max(2.65,base)-.45*depth/(1+depth);
   this.nextShell=this.time+Math.max(2,standard*(1-.18*engineerPressure(this.ps[0])))
  }
+ huntFlanks(p){
+  // Two slow, armoured packs leave a route towards the nearest crate.
+  // Spawn them beyond the viewport just like the normal swarm. No hidden
+  // penalty for standing still, no ranged attack or catch-up acceleration.
+  this.flankAt=this.time+13;
+  const box=this.nearest(p,this.crates);
+  const heading=box?angle(p,box):p.advancing?Math.atan2(p.dy,p.dx):rand(0,TAU);
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+   const guard=this.arrive(heading+side*(.81+.69*i),8,2,true,p);
+   guard.role=4;guard.plates=3;guard.rad=19;
+   guard.hp=guard.max=Math.round(guard.max*3.1);
+   guard.speed*=1.42
+  }
+ }
  reinforcements(){
   const diff=difficulties[this.difficulty],d=this.d,f=this.formation;
   const party=this.ps.filter(p=>p.hp>0);
@@ -4428,6 +4646,8 @@ class Game{
   // From the second pack onward, split the lane with two unmistakable
   // shield bearers. The player can step through the gap or turn away.
   const lead=party[0];
+  if(currentRush(lead)&&this.difficulty===1&&this.time<120&&this.time>=(this.flankAt||14)&&
+    this.en.length<=swarmLimit-6&&this.kin<0)this.huntFlanks(lead);
   if(trialRush(lead)&&this.difficulty>=2&&this.time>=(this.pincerAt||13)&&this.en.length<swarmLimit-2&&this.kin<0){
    const a=lead.advancing?Math.atan2(lead.dy,lead.dx):rand(0,TAU);
    const threat=this.pressure().load;
@@ -4533,6 +4753,12 @@ class Game{
    const d2=dx*dx+dy*dy,fromHero=x*x+y*y;
    const reach=e.boss||e.warden||e.chief?(range+e.rad)**2:r2;
    if(kind==='gun'?x*x+y*y*.57>reach:kind==='melee'?d2>(range+e.rad)**2:d2>=reach)continue;
+   // The second guardian is a deliberate target. Keep the existing range,
+   // and only prefer it when the stick actually points toward the mark.
+   if(e.keeper&&this.wave===2&&this.route?.portal?.guard===e.id&&p.book?.ruleset===280&&ahead&&kind!=='device'){
+    const dot=x*p.dx+y*p.dy;
+    if(dot>0&&4*dot*dot>=(kind==='melee'?1:3)*fromHero)return e
+   }
    if(d2<nearest){best=e;nearest=d2}
    if(!ahead||fromHero>=lead)continue;
    const dot=x*p.dx+y*p.dy;
@@ -4546,12 +4772,17 @@ class Game{
    let d=(o.x-e.x)**2+(o.y-e.y)**2;if(d<dd){best=e;dd=d}}
   return best
  }
- bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast',bonusScale=1){
+ bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast',bonusScale=1,source=''){
   r=areaAt(p,r+5*p.it.blast);this.effect('boom',x,y,col,r);
   if(hasRule(this,'chaos')&&kind==='blast')for(const q of this.ps)if(dist({x,y},q)<r)this.damage(q,Math.max(2,dmg*.18));
   for(let e of this.en)if(e.hp>0&&Math.abs(x-e.x)<r+e.rad&&Math.hypot(x-e.x,y-e.y)<r+e.rad){
    if(knock){const a=Math.atan2(e.y-y,e.x-x);e.knx=cos(a)*knock;e.kny=sin(a)*knock}
+   const before=e.hp;
    this.hurt(p,e,dmg,false,kind,0,bonusScale);
+   if(source==='gas'&&p.battle&&e.hp<before){
+    p.battle.gas+=before-Math.max(0,e.hp);
+    if(!e.gasTarget){p.battle.gasTargets++;e.gasTarget=true}
+   }
   }
  }
  poison(p,e,strength){
@@ -4623,10 +4854,18 @@ class Game{
     if(whole){p.siphoned-=whole;this.restore(p,whole)}
    }
   }
+  if(n>0){
+   if(e.riftGuard&&this.rift)this.rift.lastHit=this.rift.age;
+   if(p.battle){
+    p.battle.damage+=Math.min(n,e.hp);
+    if(!e.counted){e.counted=true;p.battle.targets++}
+   }
+  }
   e.hp-=n;e.hit=.081;
   this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?powerColors.crit:powerColors[kind],Math.max(1,Math.round(n)),crit?1:0);
   if(e.hp>0)return;
   this.cancelAttacks(e);p.kills++;
+  if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'kill');
   if(e.riftGuard||e.captain){
    if(e.captain){
     this.crates.push({x:e.x,y:e.y,id:++this.uid,at:this.t,source:'captain'});
@@ -4702,6 +4941,7 @@ class Game{
   if(p.hp<=0||p.hp>=maxhp(p)||scorched(this,p))return;
   if(!Number.isFinite(n)||n<=0)return;
   const healed=Math.min(n,maxhp(p)-p.hp);
+  if(p.battle)p.battle.healing+=healed;
   p.hp+=healed;
   if(traitLevel(p,'blood'))p.bloodFed+=healed;
   if(p.it.scripture){
@@ -4858,13 +5098,15 @@ class Game{
     continue
    }
    marks[r.index]=null;
+   if(p.battle)p.battle.mixes++;
+   if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'mix',r.key);
    const doses=e.poison>0?Math.min(5,e.doses||0):0;
    switch(r.key){
     case 'gas':
      if(trialSumo(p)&&(g===3||last.g===3)&&!e.boss&&!e.warden&&!e.chief)
       e.stasis=Math.max(e.stasis||0,.45);
      this.effect('smoke',e.x,e.y,schools[1][1],areaAt(p,96));
-     this.blasts.push([p,e.x,e.y,96,8+2*doses,schools[0][1],0,'fire']);
+     this.blasts.push([p,e.x,e.y,96,8+2*doses,schools[0][1],0,'fire',1,'gas']);
      break;
     case 'steam':
      this.effect('smoke',e.x,e.y,'#d4f8ff',areaAt(p,64));
@@ -5392,7 +5634,10 @@ class Game{
   let extra=0;
   if(p.armory){
    if(e.fire>0&&p.ws.some(w=>w.g===0))extra+=3;
-   if(e.ice>0&&p.ws.some(w=>w.g===7)&&this.readyAt(p,'freezeConvoy',1.25))this.freezeAt(e,areaAt(p,26),.42,linger(p))
+   if(e.ice>0&&p.ws.some(w=>w.g===7)&&this.readyAt(p,'freezeConvoy',1.25)){
+    const polar=currentRush(p);
+    this.freezeAt(e,areaAt(p,polar?44:26),polar?.6:.42,linger(p))
+   }
   }
   if(it.dogMedic){
    p.medicHits=Math.min(10,(p.medicHits||0)+1);
@@ -5499,7 +5744,8 @@ class Game{
    }
    if(s===2){
     if(w.n%4===0&&!e.chief&&!e.boss&&!e.warden)e.stasis=Math.max(e.stasis||0,.4);
-    e.ice=Math.max(e.ice||0,.6+linger(p))
+    e.ice=Math.max(e.ice||0,.6+linger(p));
+    if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'aura',e.id)
    }
    if(s===3){
     if(w.n%3===0)this.afflict(p,e,3);
@@ -6755,6 +7001,10 @@ class Game{
   }
   if(e.soul&&(e.soul-=dt)<=0){e.hp=0;this.cancelAttacks(e);return}
   const biome=e.biome??this.world;
+  if(p.battle&&e.stasis>0&&e.ice>0){
+   p.battle.frozen+=Math.min(dt,e.stasis,e.ice);
+   if(!e.wasFrozen){e.wasFrozen=true;p.battle.chilled++}
+  }
   e.hit-=dt;e.ice-=dt;e.blade-=dt;
   if(e.ward>0)e.ward=Math.max(0,e.ward-dt);
   if(e.mark>0)e.mark-=dt;if(e.thermal>0)e.thermal-=dt;
@@ -7090,6 +7340,11 @@ class Game{
   }
   if(this.rush){
    const p=this.ps[0];
+   if(trialRush(p)){
+    this.rushPrize();
+    if(this.phase==='play'&&this.breach&&dist(p,this.breach)<56)this.enterRift(p);
+    return
+   }
    if(p.spare)this.action(0,'points');
    else if(this.breach&&dist(p,this.breach)<56)this.enterRift(p);
    else this.rushPrize();
@@ -7198,7 +7453,7 @@ class Game{
    if(candidate)candidate.r++
   }
   p.book.waves=stage;
-  if(p.style===challengeStyle[p.book.hero]&&p.h===p.book.hero&&p.ws.some(w=>w.g===(p.armory?gearFor(p.h,planBranch(p.style),p.style%3):styleGear(p.h,p.style))))p.book.styleWaves++
+  if((!this.trio||this.mode===2)&&p.style===challengeStyle[p.book.hero]&&p.h===p.book.hero&&p.ws.some(w=>w.g===(p.armory?gearFor(p.h,planBranch(p.style),p.style%3):styleGear(p.h,p.style))))p.book.styleWaves++
  }
  action(id,act,n){
   const p=this.ps[id];if(!p)return;
@@ -7208,6 +7463,7 @@ class Game{
   }
   if(this.phase==='reel'&&rushKit(p))return this.rewardAction(p,act,n);
   if(act==='accept'&&this.phase==='reel'&&this.rush){this.phase='play';this.reel=null;return}
+  if(act==='leaveRift'&&canAbandonRift(this))return this.closeRift(p,true);
   if(act==='portal')return this.enterGate(p);
   if(act==='skill')return this.skill(p);
   if(act==='pause'&&this.phase==='play'){this.phase='pause';return}
@@ -7283,6 +7539,7 @@ class Game{
     if(copy){p.it.locker--;this.addItem(p,a.key)}
    }
    p.coins-=paid;p.shop[n]=null;
+   if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'buy');
    if(items[a.key]?.[0]==='fare')this.updatePrices(p)
   }
   let w=p.ws[n];if(!w)return;
@@ -14840,13 +15097,14 @@ function fieldMap(c,g,p,width,height){
  c.restore()
 }
 function portalArrow(c,g,p,ox,oy,w,h,z){
- const gate=g.breach||g.route?.portal;if(!gate||p.hp<=0)return;
+ const stranded=riftWait(g)>=8-1e-7;
+ const gate=stranded?{state:1,guard:g.en[0].id}:g.breach||g.route?.portal;if(!gate||p.hp<=0)return;
  const a=gate.state===1?g.en.find(e=>e.id===gate.guard):gate;if(!a)return;
  const dx=a.x-ox,dy=a.y-oy,n=Math.max(Math.abs(dx*z)/(w*.419),Math.abs(dy*z)/(h*.292));
  if(n<1.04){
   // Paint signage over a crowd. Arrows stay at the viewport edge.
-  if(gate.state!==1||Math.abs(gate.x-ox)<w*.43/z&&Math.abs(gate.y-oy)<h*.32/z){
-   const caption=g.breach?'РАЗЛОМ':['ПОРТАЛ','СТРАЖ','МАГАЗИН'][gate.state],tone=portalTones[gate.state??0][2];
+  if(stranded||gate.state!==1||Math.abs(gate.x-ox)<w*.43/z&&Math.abs(gate.y-oy)<h*.32/z){
+   const caption=stranded?Math.ceil(dist(p,a))+' ед.':g.breach?'РАЗЛОМ':['ПОРТАЛ','СТРАЖ','МАГАЗИН'][gate.state],tone=portalTones[gate.state??0][2];
    c.save();c.translate(clamp(gate.x,ox-w*.5/z+48/z,ox+w*.5/z-48/z),gate.y-101);
    c.scale(1/z,1/z);box(c,-41,-10,82,20,'#1a102fe8');box(c,-36,9,72,2,tone);
    print(c,caption,0,0,13,tone);c.restore()
@@ -14861,7 +15119,10 @@ function portalArrow(c,g,p,ox,oy,w,h,z){
   box(c,x-4,i,10,1,ink);if(Math.abs(i)<9){box(c,x-2,i,6,1,col);box(c,x+2,i,2,1,ivory)}
  }
  c.restore();oval(c,0,0,15,15,ink);oval(c,0,0,13,13,col);oval(c,0,0,10,10,ink);
- if(gate.state===1)print(c,'!',0,0,14,hot);
+ if(stranded){
+  print(c,'!',0,0,14,hot);
+  const x=dx>0?-29:29;box(c,x-23,16,46,16,ink);print(c,Math.ceil(dist(p,a))+'',x,24,12,ivory)
+ }else if(gate.state===1)print(c,'!',0,0,14,hot);
  else pic(c,arches[gate.state??0][Math.floor(g.t*10)%12],0,0,.4)
  c.restore()
 }
@@ -15736,16 +15997,25 @@ function migrateRun(v,p,g){
  rebuildGear(p)
  if(p.rush){p.hp=Math.min(p.hp,maxhp(p)); g.refreshRewards(p)}
 }
+function runImpact(p){
+ const m=p.battle;if(!m)return '';
+ const rows=[['Урон',Math.round(m.damage)+' · целей '+m.targets,'#ffd678']];
+ if(m.mixes)rows.push(['Реакции',m.mixes,'#ffb9ef']);
+ if(m.gasTargets)rows.push(['Гремучий газ',Math.round(m.gas)+' · целей '+m.gasTargets,'#bdf582']);
+ if(m.chilled)rows.push(['Заморозка',seconds(+m.frozen.toFixed(1))+' · целей '+m.chilled,'#91e6ff']);
+ if(m.healing)rows.push(['Лечение','+'+Math.round(m.healing)+' HP','#7bffc3']);
+ return '<div class="runImpact"><strong>Вклад сборки</strong>'+rows.map(([name,value,color])=>'<div class="row"><span>'+name+'</span><b style="color:'+color+'">'+value+'</b></div>').join('')+'</div>'
+}
 function sparkSummary(p,brief=false){
  const b=p.book;if(!b)return '';
- const total=receiptTotal(b),wave=waveSparks(b.waves,b.diff);
+ const total=receiptTotal(b),wave=stageSparks(b);
  if(brief)return '<div class="runSparks row"><span>'+sparkArt()+' '+total+' за забег</span><span>Баланс · '+account.sparks+'</span></div>';
  const bonus=wave-b.waves;
  return '<div class="runWallet">'+
   '<strong>'+sparkArt()+' +'+total+' Искр за забег</strong><div>'+
   '<span>'+(game?.rush?'Минуты':game?.mode===2?'Порталы':'Волны')+' <b>'+b.waves+'</b></span><span>Сложность <b>+'+bonus+'</b></span>'+
   '<span>Враги <b>+'+b.drops+'</b></span><span>Монеты <b>+'+Math.floor(b.income/500)+'</b></span></div>'+
-  (game?.rush?'<p>База '+receiptBase(b)+' × '+(b.multiplier||1)+' за натиск</p>':'')+
+  (rushEconomy(b)?'<p>Натиск +'+surgeSparks(b)+' из 12 Искр · очки ×'+(b.multiplier||1)+'</p>':(game?.rush?'<p>База '+receiptBase(b)+' × '+(b.multiplier||1)+' за натиск</p>':''))+
   (lastBookId===b.id&&badgesWon.length?'<p>Новые облики · '+badgesWon.map(i=>suitName(b.hero,i)).join(', ')+'</p>':'')+'</div>'
 }
 function migrateSettings(){
@@ -15777,6 +16047,7 @@ function validFieldRun(p,s){
  const ids=armIds(p.h,trialRush(p));
  if(!p.ws.every(w=>ids.includes(w.g)))return false;
  if(!s.rush)return true;
+ if(!validRushFlow(p,s))return false;
  if(!p.rush||p.ws.length>6||new Set(p.ws.map(w=>w.g)).size!==p.ws.length||
   !Array.isArray(p.traits)||p.traits.length>3||p.traits.some(t=>!t||!smallInt(t.id,sealCount(p)-1)||!Number.isFinite(t.points)||t.points<=0||!Number.isSafeInteger(t.rank)||t.rank<=0||!smallInt(t.tier,4))||
   new Set(p.traits.map(t=>t.id)).size!==p.traits.length)return false;
@@ -15879,6 +16150,7 @@ function loadRun(mode=3){
   }
   migrateRun(v,game.ps[0],game)
  }
+ Daily.attach(game);
  lastSaveRun=game.ps[0].book.id;lastSaved=game.t;storeWave=-1;me=0;lastPhase='';lastEffect=game.fxid;acc=0;bind='';
  if(game.phase==='shop'&&v.tab===1){storeWave=game.wave;storePage=1;mutationPreview=sealTier=-1}
  personalTab=!!v.personal;lesson=-1;
@@ -15915,7 +16187,7 @@ const columnRack=arsenal(4).map((d,g)=>({...d,name:g<10?Garage.names[g]:Garage.n
 function modernUI(){return game?!!game.ps[me]?.armory:!['host','join'].includes(setupType)}
 function rushUI(){return game?rushKit(game.ps[me]):modernUI()&&cfg.mode===0}
 function trialUI(){return game?trialRush(game.ps[me]):modernUI()&&cfg.mode===0}
-const rackUI=h=>trialUI()&&h===2?rushKata:modernUI()&&roster.includes(h)?fieldBooks[h]:h===4&&convoyUI()?columnRack:arsenal(h);
+const rackUI=h=>trialUI()&&roster.includes(h)&&(!game||game.ps[me].book?.ruleset===280)?trialRack(h):trialUI()&&h===2?rushKata:modernUI()&&roster.includes(h)?fieldBooks[h]:h===4&&convoyUI()?columnRack:arsenal(h);
 const convoySkills=[
  ['Резерв','К подкреплению присоединяется ещё одна машина за ранг.',r=>'В резерве · '+(3+r)],
  ['Огневая связь','Отряд быстрее перестраивается и бьёт сильнее.',r=>'Урон техники +'+8*r+'%'],
@@ -15978,9 +16250,9 @@ function recentSlot(){
 function playButtons(){
  const last=recentSlot();
  const launch=btn('modes',ico.play+(last?'РЕЖИМЫ ИГРЫ':'ИГРАТЬ'),'gold');
- if(!last)return launch;
+ if(!last)return Daily.card()+launch;
  const {n,v}=last;
- return btn('continue',img(Wardrobe.portrait(v.p.h,v.p.skin))+'<span>Продолжить · '+runName(v)+'</span><small>'+stageName(v)+'</small>','save recent',n)+launch
+ return btn('continue',img(Wardrobe.portrait(v.p.h,v.p.skin))+'<span>Продолжить · '+runName(v)+'</span><small>'+stageName(v)+'</small>','save recent',n)+Daily.card()+launch
 }
 function home(){
  pendingWeapon=-1;syncSparks();rememberItem();closeNet();game=null;storeWave=-1;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
@@ -16382,6 +16654,7 @@ function setup(type,stay=false){
   }else html+=(nativeApp?'<div class="label">IP первого телефона</div><input id="wifi-ip" type="text" maxlength="15" style="letter-spacing:.04em" placeholder="192.168.1.12" autocomplete="off">':'')+'<div class="label">Код с первого телефона</div><input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">';
   const count=countRules(allowedRules());
   const scroll=stay?el.querySelector('.loadoutScroll')?.scrollTop||0:0;
+  if(type==='solo')html+=Daily.hint();
   if(type==='solo')html='<div class="loadoutScroll">'+html+'</div>';
   html+='<div class="bottom'+(driver?' fightRow':'')+'">'+(driver?btn('rules',img(artifactIcons[count?artifacts.findIndex(([id])=>allowedRules()&Rule[id]):3])+'<span>Артефакты</span>'+(count?'<b>'+count+'</b>':''),'rulePick'+(count?' lit':'')):'')+
    btn('start',ico.play+(type==='solo'?'В БОЙ':type==='host'?'СОЗДАТЬ КОМНАТУ':'ВОЙТИ'),'gold cta')+'</div>';
@@ -16586,7 +16859,7 @@ function buildStats(p,open=false){
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · '+(game.rush?'Разгон · '+clockText(rushAge(game))+(game.rift?' · Разлом':''):game.mode===2?'∞ '+clockText(game.t)+(huntClock(game)?' · Волна '+fieldWave(game):' · Угроза '+game.d):'Волна '+game.wave)+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+(!net?btn('saveExit','Сохранить и выйти','routeSave'):'')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen',game.mode===2?'Враги и порталы ›':'Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+passiveShelf(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+btn('settings','Настройки')+btn('exit','Завершить забег')+'<section class="pauseItems"><h2>Предметы</h2>'+collection(p,true,true)+'</section>'+'</div>','overlay');
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · '+(game.rush?'Разгон · '+clockText(rushAge(game))+(game.rift?' · Разлом':''):game.mode===2?'∞ '+clockText(game.t)+(huntClock(game)?' · Волна '+fieldWave(game):' · Угроза '+game.d):'Волна '+game.wave)+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+(!net?btn('saveExit','Сохранить и выйти','routeSave'):'')+(!net?Daily.panel(game):'')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen',game.mode===2?'Враги и порталы ›':'Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+passiveShelf(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+btn('settings','Настройки')+btn('exit','Завершить забег')+'<section class="pauseItems"><h2>Предметы</h2>'+collection(p,true,true)+'</section>'+'</div>','overlay');
  if(pendingWeapon>=0){const i=pendingWeapon;pendingWeapon=-1;showDetail('weapon',i,true)}
 }
 function dockLine(p){
@@ -16723,7 +16996,7 @@ function syncUI(force=false){
  if(phase==='lost'||phase==='won'){
   bankProgress(p);rememberItem();if(!net)forget(slotFor(game));
   let won=phase==='won',num=game.wave-(won?0:1);if(game.mode===2){cfg.best=Math.max(num,cfg.best);cfg.records[game.difficulty]=Math.max(num,cfg.records[game.difficulty]);persist()}
-  show(phase,'<div class="modal center"><h1>'+(won?'Победа!':'Забег окончен')+'</h1><h3>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+'</h3><p>'+(game.rush?'Время · '+clockText(rushAge(game))+'<br>Сундуков открыто · '+game.opened+(game.surge>=0?'<br>Натиск · ×'+rushFactor(game):''):(game.mode===2?'Время · '+clockText(game.t)+'<br>Пройдено порталов · ':'Пройдено волн · ')+num)+'<br>Побеждено врагов · '+p.kills+'<br>Уровень · '+p.lv+'</p>'+sparkSummary(p)+(net?'':btn('paths','Развитие · '+costArt(account.sparks),'',0))+collection(p)+(!game.trio&&won&&game.mode===1?btn('extend','Продолжить без лимита','gold'):'')+(net?'':btn('retry','Ещё раз','gold'))+btn('home','Главное меню')+'</div>','overlay')
+  show(phase,'<div class="modal center"><h1>'+(won?'Победа!':'Забег окончен')+'</h1><h3>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+'</h3><p>'+(game.rush?'Время · '+clockText(rushAge(game))+'<br>Сундуков открыто · '+game.opened+(game.surge>=0?'<br>Натиск · ×'+rushFactor(game):''):(game.mode===2?'Время · '+clockText(game.t)+'<br>Пройдено порталов · ':'Пройдено волн · ')+num)+'<br>Побеждено врагов · '+p.kills+'<br>Уровень · '+p.lv+'</p>'+sparkSummary(p)+(!net?Daily.result(game)+runImpact(p):'')+(net?'':btn('paths','Развитие · '+costArt(account.sparks),'',0))+collection(p)+(!game.trio&&won&&game.mode===1?btn('extend','Продолжить без лимита','gold'):'')+(net?'':btn('retry','Ещё раз','gold'))+btn('home','Главное меню')+'</div>','overlay')
  }
 }
 const waitClock=(t,until)=>clockText(Math.max(0,Math.ceil(until-t-1e-7))).replace(/^0/,'');
@@ -16745,12 +17018,14 @@ function encounterStrip(g){
   const bank=g.ps[0].book,hot=g.surge>=0;
   if(g.rift){
    const left=g.rift.plan.count-g.rift.spawned+g.en.length;
-   set('#gateSignal',arches[0][0],'Разлом','Время стоит','#dbadff',true);
+   if(riftWait(g)>=8-1e-7)set('#gateSignal',arches[0][0],'Страж',Math.ceil(dist(g.ps[0],g.en[0]))+' ед.','#ffac8c',true);
+   else set('#gateSignal',arches[0][0],'Разлом','Время стоит','#dbadff',true);
    set('#huntSignal',Garage.chest[4],'Стражи · '+left,'Жёлтый / красный','#ffdd68',true);return
   }
   if(g.breach)set('#gateSignal',arches[0][0],'Разлом',Math.round(dist(g.ps[0],g.breach)/10)*10+' ед.','#dcafff',true);
   else set('#gateSignal',Garage.chest[0],'Сундуки '+g.crates.length,'через '+waitClock(t,g.nextCrate),'#ffdf83',g.crates.length>0);
-  set('#huntSignal',sparkIcon,'Искры ×'+(bank.multiplier||1),hot?'×2 через '+waitClock(t,rushSeconds+10*(g.surge+1)):'итого '+receiptTotal(bank),'#92ffee',hot);
+  if(rushEconomy(bank))set('#huntSignal',sparkIcon,'Искры '+receiptTotal(bank),hot?(surgeSparks(bank)>=12?'Натиск +12':'+2 через '+waitClock(t,rushSeconds+10*(g.surge+1))):'Натиск в 5:00','#92ffee',hot);
+  else set('#huntSignal',sparkIcon,'Искры ×'+(bank.multiplier||1),hot?'×2 через '+waitClock(t,rushSeconds+10*(g.surge+1)):'итого '+receiptTotal(bank),'#92ffee',hot);
   return
  }
  if(!gate)set('#gateSignal',arches[0][0],'Портал','через '+waitClock(t,g.route.next),'#d4adff');
@@ -16777,6 +17052,8 @@ function routeHint(g,p){
  }
  if(!gate)return g.route&&g.time<2.7?'Следующий портал через '+Math.ceil(Math.max(0,g.route.next-g.t))+' с':'';
  if(gate.state===0&&g.t-gate.born<3.8)return 'Иди к порталу по стрелке\nПобеди стража, чтобы открыть магазин';
+ if(gate.state===1&&g.wave===2&&g.ps[0].book?.ruleset===280&&g.t-gate.called<5)
+  return g.ps[0].h>=3?'Следуй за стрелкой,\nдержи стража в зоне огня':'Направь движение на стража,\nчтобы взять его на прицел';
  if(gate.state===1&&g.t-gate.called<2.4)return 'Страж приближается!';
  if(gate.state===2&&!canEnterGate(g,p)&&g.t-gate.won<4.5)return 'Страж побеждён!\nВернись к порталу';
  return ''
@@ -16797,18 +17074,20 @@ function hudUpdate(){
  gatherHud(game.collection);
  encounterStrip(game);
  $('#portalEnter').hidden=!canEnterGate(game,p);
+ $('#leaveRift').hidden=!canAbandonRift(game);
  $('#timer').classList.toggle('longTime',game.mode===2&&game.t>=6000);
  let left=Math.max(0,Math.ceil(game.dur-game.time-1e-7));$('#timer').textContent=game.rush?(game.surge>=0?'+'+clockText(rushAge(game)-rushSeconds):clockText(left)):game.mode===2?clockText(game.t):game.collection?(game.collection.flying?'СБОР':Math.max(1,Math.ceil(collectSeconds-game.collection.elapsed))+' с'):left?clockText(left):'БОСС';
  let boss=game.en.reduce((a,e)=>e.boss&&e.hp>0&&(!a||dist(p,e)<dist(p,a))?e:a,null)||game.en.find(e=>e.hp>0&&(e.warden||e.copy!==undefined||e.chief));$('#boss').hidden=!boss;
  hudExtras(p,boss);
+ rushFlowHud(p);
  if(boss){
   const hp=boss.hp*100/boss.max,bar=$('#boss i');
   bar.style.width=hp+'%';
   bar.style.background=boss.ward>0?'linear-gradient(to right,#2989ad '+(5000/hp)+'%,#c23965 0)':'';
   $('#boss b').textContent=boss.captain?'МИНИ-БОСС · ПАССИВКА':boss.riftGuard?'СТРАЖ РАЗЛОМА':boss.hoarder?'ХРАНИТЕЛЬ СУНДУКА':boss.keeper?'СТРАЖ ПОРТАЛА':boss.chief?'ВОЖАК':boss.warden?'СТРАЖ':boss.copy!==undefined?'ДВОЙНИК':(boss.ward>0?'ЩИТ '+Math.ceil(boss.ward)+' с · ':boss.fury?'⚡ ':'')+worlds[boss.biome??game.world][2]}
  $('#skill span').textContent=p.cd>0?Math.ceil(p.cd):'';$('#skill').firstElementChild.style.opacity=p.cd>0?.28:1;
- $('#hint').textContent=game.collection?'':p.hp<=0?'Напарник может продолжить':game.rift&&game.rift.age<2.2?'Часы остановлены\nОдолей стражей':game.rush&&game.t-game.captainAt<2?'Мини-босс несёт пассивку':game.rush&&game.t<3?'Ищи сундуки по стрелке\nЧерез 5 минут начнётся натиск':
- game.rush&&!game.rift&&rushAge(game)>=rushSeconds&&rushAge(game)<rushSeconds+2.6?'Натиск! Искры ×2\nВраги удваивают силу каждые 10 с':
+ $('#hint').textContent=game.collection?'':p.hp<=0?'Напарник может продолжить':riftWait(game)>=8-1e-7?'Подпусти стража ближе':game.rift&&game.rift.age<2.2?'Часы остановлены\nОдолей стражей':game.rush&&game.t-game.captainAt<2?'Мини-босс несёт пассивку':game.rush&&game.t<3?'Ищи сундуки по стрелке\nЧерез 5 минут начнётся натиск':
+ game.rush&&!game.rift&&rushAge(game)>=rushSeconds&&rushAge(game)<rushSeconds+2.6?(rushEconomy(p.book)?'Натиск! +2 Искры · очки ×2':'Натиск! Искры ×2')+'\nВраги удваивают силу каждые 10 с':
  !game.rush&&game.mode!==2&&game.time<1.9?difficulties[game.difficulty].name+' · Волна '+game.wave+'\n'+formations[game.formation][0]:
  scorched(game,p)?(p.heat>=overheatAt?'Перегрев! Уклонение не спасёт':p.heat>0?'До перегрева '+seconds(Math.ceil((overheatAt-p.heat)*10)/10):'Огонь блокирует лечение!')+'\nВыйди из круга':
  !game.difficulty&&p.heat>0?'Луч элиты!\nШагни в сторону от линии':
@@ -16911,7 +17190,7 @@ function sealSlots(p,detail=false){
 }
 function passiveShelf(p){
  if(!rushKit(p))return talentsPanel(p);
- return '<div class="label">Пассивки · '+p.traits.length+' / 3</div>'+sealSlots(p,true)
+ return (trialRush(p)?flowSettings(p):'')+'<div class="label">Пассивки · '+p.traits.length+' / 3</div>'+sealSlots(p,true)
 }
 function wheelArt(p,v){
  return v.trait!==undefined?skillSeals[v.trait]:gearIcon(p.h,v.item)
@@ -16951,19 +17230,19 @@ function showDrums(p){
   }
   return '<span class="drum '+tierCss(v.tier)+'" style="--drum:'+j+'"><span class="drumLane">'+lane+'</span><i>'+(j+1)+'</i></span>'
  }).join('');
- const html='<article class="modal prizeBox tripleBox"><div class="rollHead">'+img(Garage.chest[source==='rift'?4:source==='captain'?2:0])+
+ const html='<article class="modal prizeBox tripleBox">'+flowProgress(p)+'<div class="rollHead">'+img(Garage.chest[source==='rift'?4:source==='captain'?2:0])+
   '<div><h2>'+name+'</h2><small>'+note+'</small></div></div>'+
   btn('skipRoll',dom,'tripleWindow')+'<div class="rollInvite">Выбери одну награду</div>'+
   '<div class="rewardStack">'+options.map((v,j)=>rewardCard(p,v,j)).join('')+'</div>'+
   '<div class="row passiveHint">Пассивки · '+p.traits.length+' / 3<span>'+(p.traits.length===3?'Усиливаются выбранные':'')+'</span></div>'+sealSlots(p)+
-  btn('spin',free?'Перекрутить бесплатно · '+free+'/3':'Перекрутки закончились','spinFree',0,!free)+btn('saveExit','Сохранить и выйти','flat')+'</article>';
+  btn('spin',free?'Перекрутить бесплатно · '+free+'/3':'Перекрутки закончились','spinFree',0,!free)+flowFooter(p)+'</article>';
  show('reel',html,'overlay reel');
  const box=el.querySelector('.tripleBox');
  const reveal=()=>{
   if(!box.isConnected||box.classList.contains('revealed'))return;
   box.classList.add('revealed');if(!document.hidden)sound('treasure')
  };
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||flowSkipAnimation(p,roll))reveal();
  else{box.querySelector('.drum:last-child .drumLane').addEventListener('animationend',reveal,{once:true});setTimeout(reveal,1200)}
 }
 function kitLink(h,g,p){
@@ -16999,16 +17278,140 @@ function fieldLevel(p){
  }).join('');
  const cards=open.map(g=>{
   const d=armDef(p,g);
-  return btn('forge',thumb(armArt(h,g),0)+'<div><b>'+tracked(g)+d.name+'</b><p>'+tint(d.desc)+'</p>'+kitLink(h,g,p)+'</div><span class="prizeCheck">+</span>','item forgeNew '+tierCss(0),g)
+  return btn('forge',thumb(armArt(h,g),0)+'<div><b>'+(typeof Daily!=='undefined'?Daily.label(game,g):'')+tracked(g)+d.name+'</b><p>'+tint(d.desc)+'</p>'+kitLink(h,g,p)+'</div><span class="prizeCheck">+</span>','item forgeNew '+tierCss(0),g)
  }).join('');
  const all=p.choices[0]===-1;
- const markup='<article class="modal forgePanel"><h1>Уровень '+(p.lv-p.spare+1)+'</h1><div class="row"><b>Оружие · '+p.ws.length+' / 6</b><span>'+pointText(p.spare)+'</span></div>'+
+ const markup='<article class="modal forgePanel">'+flowProgress(p)+'<h1>Уровень '+(p.lv-p.spare+1)+'</h1><div class="row"><b>Оружие · '+p.ws.length+' / 6</b><span>'+pointText(p.spare)+'</span></div>'+
   '<div class="forgeHeldRow">'+current+'</div>'+
   (all?btn('forge','Закалить весь арсенал · +2 к урону','gold cta',-1):'')+
   (open.length?'<div class="label">Усиль оружие сверху или выбери новое</div>'+cards+
    btn('reroll','Другой выбор '+money(respecPrice(p)),'',0,p.coins<respecPrice(p)):'')+
-  sealSlots(p)+btn('saveExit','Сохранить и выйти','flat')+'</article>';
+  sealSlots(p)+flowFooter(p)+'</article>';
  show('upgrade',markup,'overlay level')
+}
+
+// An open visit is stored as the usual upgrade/reel screen plus its queue.
+// Older saves have none of the optional fields and remain directly usable.
+function validRushFlow(p,s){
+ if(s.flowAt!=null&&(!Number.isFinite(s.flowAt)||s.flowAt<0||s.flowAt>s.t))return false;
+ if(s.flowTotal!=null&&!smallInt(s.flowTotal,Number.MAX_SAFE_INTEGER))return false;
+ if(s.flowStops!=null&&!smallInt(s.flowStops,Number.MAX_SAFE_INTEGER))return false;
+ if(s.autoPicks!=null){
+  const valid=k=>{
+   if(typeof k!=='string'||!/^[api]\d{1,5}$/.test(k))return false;
+   const n=+k.slice(1);
+   return k[0]==='i'?validGift(n):k[0]==='a'?armIds(p.h,true).includes(n):smallInt(n,sealCount(p)-1)
+  };
+  if(!Array.isArray(s.autoPicks)||s.autoPicks.length>items.length+9||
+     new Set(s.autoPicks).size!==s.autoPicks.length||!s.autoPicks.every(valid))return false
+ }
+ if(s.lootQueue==null)return true;
+ return trialRush(p)&&Array.isArray(s.lootQueue)&&s.lootQueue.every(r=>
+  r&&smallInt(r.id,Number.MAX_SAFE_INTEGER)&&['field','captain','rift'].includes(r.source)&&
+  r.free===3&&Array.isArray(r.options)&&r.options.length===3&&r.options.every(v=>
+   v&&smallInt(v.tier,4)&&(r.source!=='rift'||v.tier>=3)&&
+   (v.item!=null?v.trait==null&&r.source!=='captain'&&validGift(v.item)&&items[v.item][5]===v.tier:
+    smallInt(v.trait,sealCount(p)-1))))
+}
+function rushFlowHud(p){
+ let el=$('#flowOpen');
+ const on=trialRush(p)&&game.phase==='play'&&!game.rift;
+ const count=on?game.flowCount(p):0;
+ if(on&&game.flowNotice){
+  const key=game.flowNotice,id=+key.slice(1);
+  const title=key[0]==='a'?armDef(p,id)?.name:key[0]==='p'?passiveNames[id]?.[1]:gearList(p.h)[id]?.[1];
+  if(title)toast('Автовыбор · '+title);
+  delete game.flowNotice
+ }
+ if(!count){
+  if(el)el.hidden=true;
+  return
+ }
+ if(!el){
+  el=document.createElement('button');el.id=el.dataset.go='flowOpen';
+  $('#fieldMail').prepend(el)
+ }
+ el.hidden=false;
+ const seconds=Math.max(1,Math.ceil(game.flowAt+13-game.t)),label=count+'-'+seconds+'-'+p.spare;
+ if(el.dataset.label===label)return;
+ el.dataset.label=label;
+ const boxes=count-p.spare;
+ const text=[p.spare?'Ур. +'+p.spare:'',boxes?'Сундуки '+boxes:''].filter(Boolean).join(' · ');
+ el.innerHTML='<b>'+text+'</b><span>Открыть сейчас · '+seconds+' с</span>';
+ el.setAttribute('aria-label',text+'. Открыть сейчас или через '+seconds+' секунд')
+}
+function flowProgress(p){
+ if(!trialRush(p)||!(game.flowTotal>1))return '';
+ const left=game.flowCount(p),total=game.flowTotal,boxes=left-p.spare;
+ if(left>total)return '';
+ const label=[p.spare?'Уровни '+p.spare:'',boxes?'Сундуки '+boxes:''].filter(Boolean).join(' · ');
+ return '<div class="flowProgress"><strong>Выбор '+(total-left+1)+' / '+total+'</strong><span>'+label+'</span></div>'
+}
+let flowSeenRoll;
+function flowSkipAnimation(p,roll){
+ const repeat=flowSeenRoll===roll.options;
+ flowSeenRoll=roll.options;
+ return repeat||trialRush(p)&&roll.free===3&&roll.source==='field'&&game.flowTotal>game.flowCount(p)
+}
+function flowMarks(p){
+ const out=p.ws.filter(w=>w.r<maxRank).map(w=>({key:'a'+w.g,title:armDef(p,w.g).name,icon:armArt(p.h,w.g)}));
+ for(const t of p.traits)out.push({key:'p'+t.id,title:passiveNames[t.id][1],icon:skillSeals[t.id]});
+ for(let i=0;i<items.length;i++){
+  const [key,,,,,tier]=items[i];
+  if(tier<2&&p.it[key]>0&&claimable(p,i))out.push({key:'i'+i,title:gearList(p.h)[i][1],icon:gearIcon(p.h,i)})
+ }
+ return out
+}
+function flowSettings(p){
+ const picked=flowMarks(p).filter(v=>game.autoPicks?.includes(v.key)).length;
+ return btn('flowPrefs','Автовыбор'+(picked?' · '+picked:'')+' ›','flowSettings')
+}
+function flowFooter(p){
+ const save=btn('saveExit','Сохранить и выйти','flat');
+ if(!trialRush(p)||p.ws.length<6&&p.traits.length<3)return save;
+ return '<div class="flowFooter">'+flowSettings(p)+save+'</div>'
+}
+function flowPrefs(p){
+ const marks=flowMarks(p),selection=game.autoPicks||[];
+ let html='<article class="modal flowPrefs"><h1>Автовыбор</h1>'+
+  '<p>Отметь повторы на этот забег. При совпадении нескольких вариантов первым берётся последний отмеченный.</p>';
+ for(const [kind,title,desc] of [
+  ['a','Оружие','Когда заняты все 6 мест, уровень сразу повышает ранг отмеченного оружия.'],
+  ['p','Пассивки','После выбора трёх пассивок можно автоматически усиливать их повторами.'],
+  ['i','Предметы','Можно ещё раз взять уже найденную вещь, пока не достигнут её предел.']
+ ]){
+  const buttons=marks.map(({key,icon,title},i)=>{
+   if(key[0]!==kind)return '';
+   const active=selection.includes(key);
+   return btn('flowPick',img(icon)+'<span>'+title+'</span><b>'+(active?'✓':'＋')+'</b>','flowMark'+(active?' active':''),i)
+  }).join('');
+  if(buttons)html+='<section><h3>'+title+'</h3><p>'+desc+'</p><div class="flowGrid">'+buttons+'</div></section>'
+ }
+ html+='<p>Автовыбор сундуков действует с тремя пассивками. Фиолетовые, жёлтые, красные награды и трофеи разломов и боссов выбираешь сам.</p>'+
+  '<div class="flowFooter">'+btn('flowClear','Снять отметки','flat',0,!selection.length)+btn('flowBack','Готово','gold')+'</div></article>';
+ show('flowPrefs',html,'overlay',screenName==='flowPrefs')
+}
+function rushFlowTap(act,n){
+ if(!act?.startsWith('flow')||net||!game)return false;
+ const p=game.ps[me];
+ if(!trialRush(p))return false;
+ if(act==='flowOpen'){
+  if(game.phase!=='play'||game.rift||!game.flowCount(p))return false;
+  game.openFlow(p,true);syncUI(true);return true
+ }
+ if(!['upgrade','reel','pause'].includes(game.phase))return true;
+ if(act==='flowBack'){syncUI(true);return true}
+ if(act==='flowPick'||act==='flowClear'){
+  if(screenName!=='flowPrefs')return true;
+  if(act==='flowClear')game.autoPicks=[];
+  else{
+   const key=flowMarks(p)[n]?.key;if(!key)return true;
+   const keys=game.autoPicks??=[],i=keys.indexOf(key);
+   if(i<0)keys.unshift(key);else keys.splice(i,1)
+  }
+  checkpoint()
+ }
+ flowPrefs(p);return true
 }
 
 // Visual preferences live on this device. They never enter the game step,
@@ -17341,8 +17744,8 @@ function shelfHead(p,title){
  return '<div class="row">'+btn('store','‹','square',0)+'<h1>'+title+'</h1>'+money(p.coins)+'</div>'
 }
 function storeTabs(p,selected){
- const price=mutationCost(p),count=p.labMenu.length,ready=count&&p.mutagen>=price;
- const tag=count?(ready?'Доступна покупка':'Мутаген · '+p.mutagen+' / '+price):'Всё собрано';
+ const price=mutationCost(p),count=p.labMenu.length,ready=!mutationBlocked(game,p)&&count&&p.mutagen>=price;
+ const tag=mutationBlocked(game,p)?'До следующей волны':count?(ready?'Доступна покупка':'Мутаген · '+p.mutagen+' / '+price):'Всё собрано';
  return '<nav class="storeTabs" aria-label="Магазины">'+
   btn('store',img(coinSprite)+'<span>Снаряжение<small>Монеты · '+numText(p.coins)+'</small></span>',selected?'':'active',0)+
   btn('store',img(mutagenIcon)+'<span>Мутации<small>'+tag+'</small></span>','bioShop'+(selected?' active':'')+(ready?' funded':''),1)+'</nav>'
@@ -17367,13 +17770,14 @@ function labPage(p,stay){
  if(!p.labMenu.includes(mutationPreview))mutationPreview=p.labMenu.includes(plan?.mutation)?plan.mutation:p.labMenu[0];
  html+='<div class="labStage">'+outfitView+'<div class="labTag">Примерка · '+mutations[mutationPreview][1]+'</div></div>'+
   '<p class="labLead">Активно · '+p.mutations.length+' / '+mutations.length+' · Мутации складываются. Каждый враг с шансом 5% даёт 1 мутаген.'+
+  (limitedLab(game)?' На волнах 4–9 доступна одна мутация за визит.':'')+
   (game.lab?.open?' Лаборатория открыла пятый вариант.':'')+'</p>';
  html+='<div class="stack">'+p.labMenu.map(i=>{
   const [,name,desc,tone]=mutationInfo(p.h,i);
   const tip=plan?.mutation===i?'<small class="pairBonus">Сборка «'+plan.name+'»</small>':'';
   return '<button class="ruleCard'+(i===mutationPreview?' chosen':'')+'" style="--tone:'+tone+'" data-go="tryMutation" data-n="'+i+'" aria-pressed="'+(i===mutationPreview)+'">'+img(anatomy[i])+'<div><strong>'+name+'</strong><p>'+tint(desc)+'</p>'+tip+'</div><span>'+(i===mutationPreview?'✓':'›')+'</span></button>'
  }).join('')+'</div>';
- html+='<div class="bottom">'+btn('mutate',mutations[mutationPreview][1]+' · '+serum(price),'cta buyMutation',mutationPreview,price>p.mutagen)+'</div>';
+ html+='<div class="bottom">'+btn('mutate',mutationBlocked(game,p)?'Мутация уже выбрана':mutations[mutationPreview][1]+' · '+serum(price),'cta buyMutation',mutationPreview,mutationBlocked(game,p)||price>p.mutagen)+'</div>';
  show('shop',html,'labPage',stay);dressedPreview(p,mutationPreview)
 }
 function hasShelf(p){
@@ -17665,6 +18069,7 @@ function fieldMode(){
 }
 function stageRate(i){
  const {rush,endless}=fieldMode(),rate=sparkRate(i);
+ if(rush&&i===3&&(!game||rushEconomy(game.ps[me].book)))return '3 за минуту';
  return rush?rate.replace('волну','минуту'):endless?rate.replace('волну','портал').replace('каждую','каждый').replace('4-ю','4-й').replace('2-ю','2-й'):rate
 }
 function enemyPage(){
@@ -17673,12 +18078,12 @@ function enemyPage(){
  const w=fieldWorld,all=enemyRoles.map(([name,desc],i)=>row(foes[w][i],name,desc,i===1?gold:ivory)).join('');
  const {rush,siege,endless}=fieldMode();
  const fieldGuide='<div class="panel bookEnemies"><h3>На арене</h3>'+(rush?
-  (modernUI()?row(Garage.chest[0],'Сундук каждые 10 с','Останови три барабана и выбери одну вещь или пассивку. На каждый сундук есть три бесплатных перекрутки.',gold)+
+  (modernUI()?row(Garage.chest[0],'Сундук каждые 10 с','Забирай награды вместе или открой их раньше кнопкой на арене. Выбери одну вещь или пассивку. На каждый сундук есть три бесплатных перекрутки.',gold)+
   row(skillSeals[0],'Мини-босс несёт пассивку','В 00:35 на поле выходит первый вожак. Следующий приходит через 55 с, если предыдущий побеждён. Если заняты все три места, одно улучшение будет как минимум фиолетовым.','#e5acff')+
-  row(arches[0][0],'Разлом','Первый разлом в 00:50. Войди внутрь. Внешний бой и часы замрут, а стражи подстроятся под твою сборку. В награду выбери жёлтый или красный трофей. Следующий разлом через 65 с.',tiers[3]):
+  row(arches[0][0],'Разлом','Первый разлом в 00:50. Войди внутрь. Внешний бой и часы замрут, а стражи подстроятся под твою сборку. В награду выбери жёлтый или красный трофей. Если последний страж не получает урон 20 с, можно уйти без трофея. Следующий разлом через 65 с.',tiers[3]):
   row(Garage.chest[0],'Сундук каждые 10 с','Подойди, чтобы забрать усиленный предмет.',gold))+
   (trialUI()?row(foes[w][4],'Щитоносцы и стрелки','На высоких сложностях щитоносцы идут парой наперерез. Меняй направление. Стрелку нужно попасть в кадр и подойти на дистанцию атаки. Убей его, чтобы погасить снаряды.',ivory):'')+
-  row(crest,'Натиск с 05:00','В 05:00 награда за забег удвоится. Начиная с 05:10 каждые 10 с удваиваются скорость, здоровье и сила врагов, а также множитель Искр.','#ff8794'):
+  row(crest,'Натиск с 05:00',game&&!rushEconomy(game.ps[me].book)?'Для этого сохранения действует прежнее удвоение Искр каждые 10 с с 05:00.':'Натиск даёт +2 Искры за выход и ещё +2 каждые 10 с, всего до +12. Множитель повышает очки рекорда. С 05:10 скорость, здоровье и сила врагов удваиваются каждые 10 с.','#ff8794'):
   landmarks.map((a,k)=>row(stationArt[k],a.name,'Останься в круге '+seconds(a.time)+' · '+a.reward,a.color)).join('')+
   (endless?row(hoardCrown,'Хранитель сундука','Каждую пятую волну ищи золотую корону. Подойди и победи хранителя. Сундук даёт редкую вещь, 25 монет и 2 мутагена.','#ffd068')+
   row(arches[0][0],'Портал','Каждую третью волну на поиск даётся 32 с. Следуй за стрелкой. При встрече со стражем таймер остановится. Победи его, чтобы открыть магазин.','#dbaaff'):''))+'</div>';
@@ -17710,9 +18115,9 @@ function riskPage(p){
  return '<p>Показатели врагов по сравнению с «Охотой». Выбор действует до конца забега. Вдвоём сложность задаёт хозяин комнаты.</p>'+
   difficulties.map((v,i)=>'<div class="panel tierRow" style="--accent:'+v.color+'"><div class="row"><h3>'+v.name+(i===value?'  ✓':'')+'</h3><strong>'+(v.bonus?'+'+v.bonus+' монет за '+unit:'')+'</strong></div>'+
    '<div class="statsRow"><span>Здоровье<b>'+pc(v.hp)+'</b></span><span>Урон<b>'+pc(v.hit)+'</b></span><span>Частота<b>'+pc(v.rate)+'</b></span><span>Прицел<b>'+seconds(v.warning)+'</b></span></div>'+
-   '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+stageRate(i)+' · '+waveSparks(length,i)+' за '+length+(rush?' минут до множителя':endless?' порталов':' волн')+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' этапов'+'</small>':'')+
+   '<p>'+details[i]+'</p><p class="rewardHint">Искры · '+stageRate(i)+' · '+(waveSparks(length,i)+(rush&&i===3&&(!game||rushEconomy(game.ps[me].book))?length:0))+' за '+length+(rush?' минут до натиска':endless?' порталов':' волн')+'</p>'+(cfg.records[i]?'<small>Рекорд · '+cfg.records[i]+' этапов'+'</small>':'')+
    (!p&&setupType!=='join'&&i!==value?btn('setRisk','Выбрать','',i):'')+'</div>').join('')+
-  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Разгон</h3>'+(trialUI()?'<p>Новым врагам добавляют здоровье время боя, уровень, мощь оружия и развитие героя. Уже раненые враги сохраняют текущее здоровье. Бонусы от вещей указаны целиком.</p>':'')+'<p>Выбери до шести оружий за уровни. Три пассивки можно развивать дальше в сундуках. Каждые 10 секунд натиска после пятой минуты удваивают множитель Искр.</p><h3>Осада</h3><p>По одному усилению после каждой из десяти минутных волн. В конце волны у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За оставшиеся монеты ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
+  '<div class="panel"><h3>Что растёт с героем</h3><p>В каждой волне натиск усиливается к концу. Новые враги получают больше здоровья, урона и скорости с уровнем героя. Вдвоём учитывается средний уровень. В одиночной игре Левиафана дополнительный прирост плавно зависит от уровня инженера. Враги на поле не лечатся при твоём повышении.</p><h3>Бесконечный режим</h3><p>Угроза растёт со временем и от числа пройденных порталов. Страж открывает проход к магазину. У тебя есть отдельное сохранение. Очки за порталы начисляются по тем же правилам, что за волны.</p><h3>Разгон</h3>'+(trialUI()?'<p>Новым врагам добавляют здоровье время боя, уровень, мощь оружия и развитие героя. Уже раненые враги сохраняют текущее здоровье. Бонусы от вещей указаны целиком.</p>':'')+'<p>Выбери до шести оружий за уровни. Три пассивки можно развивать дальше в сундуках. В новых забегах за натиск можно получить до 12 дополнительных Искр.</p><h3>Осада</h3><p>По одному усилению после каждой из десяти минутных волн. На волнах 4–9 в новых забегах можно купить одну мутацию за визит. В конце волны у тебя есть три секунды на сбор по полной цене. Затем остатки летят к тебе. За оставшиеся монеты ты получишь 30% с сохранением дробной части. Оставленная вещь даёт 0,3 предмета своей редкости. Накопи единицу для получения целого предмета.</p></div>'
 }
 function fieldPage(tab){
  fieldTab=tab;
@@ -17859,8 +18264,8 @@ function basePage(echo=false){
  const n=prestigeGain(account),kind=echo?'echo':'core',ranks=account[kind];
  const link=n?btn('reform','Переродиться · +'+costArt(n,true),'gold ascend'):
   '<p>Собери 5 рангов в одной ветви «Базы». Каждый полный узел даёт ядро при перерождении.</p>';
- const rules='<details class="yieldInfo"><summary>Как получать Искры</summary><p>За каждую полную минуту «Разгона», волну «Осады» или портал «Бесконечности». В натиске «Разгона» вся награда удваивается каждые 10 с, начиная с 05:00. Ещё по одной с шансом 1% за каждого побеждённого врага и по одной за каждые 500 заработанных за забег монет. Покупки не мешают накоплению. Продажа оружия не считается.</p>'+
-  difficulties.map((a,i)=>'<div class="row"><b style="color:'+a.color+'">'+a.name+'</b><span>'+waveSparks(20,i)+' за 20 этапов</span></div>').join('')+'</details>';
+ const rules='<details class="yieldInfo"><summary>Как получать Искры</summary><p>За каждую полную минуту «Разгона», волну «Осады» или портал «Бесконечности». В новых забегах «Разгона» на «Кошмаре» — 3 Искры в минуту. Натиск даёт +2 Искры в 05:00 и ещё по 2 каждые 10 с, всего до +12. Множитель повышает очки рекорда. Ещё по одной с шансом 1% за каждого побеждённого врага и по одной за каждые 500 заработанных за забег монет. Покупки не мешают накоплению. Продажа оружия не считается.</p>'+
+  difficulties.map((a,i)=>'<div class="row"><b style="color:'+a.color+'">'+a.name+'</b><span>'+waveSparks(20,i)+' за 20 волн или порталов</span></div>').join('')+'</details>';
  const labels=echo?echoNames:baseNames,colors=['#91f3c1','#ff9b84','#ffda77'];
  const glyphs=echo?[itemSprites[5],talentArt(cfg.h,1),itemSprites[7]]:[itemSprites[5],itemSprites[0],coinSprite];
  const units=echo?echoStat:['к максимуму здоровья','урона при каждом пятом попадании, раз в 0,6 с','монет в начале забега'];
@@ -18535,6 +18940,7 @@ function nativeEvent(text){
  }
  if(kind==='pause'){backgroundSave();return}
  if(kind==='back'){
+  if(screenName==='flowPrefs')return rushFlowTap('flowBack',0);
   if(screenName==='guide')return returnFromGuide();
   if(specialBack())return;
   if(game?.phase==='play')action('pause');
@@ -18559,6 +18965,300 @@ if(nativeApp)window.addEventListener('message',e=>{
  if(channel||e.data!=='pew-paws'||e.ports.length!==1)return;
  channel=e.ports[0];channel.onmessage=msg=>nativeEvent(msg.data);tell('init');tell(screenName==='home'?'menu':'away')
 });
+
+// Daily goals belong to the single-player shell. A task lives in the scene
+// with its own start date. Its stamp and records live outside the three slots.
+const Daily=(()=>{
+ const key='pewpaws:daily:1',dayMs=86400000;
+ const dayOf=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/dayMs);
+ const weekOf=d=>d-((d+3)%7);
+ const stamp=d=>{const t=new Date(d*dayMs);return String(t.getUTCDate()).padStart(2,'0')+'.'+String(t.getUTCMonth()+1).padStart(2,'0')};
+ const tasks=[
+  ['Гремучий газ','Вызови взрыв газа 5 раз.','Левиафан · Разгон','Начни с «Фитиля». Добавь «Дымник», чтобы огонь и яд попали в одного врага за 2 с.',5],
+  ['Снежный лотос','Замедли аурой 10 разных врагов.','Ёкодзуна · Разгон','Возьми «Снежный лотос». Веди противников вдоль края ауры, пока она растёт.',10],
+  ['За порталом','Победи стража и купи товар.','Любой герой · Бесконечность','Иди к порталу. После победы над стражем купи за монеты предмет или оружие в его магазине.',1],
+  ['Ледяной дуэт','Вызови две разные реакции холода.','Луна или Адмирал · Разгон','Начни с холода. Добавь жар и яд. На одной цели соединяй холод с каждой стихией по очереди.',2],
+  ['Чистая улица','Победи 280 врагов.','Любой герой · Любой режим','Уничтожай врагов в одном забеге. Победы учитываются с момента подключения задания.',280],
+  ['На ходу','Победи 180 врагов в движении.','Любой герой · Любой режим','Двигайся во время добивания. Подойдут и атаки помощников.',180],
+  ['Второе дыхание','Победи 160 врагов на перезарядке.','Любой герой · Любой режим','Активируй умение. Пока оно восстанавливается, каждая победа идёт в зачёт.',160],
+  ['Долгая смена','После первой минуты победи 120 врагов.','Любой герой · Любой режим','Продержись минуту после начала задания, затем уничтожь 120 врагов в том же забеге.',120]
+ ].map(([title,goal,who,tip,max])=>({title,goal,who,tip,max}));
+ // Rotate the teaching goal every four days. The alternative never needs
+ // equipment, shop luck, a free weapon slot or a particular hero.
+ const options=d=>[(d+1)%4,4+Math.floor(d/3)%4];
+ const validDay=d=>Number.isSafeInteger(d)&&d>=0&&d<=10000000;
+ const validId=n=>Number.isInteger(n)&&n>=0&&n<tasks.length;
+ const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const valid=v=>v?.version===1&&validDay(v.day)&&object(v.wins)&&object(v.best)&&object(v.today);
+ const validTask=q=>object(q)&&q.version===1&&validDay(q.day)&&validId(q.id)&&options(q.day).includes(q.id)&&
+  Number.isSafeInteger(q.n)&&q.n>=0&&q.n<=tasks[q.id].max&&Array.isArray(q.seen)&&q.seen.length<=10&&
+  Number.isFinite(q.start)&&q.start>=0&&typeof q.practice==='boolean';
+ const fresh=day=>({version:1,day,chosen:null,wins:{},frame:false,best:{},today:{}});
+ const hasWin=(v,d)=>validId(v.wins[d]);
+ const weekCount=(v,d)=>{let n=0;for(let i=weekOf(d);i<weekOf(d)+7;i++)if(hasWin(v,i))n++;return n};
+ let cached=null,practice=null,wakeTimer=0;
+ function commit(v){
+  if(writeRecord(key,v,valid)){cached=v;return true}
+  toast('Не удалось сохранить журнал. Проверь свободное место.');return false
+ }
+ function ledger(){
+  const local=dayOf(new Date());
+  let v=readRecord(key,valid)||cached;
+  // Never reopen an earlier reward date if the local clock moves back.
+  if(!v||v.day<local){
+   v=v?{...v,day:local,chosen:null,today:{}}:fresh(local);
+   commit(v)
+  }
+  return v
+ }
+ function live(v){
+  if(practice)return practice;
+  if(hasWin(v,v.day)||!options(v.day).includes(v.chosen))return null;
+  return {day:v.day,id:v.chosen,practice:false}
+ }
+ function choose(id){
+  const v=ledger();
+  if(hasWin(v,v.day)||!options(v.day).includes(id))return false;
+  practice=null;return commit({...v,chosen:id})
+ }
+ const activeSolo=g=>!!(g?.trio&&g.ps?.length===1&&g.ps[0]?.solo);
+ const preferred=(id,h,mode)=>id===0?h===3&&mode===0:id===1?h===2&&mode===0:id===2?mode===2:
+  id===3?(h===0||h===4)&&mode===0:true;
+ function missing(id,p){
+  const owned=new Set(p.ws.map(w=>w.g)),schools=new Set(p.ws.map(w=>kitSchool(p.h,w.g)));
+  if(id===1)return owned.has(17)?[]:[17];
+  if(id===0)return [0,1].filter(s=>!schools.has(s)).map(s=>s===0?15:10);
+  if(id!==3)return [];
+  const out=schools.has(2)?[]:[7];
+  let others=schools.size-Number(schools.has(2));
+  for(const s of [0,1])if(others<2&&!schools.has(s)){out.push(s===0?0:1);others++}
+  return out
+ }
+ function possible(g,id){
+  const p=g.ps[0];
+  if(!preferred(id,p.h,g.mode))return false;
+  if(id>=4||id===2)return true;
+  return trialRush(p)&&p.ws.length+missing(id,p).length<=slotLimit(p)
+ }
+ const make=(g,info)=>({version:1,...info,n:0,seen:[],start:g.t});
+ function keepAttempt(g,v,selected){
+  const q=g.daily;
+  if(!validTask(q)||q.day>v.day)return false;
+  const done=q.n===tasks[q.id].max;
+  // Resuming tomorrow keeps the exact challenge and progress of this run.
+  // Choosing a different goal today deliberately starts a new counter.
+  if(!selected)return true;
+  if(q.practice||q.day<v.day)return !done;
+  if(done)return true;
+  if(!possible(g,q.id))return false;
+  return selected.id===q.id||q.substitute&&!possible(g,selected.id)
+ }
+ function attach(g){
+  if(!activeSolo(g))return;
+  // Opening an existing slot from the replacement dialog cancels the
+  // planned practice, without resetting that slot's live assignment.
+  if(g.t>0||g.phase!=='play')practice=null;
+  const v=ledger(),selected=live(v);
+  paintFrame(v);
+  if(keepAttempt(g,v,selected)){
+   const q=g.daily;
+   if(q.n===tasks[q.id].max&&!q.practice&&!hasWin(v,q.day))finish(g,q);
+   return
+  }
+  delete g.daily;
+  if(!selected)return;
+  if(!possible(g,selected.id)){
+   if(selected.practice)return;
+   g.daily=make(g,{...selected,id:options(selected.day)[1],substitute:true});
+   toast('Для этой сборки · '+tasks[g.daily.id].title)
+  }else g.daily=make(g,selected);
+  if(selected.practice)practice=null;
+  // Existing rewards stay untouched. Guarantees begin with the next roll.
+ }
+ function finish(g,q){
+  if(q.practice){toast('Тренировка пройдена · '+tasks[q.id].title);return}
+  const v=ledger();
+  if(hasWin(v,q.day))return;
+  const next={...v,wins:{...v.wins,[q.day]:q.id}};
+  next.frame=!!v.frame||weekCount(next,q.day)>=3;
+  if(!commit(next))return;
+  paintFrame(next);
+  toast(next.frame&&!v.frame?'Задание выполнено · Рамка открыта!':'Задание дня выполнено · '+tasks[q.id].title)
+ }
+ function event(g,type,value){
+  const q=g.daily;
+  if(!q||!activeSolo(g)||!validId(q.id)||q.n>=tasks[q.id].max)return;
+  const p=g.ps[0];
+  switch(q.id){
+   case 0:if(type!=='mix'||value!=='gas')return;break;
+   case 1:if(type!=='aura'||q.seen.includes(value))return;q.seen.push(value);break;
+   case 2:if(type!=='buy'||!g.route?.entered)return;break;
+   case 3:if(type!=='mix'||!['steam','venom','lock','spore'].includes(value)||q.seen.includes(value))return;
+    q.seen.push(value);break;
+   case 4:if(type!=='kill')return;break;
+   case 5:if(type!=='kill'||!(p.motion>.46))return;break;
+   case 6:if(type!=='kill'||!(p.cd>0))return;break;
+   case 7:if(type!=='kill'||g.t<q.start+60)return;break
+  }
+  if(++q.n===tasks[q.id].max)finish(g,q)
+ }
+ function guide(g,p,available){
+  const q=g.daily;
+  if(!activeSolo(g)||!validTask(q)||q.n===tasks[q.id].max||q.id>=4)return;
+  if(!possible(g,q.id)){
+   if(!q.practice){
+    g.daily=make(g,{day:q.day,id:options(q.day)[1],practice:false,substitute:true});
+    toast('Арсенал заполнен · '+tasks[g.daily.id].title)
+   }
+   return
+  }
+  // Replace only random new offers, never an upgrade or a held weapon.
+  const want=missing(q.id,p);
+  for(const item of want){
+   if(!available.includes(item)||p.choices.includes(item))continue;
+   for(let j=p.choices.length-1;j>=0;j--){
+    const old=p.choices[j];
+    if(old<0||want.includes(old)||p.ws.some(w=>w.g===old))continue;
+    p.choices[j]=item;break
+   }
+  }
+ }
+ function label(g,id){
+  const q=g?.daily;
+  return activeSolo(g)&&validTask(q)&&q.n<tasks[q.id].max&&missing(q.id,g.ps[0]).includes(id)?'<span class="dayTag">◆ День</span> ':''
+ }
+
+ // Journals use the same storage helper as the wallet, but never write to it.
+ function paintFrame(v){
+  if(typeof document!=='undefined')document.getElementById('avatar')?.classList.toggle('dayCrown',!!v.frame)
+ }
+ function updateClock(){
+  if(typeof document==='undefined')return;
+  clearTimeout(wakeTimer);
+  const now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  wakeTimer=setTimeout(()=>{
+   if(screenName==='home'){
+    const b=el.querySelector('.dayCard');if(b)b.outerHTML=card()
+   }else if(screenName==='daily')journal()
+  },Math.max(1000,next-now+100))
+ }
+ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(screenName==='home'){const b=el.querySelector('.dayCard');if(b)b.outerHTML=card()}
+  else if(screenName==='daily')journal()
+ });
+ const portrait=(id,h=cfg.h)=>img(Wardrobe.portrait(h,id));
+ const icon=id=>id===0?img(armArt(3,15)):id===1?img(armArt(2,17)):id===3?img(armArt(0,7)):id===2?ico.team:ico.paw;
+ function card(){
+  practice=null;
+  paintFrame({frame:false});
+  updateClock();
+  const v=ledger(),d=v.day,done=hasWin(v,d),id=done?v.wins[d]:live(v)?.id??options(d)[0];
+  const title=done?'День засчитан':v.chosen===id?'Цель выбрана':'Задание дня';
+  const sub=done?tasks[id].title:['Вызови взрыв газа 5 раз','Замедли аурой 10 врагов','Купи товар за порталом','Две реакции холода','Победи 280 врагов','180 побед в движении','160 на перезарядке','120 побед после минуты'][id];
+  return btn('dailyOpen','<span class="dayIcon'+(v.frame?' dayCrown':'')+'">'+icon(id)+'</span><span class="dayCopy"><b>'+title+'</b><small>'+sub+'</small></span><strong>'+Math.min(3,weekCount(v,d))+'/3</strong><span>›</span>','dayCard'+(done?' complete':''))
+ }
+ function slots(){
+  const out=[];
+  for(const i of [0,1,2]){
+   const v=saved(i);
+   if(v?.scene?.trio)out.push({...v.scene,ps:[v.p]})
+  }
+  return out
+ }
+ function runLine(g,v){
+  const q=g.daily,active=live(v);
+  let title;
+  if(keepAttempt(g,v,active)){
+   title=stamp(q.day)+' · '+tasks[q.id].title+' · '+q.n+'/'+tasks[q.id].max
+  }else if(active)title=tasks[possible(g,active.id)?active.id:options(active.day)[1]].title;
+  if(!title)return '';
+  return btn('continue','<span>'+modes[g.mode]+' · '+heroes[g.ps[0].h][0]+' ›</span><small>'+title+'</small>','dayResume',g.mode)
+ }
+ function journal(){
+  updateClock();
+  const v=ledger(),d=v.day,done=hasWin(v,d),picks=options(d),count=weekCount(v,d),start=weekOf(d);
+  const progress=Array.from({length:7},(_,i)=>{
+   const n=start+i,ok=hasWin(v,n);
+   return '<div class="'+(n===d?'today ':'')+(ok?'checked':'')+'"><small>'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]+'</small><b>'+(ok?'✓':new Date(n*dayMs).getUTCDate())+'</b></div>'
+  }).join('');
+  const row=done?[v.wins[d]]:picks;
+  const cards=row.map(id=>{
+   const t=tasks[id],on=v.chosen===id;
+   const action=done?'<b>✓ Отметка уже в журнале</b>':on?btn('dailyPrep','Подготовить забег ›','gold',id):
+    btn('dailyPick',v.chosen==null?'Выбрать задание':'Сменить бесплатно',v.chosen==null&&id===picks[0]?'daySelect':'',id);
+   return '<article class="panel dayMission'+(on||done?' selected':'')+'"><div class="row"><span class="dayIcon">'+icon(id)+'</span><div><h3>'+t.title+'</h3><small>'+t.who+'</small></div></div><b>'+t.goal+'</b><p>'+t.tip+'</p>'+action+'</article>'
+  }).join('');
+  const history=Array.from({length:7},(_,i)=>{
+   const day=d-1-i,id=hasWin(v,day)?v.wins[day]:options(day)[0];
+   return btn('dailyPractice','<b>'+stamp(day)+'</b><span>'+tasks[id].title+'</span><strong>'+(hasWin(v,day)?'✓ ':'')+'›</strong>','dayHistory',day)
+  }).join('');
+  const resumes=slots().map(g=>runLine(g,v)).filter(Boolean).join('');
+  const frame=v.frame?'Рамка героя открыта':'Рамка героя · '+Math.min(3,count)+' / 3';
+  const summary='<section class="panel dayWeek"><div class="row"><span class="dayIcon'+(v.frame?' dayCrown':'')+'">'+portrait(cfg.looks[cfg.h])+'</span><div><h3>'+frame+'</h3><small>Неделя с '+stamp(start)+' по '+stamp(start+6)+'</small></div></div><div class="dayDays">'+progress+'</div><p>Три дня с отметкой за одну неделю открывают постоянную рамку. Можно с перерывами.</p></section>';
+  show('daily',top('Задание дня')+'<div class="stack">'+summary+
+   '<h3>'+stamp(d)+(done?' · Выполнено':' · Одна цель на выбор')+'</h3>'+
+   (dayOf(new Date())<d?'<p>Часы переведены назад. Задание сменится после указанной даты.</p>':'')+cards+
+   (!done?'<p>Одно задание за забег. Смена цели начнёт новый счёт. Если герою не подходит первая цель, в этом забеге действует вторая.</p>':'')+
+   (resumes?'<h3>Продолжить забег</h3>'+resumes:'')+
+   '<details class="dayArchive"><summary>Прошлые задания · тренировка</summary><p>Повтори задание без новой отметки. Начало нового забега подтверждается отдельно.</p>'+history+'</details></div>','dayPage')
+ }
+ function prepare(id){
+  if(id===2)cfg.mode=2;
+  else if(id<4){
+   cfg.mode=0;
+   const h=id===0?3:id===1?2:cfg.h===4?4:0;
+   selectHero(h);currentArm(h,id===0?15:id===1?17:7)
+  }
+  setup('solo')
+ }
+ function click(act,n){
+  if(act==='dailyOpen'){practice=null;return journal()}
+  const v=ledger();
+  if(act==='dailyPick'){choose(n);return journal()}
+  if(act==='dailyPrep'&&live(v)?.id===n)return prepare(n);
+  if(act==='dailyPractice'&&validDay(n)&&n<v.day&&n>=v.day-7){
+   const id=hasWin(v,n)?v.wins[n]:options(n)[0];
+   practice={day:n,id,practice:true};
+   return prepare(id)
+  }
+  journal()
+ }
+ function hint(){
+  const a=live(ledger());if(!a)return '';
+  const id=preferred(a.id,cfg.h,cfg.mode)?a.id:a.practice?null:options(a.day)[1];
+  if(id==null)return '<p class="dayHint">Смени героя, чтобы пройти тренировку.</p>';
+  const t=tasks[id];
+  return '<p class="dayHint" data-daily="'+id+'"><b>'+(a.practice?'Тренировка':id===a.id?'Задание дня':'Запасная цель')+' · '+t.title+'</b> '+t.goal+' '+(id===0||id===1||id===3?'Нужное оружие отмечено ◆.':'')+'</p>'
+ }
+ function panel(g){
+  const q=g?.daily;
+  if(!activeSolo(g)||!validTask(q))return '';
+  const t=tasks[q.id],done=q.n===t.max;
+  return '<section class="dayProgress"><div class="row"><b>'+(q.practice?'Тренировка':stamp(q.day))+' · '+t.title+'</b><strong>'+(done?'✓ ':'' )+q.n+' / '+t.max+'</strong></div>'+
+   (done?'':'<p>'+t.goal+'</p>')+'</section>'
+ }
+ function coreHint(profile){
+  if(prestigeGain(profile))return 'Ядро доступно · открой «Базу»';
+  const need=Math.min(...profile.core.map(r=>{
+   let cost=0;for(let i=r%rankLimit;i<rankLimit;i++)cost+=baseCost(i);
+   return cost
+  }));
+  const n=Math.max(0,need-profile.sparks);
+  return n?'До ядра осталось собрать '+n+' '+(n%10===1&&n!==11?'Искру':n%10>=2&&n%10<=4&&(n<12||n>14)?'Искры':'Искр'):'Хватает на ядро · прокачай «Базу»'
+ }
+ function result(g){
+  if(!activeSolo(g))return '';
+  const p=g.ps[0],k=[g.mode,p.h,g.difficulty].join('_');
+  const score=g.mode===0?Math.min(Number.MAX_SAFE_INTEGER,receiptBase(p.book)*(p.book.multiplier||1)):p.book.waves;
+  const v=ledger(),old=Number.isSafeInteger(v.best[k])?v.best[k]:0,today=Number.isSafeInteger(v.today[k])?v.today[k]:0;
+  if(score>old||score>today)commit({...v,best:{...v.best,[k]:Math.max(old,score)},today:{...v.today,[k]:Math.max(today,score)}});
+  const kind=['Очки','Волны','Порталы'][g.mode];
+  return panel(g)+'<section class="dayProgress"><div class="row"><b>'+kind+' · '+numText(score)+'</b><strong>'+(score>old?'Новый рекорд!':'Рекорд · '+numText(old))+'</strong></div>'+
+   '<p>'+heroes[p.h][0]+' · '+difficulties[g.difficulty].name+' · Лучшее за день '+numText(Math.max(score,today))+'</p><p>'+coreHint(account)+'</p></section>'
+ }
+ return {card,hint,click,attach,event,guide,label,panel,result}
+})();
 
 // One pack, no network requests. Only the playing track is decoded.
 const gameAudio=(()=>{
@@ -18757,7 +19457,7 @@ function action(act,n=0){
  if(game?.phase==='play'&&(from!=='play'||act==='skill'))checkpoint()
 }
 function local(){
- setupType='solo';rememberItem();closeNet();storeWave=-1;me=0;game=Game.solo(config());lastPhase='';bind='';lastEffect=0;acc=0;syncUI();checkpoint()
+ setupType='solo';rememberItem();closeNet();storeWave=-1;me=0;game=Game.solo(config());Daily.attach(game);lastPhase='';bind='';lastEffect=0;acc=0;syncUI();checkpoint()
 }
 function closeNet(){
  if(net?.wifi)tell('close');
@@ -18817,6 +19517,11 @@ function displayState(){
  return {...game,ps:game.ps.map(p=>lerp(p,'p'+p.id)),en:game.en.map(e=>lerp(e,e.id))}
 }
 function doClick(act,n,button){
+ if(act?.startsWith('daily'))return Daily.click(act,n);
+ if(rushFlowTap(act,n))return;
+ if(act==='leaveRift'&&game?.rush&&!net&&canAbandonRift(game)){
+  action('leaveRift');checkpoint();return
+ }
  if(pathActions.has(act))return pathTap(act,n);
  switch(act){
   case 'check':case 'toggle':case 'install':if(nativeApp)tell(act);return;
@@ -18973,8 +19678,11 @@ canvas.addEventListener('wheel',e=>{if(game?.phase==='play'){e.preventDefault();
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
  if(!e.repeat)audioStart();
+ if(e.code==='Escape'&&!e.repeat&&screenName==='flowPrefs')return rushFlowTap('flowBack',0);
+ if(e.code==='Escape'&&!e.repeat&&screenName==='daily')return home();
  if(e.code==='Escape'&&!e.repeat&&screenName==='guide')return returnFromGuide();
  if(e.code==='Escape'&&!e.repeat&&specialBack())return;
+ if(e.code==='KeyU'&&!e.repeat&&rushFlowTap('flowOpen',0))return;
  if(e.code==='KeyU'&&!e.repeat&&game?.ps[me].spare&&(game.phase==='play'||game.phase==='shop'))return action('points');
  if(e.code==='Escape'&&!e.repeat&&screenName==='modes')return home();
  if(e.code==='Escape'&&!e.repeat&&game){if(game.phase==='play')action('pause');else if(game.phase==='pause')action('resume');return}
@@ -19015,6 +19723,7 @@ function frame(tm){
    nextPaint=(tm-nextPaint>period?tm:nextPaint)+period;hudUpdate()
   }
   shake*=Math.exp(-dt*14);if(shake<.05)shake=0;
+  if(!net&&game?.flowDirty){delete game.flowDirty;checkpoint()}
   syncUI();
   if(!net&&game?.phase==='play'&&(lastSaveRun!==runId||game.t-lastSaved>=2-1e-7))checkpoint()
  }

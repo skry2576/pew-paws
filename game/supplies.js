@@ -170,8 +170,8 @@ function shelfHead(p,title){
  return '<div class="row">'+btn('store','‹','square',0)+'<h1>'+title+'</h1>'+money(p.coins)+'</div>'
 }
 function storeTabs(p,selected){
- const price=mutationCost(p),count=p.labMenu.length,ready=count&&p.mutagen>=price;
- const tag=count?(ready?'Доступна покупка':'Мутаген · '+p.mutagen+' / '+price):'Всё собрано';
+ const price=mutationCost(p),count=p.labMenu.length,ready=!mutationBlocked(game,p)&&count&&p.mutagen>=price;
+ const tag=mutationBlocked(game,p)?'До следующей волны':count?(ready?'Доступна покупка':'Мутаген · '+p.mutagen+' / '+price):'Всё собрано';
  return '<nav class="storeTabs" aria-label="Магазины">'+
   btn('store',img(coinSprite)+'<span>Снаряжение<small>Монеты · '+numText(p.coins)+'</small></span>',selected?'':'active',0)+
   btn('store',img(mutagenIcon)+'<span>Мутации<small>'+tag+'</small></span>','bioShop'+(selected?' active':'')+(ready?' funded':''),1)+'</nav>'
@@ -196,13 +196,14 @@ function labPage(p,stay){
  if(!p.labMenu.includes(mutationPreview))mutationPreview=p.labMenu.includes(plan?.mutation)?plan.mutation:p.labMenu[0];
  html+='<div class="labStage">'+outfitView+'<div class="labTag">Примерка · '+mutations[mutationPreview][1]+'</div></div>'+
   '<p class="labLead">Активно · '+p.mutations.length+' / '+mutations.length+' · Мутации складываются. Каждый враг с шансом 5% даёт 1 мутаген.'+
+  (limitedLab(game)?' На волнах 4–9 доступна одна мутация за визит.':'')+
   (game.lab?.open?' Лаборатория открыла пятый вариант.':'')+'</p>';
  html+='<div class="stack">'+p.labMenu.map(i=>{
   const [,name,desc,tone]=mutationInfo(p.h,i);
   const tip=plan?.mutation===i?'<small class="pairBonus">Сборка «'+plan.name+'»</small>':'';
   return '<button class="ruleCard'+(i===mutationPreview?' chosen':'')+'" style="--tone:'+tone+'" data-go="tryMutation" data-n="'+i+'" aria-pressed="'+(i===mutationPreview)+'">'+img(anatomy[i])+'<div><strong>'+name+'</strong><p>'+tint(desc)+'</p>'+tip+'</div><span>'+(i===mutationPreview?'✓':'›')+'</span></button>'
  }).join('')+'</div>';
- html+='<div class="bottom">'+btn('mutate',mutations[mutationPreview][1]+' · '+serum(price),'cta buyMutation',mutationPreview,price>p.mutagen)+'</div>';
+ html+='<div class="bottom">'+btn('mutate',mutationBlocked(game,p)?'Мутация уже выбрана':mutations[mutationPreview][1]+' · '+serum(price),'cta buyMutation',mutationPreview,mutationBlocked(game,p)||price>p.mutagen)+'</div>';
  show('shop',html,'labPage',stay);dressedPreview(p,mutationPreview)
 }
 function hasShelf(p){

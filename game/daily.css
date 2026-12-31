@@ -1,0 +1,48 @@
+/* One compact daily card under Continue, with the same three-column footer. */
+.actions .dayCard{
+ grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+ align-items:center;gap:1.75cqw;text-align:left;height:clamp(6.7cqh,13cqw,8.35cqh);padding:.6cqh 2.4cqw;
+ background:linear-gradient(100deg,#143f53,#302550 80%);box-shadow:inset 0 0 0 .45cqw #64dbda,inset 0 1.15cqw #ffffff13,0 .7cqw #130c28
+}
+.actions:has(.dayCard){row-gap:1.04cqh;bottom:max(2.6cqh,var(--bottom))}
+.actions .dayCard.complete{background:linear-gradient(100deg,#194e49,#292543);box-shadow:inset 0 0 0 .45cqw #75efaa,0 .7cqw #130c28}
+.dayIcon{display:grid;place-items:center;background:#201931;border:.41cqw solid #786399;border-radius:1.7cqw;width:10.4cqw;height:10.4cqw;flex:none}
+.dayIcon img{width:93%;height:93%;object-fit:contain;min-height:0}
+.actions .dayIcon{width:min(9.2cqw,5.1cqh);height:min(9.2cqw,5.1cqh)}
+.actions .dayIcon img{width:95%;max-height:min(8.7cqw,4.7cqh)}
+.dayCard strong{color:#ffdc7d;font-size:min(3.9cqw,2.4cqh)}
+.dayCopy{min-width:0;display:grid;gap:.22cqh}
+.dayCopy b{font-size:min(3.9cqw,2.43cqh);color:#92fff1}
+.dayCard.complete b{color:#91ffbf}
+.dayCopy small{color:#efe4ff;font-size:min(2.99cqw,1.9cqh);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.18}
+.dayCard>span:last-child{font-size:min(5.3cqw,3.8cqh)}
+#avatar.dayCrown,.dayIcon.dayCrown{border-color:#ffe075;background:#463153;box-shadow:inset 0 0 0 .5cqw #bf6826,0 0 0 .43cqw #5a3127,0 0 2cqw #ffdb7388}
+#avatar.dayCrown:after,.dayIcon.dayCrown:after{content:"";position:absolute;inset:auto .35cqw .35cqw auto;width:1.3cqw;height:1.3cqw;background:#fff2ae;box-shadow:0 -1.15cqw #ffa645,-1.15cqw 0 #ffa645}
+.dayIcon.dayCrown{position:relative}
+.dayPage .row{justify-content:flex-start}
+.dayPage .row h3{margin-bottom:.55cqw}
+.dayWeek,.dayMission,.dayArchive{display:grid;gap:1.65cqw}
+.dayMission.selected{border-color:#69e5d7;background:#1a3b47}
+.dayMission>p,.dayWeek>p{margin:0}
+.dayMission>b,.dayMission h3,.dayWeek h3{color:#ffeea0}
+.dayMission .daySelect{background:#21545f;box-shadow:inset 0 0 0 .48cqw #67d9db,inset 0 1.3cqw #ffffff0b,0 .8cqw #130c28}
+.dayDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1.2cqw}
+.dayDays>div{display:grid;text-align:center;padding:1.45cqw 0;gap:.6cqw;border:.4cqw solid #634c88;background:#201635;border-radius:1.5cqw}
+.dayDays .today{border-color:#ffe37b;color:#ffe37b}
+.dayDays .checked{background:#245951;color:#94ffd1}
+.dayDays .checked small{color:#c4ffe3}
+.dayResume{display:grid;background:#312450;gap:.65cqw}
+.dayArchive{padding:2.5cqw 0 3cqw}
+.dayArchive summary{padding:2.7cqw 2.3cqw;border:.42cqw solid #a68fc9;border-radius:2cqw;background:#352950;cursor:pointer}
+.dayArchive p{margin:1cqw 0}
+.dayHistory{display:grid;grid-template-columns:auto 1fr auto;width:100%;margin-top:1.55cqw}
+.dayHistory strong{color:var(--yellow)}
+.dayHint,.dayProgress{border:.46cqw solid #58aabd;background:#1f3249;padding:2.15cqw;border-radius:2cqw;text-align:left}
+.dayHint{margin-top:2cqw;font-size:3.05cqw}
+.dayProgress b,.dayHint b,.dayTag{color:#8bf7ed}
+.dayProgress strong{color:#ffe187;white-space:nowrap}
+.dayProgress p{margin-top:.95cqw}
+.dayTag{font-size:.87em}
+#view:has(.dayHint[data-daily="0"]) [data-go="gun"]:is([data-n="15"],[data-n="10"]),
+#view:has(.dayHint[data-daily="1"]) [data-go="gun"][data-n="17"],
+#view:has(.dayHint[data-daily="3"]) [data-go="gun"]:is([data-n="7"],[data-n="0"],[data-n="1"]){outline:.46cqw solid #83fff2;outline-offset:-.36cqw}

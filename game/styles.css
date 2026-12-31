@@ -849,6 +849,10 @@ details.videoHelp{padding:2.6cqw}
 
 #hud #portalEnter{position:absolute;bottom:calc(var(--bottom) + 29cqw);left:29cqw;width:46cqw;z-index:2;text-shadow:none;white-space:nowrap;padding:1cqw;min-height:12cqw;color:#19253e;background:linear-gradient(#c1ffe0,#71edcc 48%,#46ceac 49%);font-size:4cqw;box-shadow:inset 0 0 0 .6cqw #f2ffe4,0 1cqw #133c44}
 #hud #portalEnter[hidden]{display:none}
+#hud #leaveRift{position:absolute;bottom:calc(var(--bottom) + 29cqw);left:27cqw;width:46cqw;min-height:12cqw;z-index:2;color:#fff4e8;font-size:3.75cqw;padding:1cqw;border:solid .6cqw #ffa68e;background:#472538}
+#hud #leaveRift[hidden]{display:none}
+.runImpact{background:#1b1234;border:.5cqw solid #65518c;border-radius:2.5cqw;padding:2cqw 3cqw;font-size:3.7cqw;margin:2cqw 0}
+.runImpact .row{font-size:3.5cqw;margin:.75cqw 0}
 #hud #timer.longTime{font-size:4.25cqw;line-height:1.38}
 .modal .routeSave,.actions .routeSave{background:#284c51;box-shadow:inset 0 0 0 .48cqw #52c9b4,inset 0 1.3cqw #ffffff0b,0 .8cqw #130c28;color:#abffe7}
 

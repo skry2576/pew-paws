@@ -1,0 +1,16 @@
+#flowOpen{display:grid;gap:.45cqw;min-height:11cqw;min-width:32cqw;background:linear-gradient(180deg,#3b3264,#211a3d);border:.6cqw solid #181027;box-shadow:inset 0 0 0 .45cqw #f6be67,0 .6cqw #150c28;border-radius:2.6cqw;padding:1.55cqw 2.4cqw;text-align:left;justify-content:start}
+#flowOpen b{font-size:3.3cqw;color:#ffdf80}
+#flowOpen span{font-size:2.78cqw;color:#eee8ff}
+.flowProgress{display:flex;align-items:center;justify-content:space-between;font-size:3.05cqw;border-radius:1.7cqw;background:#1a122e;padding:1.4cqw 2cqw;gap:1cqw}
+.flowProgress strong,.flowSettings{color:#8ff7e1}
+.flowFooter{display:grid;grid-template-columns:1fr 1.15fr;gap:1.5cqw}
+.flowFooter button,.flowSettings{font-size:3.25cqw;padding:1.5cqw 1cqw;min-height:10.8cqw;letter-spacing:0}
+.flowPrefs{flex:none;padding:3.4cqw}
+.flowPrefs h3{margin:0 0 .7cqw;color:#ffdf80}
+.flowPrefs p{font-size:3.4cqw;margin:0;color:#e3daf5;line-height:1.33}
+.flowPrefs .flowFooter{position:sticky;bottom:0;background:#241733;padding:1.8cqw 0 1.1cqw}
+.flowGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.35cqw;margin-top:1.7cqw}
+.flowMark{display:grid;grid-template-columns:8cqw minmax(0,1fr) 4cqw;padding:1.5cqw 1cqw;gap:1cqw;font-size:3cqw;text-align:left;line-height:1.13}
+.flowMark img{width:8cqw;max-height:8cqw;object-fit:contain}
+.flowMark.active{color:#96ffdb;border-color:#76dfc4;background:#225559}
+.flowMark b{font-size:3.8cqw}

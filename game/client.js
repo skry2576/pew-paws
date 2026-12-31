@@ -16,7 +16,7 @@ function action(act,n=0){
  if(game?.phase==='play'&&(from!=='play'||act==='skill'))checkpoint()
 }
 function local(){
- setupType='solo';rememberItem();closeNet();storeWave=-1;me=0;game=Game.solo(config());lastPhase='';bind='';lastEffect=0;acc=0;syncUI();checkpoint()
+ setupType='solo';rememberItem();closeNet();storeWave=-1;me=0;game=Game.solo(config());Daily.attach(game);lastPhase='';bind='';lastEffect=0;acc=0;syncUI();checkpoint()
 }
 function closeNet(){
  if(net?.wifi)tell('close');
@@ -76,6 +76,11 @@ function displayState(){
  return {...game,ps:game.ps.map(p=>lerp(p,'p'+p.id)),en:game.en.map(e=>lerp(e,e.id))}
 }
 function doClick(act,n,button){
+ if(act?.startsWith('daily'))return Daily.click(act,n);
+ if(rushFlowTap(act,n))return;
+ if(act==='leaveRift'&&game?.rush&&!net&&canAbandonRift(game)){
+  action('leaveRift');checkpoint();return
+ }
  if(pathActions.has(act))return pathTap(act,n);
  switch(act){
   case 'check':case 'toggle':case 'install':if(nativeApp)tell(act);return;
@@ -232,8 +237,11 @@ canvas.addEventListener('wheel',e=>{if(game?.phase==='play'){e.preventDefault();
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
  if(!e.repeat)audioStart();
+ if(e.code==='Escape'&&!e.repeat&&screenName==='flowPrefs')return rushFlowTap('flowBack',0);
+ if(e.code==='Escape'&&!e.repeat&&screenName==='daily')return home();
  if(e.code==='Escape'&&!e.repeat&&screenName==='guide')return returnFromGuide();
  if(e.code==='Escape'&&!e.repeat&&specialBack())return;
+ if(e.code==='KeyU'&&!e.repeat&&rushFlowTap('flowOpen',0))return;
  if(e.code==='KeyU'&&!e.repeat&&game?.ps[me].spare&&(game.phase==='play'||game.phase==='shop'))return action('points');
  if(e.code==='Escape'&&!e.repeat&&screenName==='modes')return home();
  if(e.code==='Escape'&&!e.repeat&&game){if(game.phase==='play')action('pause');else if(game.phase==='pause')action('resume');return}
@@ -274,6 +282,7 @@ function frame(tm){
    nextPaint=(tm-nextPaint>period?tm:nextPaint)+period;hudUpdate()
   }
   shake*=Math.exp(-dt*14);if(shake<.05)shake=0;
+  if(!net&&game?.flowDirty){delete game.flowDirty;checkpoint()}
   syncUI();
   if(!net&&game?.phase==='play'&&(lastSaveRun!==runId||game.t-lastSaved>=2-1e-7))checkpoint()
  }

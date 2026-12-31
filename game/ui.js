@@ -128,16 +128,25 @@ function migrateRun(v,p,g){
  rebuildGear(p)
  if(p.rush){p.hp=Math.min(p.hp,maxhp(p)); g.refreshRewards(p)}
 }
+function runImpact(p){
+ const m=p.battle;if(!m)return '';
+ const rows=[['Урон',Math.round(m.damage)+' · целей '+m.targets,'#ffd678']];
+ if(m.mixes)rows.push(['Реакции',m.mixes,'#ffb9ef']);
+ if(m.gasTargets)rows.push(['Гремучий газ',Math.round(m.gas)+' · целей '+m.gasTargets,'#bdf582']);
+ if(m.chilled)rows.push(['Заморозка',seconds(+m.frozen.toFixed(1))+' · целей '+m.chilled,'#91e6ff']);
+ if(m.healing)rows.push(['Лечение','+'+Math.round(m.healing)+' HP','#7bffc3']);
+ return '<div class="runImpact"><strong>Вклад сборки</strong>'+rows.map(([name,value,color])=>'<div class="row"><span>'+name+'</span><b style="color:'+color+'">'+value+'</b></div>').join('')+'</div>'
+}
 function sparkSummary(p,brief=false){
  const b=p.book;if(!b)return '';
- const total=receiptTotal(b),wave=waveSparks(b.waves,b.diff);
+ const total=receiptTotal(b),wave=stageSparks(b);
  if(brief)return '<div class="runSparks row"><span>'+sparkArt()+' '+total+' за забег</span><span>Баланс · '+account.sparks+'</span></div>';
  const bonus=wave-b.waves;
  return '<div class="runWallet">'+
   '<strong>'+sparkArt()+' +'+total+' Искр за забег</strong><div>'+
   '<span>'+(game?.rush?'Минуты':game?.mode===2?'Порталы':'Волны')+' <b>'+b.waves+'</b></span><span>Сложность <b>+'+bonus+'</b></span>'+
   '<span>Враги <b>+'+b.drops+'</b></span><span>Монеты <b>+'+Math.floor(b.income/500)+'</b></span></div>'+
-  (game?.rush?'<p>База '+receiptBase(b)+' × '+(b.multiplier||1)+' за натиск</p>':'')+
+  (rushEconomy(b)?'<p>Натиск +'+surgeSparks(b)+' из 12 Искр · очки ×'+(b.multiplier||1)+'</p>':(game?.rush?'<p>База '+receiptBase(b)+' × '+(b.multiplier||1)+' за натиск</p>':''))+
   (lastBookId===b.id&&badgesWon.length?'<p>Новые облики · '+badgesWon.map(i=>suitName(b.hero,i)).join(', ')+'</p>':'')+'</div>'
 }
 function migrateSettings(){
@@ -169,6 +178,7 @@ function validFieldRun(p,s){
  const ids=armIds(p.h,trialRush(p));
  if(!p.ws.every(w=>ids.includes(w.g)))return false;
  if(!s.rush)return true;
+ if(!validRushFlow(p,s))return false;
  if(!p.rush||p.ws.length>6||new Set(p.ws.map(w=>w.g)).size!==p.ws.length||
   !Array.isArray(p.traits)||p.traits.length>3||p.traits.some(t=>!t||!smallInt(t.id,sealCount(p)-1)||!Number.isFinite(t.points)||t.points<=0||!Number.isSafeInteger(t.rank)||t.rank<=0||!smallInt(t.tier,4))||
   new Set(p.traits.map(t=>t.id)).size!==p.traits.length)return false;
@@ -271,6 +281,7 @@ function loadRun(mode=3){
   }
   migrateRun(v,game.ps[0],game)
  }
+ Daily.attach(game);
  lastSaveRun=game.ps[0].book.id;lastSaved=game.t;storeWave=-1;me=0;lastPhase='';lastEffect=game.fxid;acc=0;bind='';
  if(game.phase==='shop'&&v.tab===1){storeWave=game.wave;storePage=1;mutationPreview=sealTier=-1}
  personalTab=!!v.personal;lesson=-1;
@@ -307,7 +318,7 @@ const columnRack=arsenal(4).map((d,g)=>({...d,name:g<10?Garage.names[g]:Garage.n
 function modernUI(){return game?!!game.ps[me]?.armory:!['host','join'].includes(setupType)}
 function rushUI(){return game?rushKit(game.ps[me]):modernUI()&&cfg.mode===0}
 function trialUI(){return game?trialRush(game.ps[me]):modernUI()&&cfg.mode===0}
-const rackUI=h=>trialUI()&&h===2?rushKata:modernUI()&&roster.includes(h)?fieldBooks[h]:h===4&&convoyUI()?columnRack:arsenal(h);
+const rackUI=h=>trialUI()&&roster.includes(h)&&(!game||game.ps[me].book?.ruleset===280)?trialRack(h):trialUI()&&h===2?rushKata:modernUI()&&roster.includes(h)?fieldBooks[h]:h===4&&convoyUI()?columnRack:arsenal(h);
 const convoySkills=[
  ['Резерв','К подкреплению присоединяется ещё одна машина за ранг.',r=>'В резерве · '+(3+r)],
  ['Огневая связь','Отряд быстрее перестраивается и бьёт сильнее.',r=>'Урон техники +'+8*r+'%'],
@@ -370,9 +381,9 @@ function recentSlot(){
 function playButtons(){
  const last=recentSlot();
  const launch=btn('modes',ico.play+(last?'РЕЖИМЫ ИГРЫ':'ИГРАТЬ'),'gold');
- if(!last)return launch;
+ if(!last)return Daily.card()+launch;
  const {n,v}=last;
- return btn('continue',img(Wardrobe.portrait(v.p.h,v.p.skin))+'<span>Продолжить · '+runName(v)+'</span><small>'+stageName(v)+'</small>','save recent',n)+launch
+ return btn('continue',img(Wardrobe.portrait(v.p.h,v.p.skin))+'<span>Продолжить · '+runName(v)+'</span><small>'+stageName(v)+'</small>','save recent',n)+Daily.card()+launch
 }
 function home(){
  pendingWeapon=-1;syncSparks();rememberItem();closeNet();game=null;storeWave=-1;lastPhase='';bind='';ctx.clearRect(0,0,WW,HH);
@@ -774,6 +785,7 @@ function setup(type,stay=false){
   }else html+=(nativeApp?'<div class="label">IP первого телефона</div><input id="wifi-ip" type="text" maxlength="15" style="letter-spacing:.04em" placeholder="192.168.1.12" autocomplete="off">':'')+'<div class="label">Код с первого телефона</div><input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">';
   const count=countRules(allowedRules());
   const scroll=stay?el.querySelector('.loadoutScroll')?.scrollTop||0:0;
+  if(type==='solo')html+=Daily.hint();
   if(type==='solo')html='<div class="loadoutScroll">'+html+'</div>';
   html+='<div class="bottom'+(driver?' fightRow':'')+'">'+(driver?btn('rules',img(artifactIcons[count?artifacts.findIndex(([id])=>allowedRules()&Rule[id]):3])+'<span>Артефакты</span>'+(count?'<b>'+count+'</b>':''),'rulePick'+(count?' lit':'')):'')+
    btn('start',ico.play+(type==='solo'?'В БОЙ':type==='host'?'СОЗДАТЬ КОМНАТУ':'ВОЙТИ'),'gold cta')+'</div>';
@@ -978,7 +990,7 @@ function buildStats(p,open=false){
 }
 function pauseScreen(){
  let p=game.ps[me];
- show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · '+(game.rush?'Разгон · '+clockText(rushAge(game))+(game.rift?' · Разлом':''):game.mode===2?'∞ '+clockText(game.t)+(huntClock(game)?' · Волна '+fieldWave(game):' · Угроза '+game.d):'Волна '+game.wave)+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+(!net?btn('saveExit','Сохранить и выйти','routeSave'):'')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen',game.mode===2?'Враги и порталы ›':'Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+passiveShelf(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+btn('settings','Настройки')+btn('exit','Завершить забег')+'<section class="pauseItems"><h2>Предметы</h2>'+collection(p,true,true)+'</section>'+'</div>','overlay');
+ show('pause','<div class="modal"><h1>Пауза</h1><div class="row"><b>'+heroes[p.h][0]+' · Ур. '+p.lv+'</b>'+money(p.coins)+'</div><p>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+' · '+(game.rush?'Разгон · '+clockText(rushAge(game))+(game.rift?' · Разлом':''):game.mode===2?'∞ '+clockText(game.t)+(huntClock(game)?' · Волна '+fieldWave(game):' · Угроза '+game.d):'Волна '+game.wave)+' · '+p.kills+' побеждено</p>'+btn('resume','Продолжить','gold cta')+(!net?btn('saveExit','Сохранить и выйти','routeSave'):'')+(!net?Daily.panel(game):'')+sparkSummary(p)+bondSummary(p)+btn('fieldOpen',game.mode===2?'Враги и порталы ›':'Враги и волны ›','',2)+btn('inspect','Облик и снаряжение')+passiveShelf(p)+activeRules(p)+buildStats(p)+btn('guide','Цвета и эффекты')+btn('settings','Настройки')+btn('exit','Завершить забег')+'<section class="pauseItems"><h2>Предметы</h2>'+collection(p,true,true)+'</section>'+'</div>','overlay');
  if(pendingWeapon>=0){const i=pendingWeapon;pendingWeapon=-1;showDetail('weapon',i,true)}
 }
 function dockLine(p){
@@ -1115,7 +1127,7 @@ function syncUI(force=false){
  if(phase==='lost'||phase==='won'){
   bankProgress(p);rememberItem();if(!net)forget(slotFor(game));
   let won=phase==='won',num=game.wave-(won?0:1);if(game.mode===2){cfg.best=Math.max(num,cfg.best);cfg.records[game.difficulty]=Math.max(num,cfg.records[game.difficulty]);persist()}
-  show(phase,'<div class="modal center"><h1>'+(won?'Победа!':'Забег окончен')+'</h1><h3>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+'</h3><p>'+(game.rush?'Время · '+clockText(rushAge(game))+'<br>Сундуков открыто · '+game.opened+(game.surge>=0?'<br>Натиск · ×'+rushFactor(game):''):(game.mode===2?'Время · '+clockText(game.t)+'<br>Пройдено порталов · ':'Пройдено волн · ')+num)+'<br>Побеждено врагов · '+p.kills+'<br>Уровень · '+p.lv+'</p>'+sparkSummary(p)+(net?'':btn('paths','Развитие · '+costArt(account.sparks),'',0))+collection(p)+(!game.trio&&won&&game.mode===1?btn('extend','Продолжить без лимита','gold'):'')+(net?'':btn('retry','Ещё раз','gold'))+btn('home','Главное меню')+'</div>','overlay')
+  show(phase,'<div class="modal center"><h1>'+(won?'Победа!':'Забег окончен')+'</h1><h3>'+difficulties[game.difficulty].name+' · '+worlds[game.world][0]+'</h3><p>'+(game.rush?'Время · '+clockText(rushAge(game))+'<br>Сундуков открыто · '+game.opened+(game.surge>=0?'<br>Натиск · ×'+rushFactor(game):''):(game.mode===2?'Время · '+clockText(game.t)+'<br>Пройдено порталов · ':'Пройдено волн · ')+num)+'<br>Побеждено врагов · '+p.kills+'<br>Уровень · '+p.lv+'</p>'+sparkSummary(p)+(!net?Daily.result(game)+runImpact(p):'')+(net?'':btn('paths','Развитие · '+costArt(account.sparks),'',0))+collection(p)+(!game.trio&&won&&game.mode===1?btn('extend','Продолжить без лимита','gold'):'')+(net?'':btn('retry','Ещё раз','gold'))+btn('home','Главное меню')+'</div>','overlay')
  }
 }
 const waitClock=(t,until)=>clockText(Math.max(0,Math.ceil(until-t-1e-7))).replace(/^0/,'');
@@ -1137,12 +1149,14 @@ function encounterStrip(g){
   const bank=g.ps[0].book,hot=g.surge>=0;
   if(g.rift){
    const left=g.rift.plan.count-g.rift.spawned+g.en.length;
-   set('#gateSignal',arches[0][0],'Разлом','Время стоит','#dbadff',true);
+   if(riftWait(g)>=8-1e-7)set('#gateSignal',arches[0][0],'Страж',Math.ceil(dist(g.ps[0],g.en[0]))+' ед.','#ffac8c',true);
+   else set('#gateSignal',arches[0][0],'Разлом','Время стоит','#dbadff',true);
    set('#huntSignal',Garage.chest[4],'Стражи · '+left,'Жёлтый / красный','#ffdd68',true);return
   }
   if(g.breach)set('#gateSignal',arches[0][0],'Разлом',Math.round(dist(g.ps[0],g.breach)/10)*10+' ед.','#dcafff',true);
   else set('#gateSignal',Garage.chest[0],'Сундуки '+g.crates.length,'через '+waitClock(t,g.nextCrate),'#ffdf83',g.crates.length>0);
-  set('#huntSignal',sparkIcon,'Искры ×'+(bank.multiplier||1),hot?'×2 через '+waitClock(t,rushSeconds+10*(g.surge+1)):'итого '+receiptTotal(bank),'#92ffee',hot);
+  if(rushEconomy(bank))set('#huntSignal',sparkIcon,'Искры '+receiptTotal(bank),hot?(surgeSparks(bank)>=12?'Натиск +12':'+2 через '+waitClock(t,rushSeconds+10*(g.surge+1))):'Натиск в 5:00','#92ffee',hot);
+  else set('#huntSignal',sparkIcon,'Искры ×'+(bank.multiplier||1),hot?'×2 через '+waitClock(t,rushSeconds+10*(g.surge+1)):'итого '+receiptTotal(bank),'#92ffee',hot);
   return
  }
  if(!gate)set('#gateSignal',arches[0][0],'Портал','через '+waitClock(t,g.route.next),'#d4adff');
@@ -1169,6 +1183,8 @@ function routeHint(g,p){
  }
  if(!gate)return g.route&&g.time<2.7?'Следующий портал через '+Math.ceil(Math.max(0,g.route.next-g.t))+' с':'';
  if(gate.state===0&&g.t-gate.born<3.8)return 'Иди к порталу по стрелке\nПобеди стража, чтобы открыть магазин';
+ if(gate.state===1&&g.wave===2&&g.ps[0].book?.ruleset===280&&g.t-gate.called<5)
+  return g.ps[0].h>=3?'Следуй за стрелкой,\nдержи стража в зоне огня':'Направь движение на стража,\nчтобы взять его на прицел';
  if(gate.state===1&&g.t-gate.called<2.4)return 'Страж приближается!';
  if(gate.state===2&&!canEnterGate(g,p)&&g.t-gate.won<4.5)return 'Страж побеждён!\nВернись к порталу';
  return ''
@@ -1189,18 +1205,20 @@ function hudUpdate(){
  gatherHud(game.collection);
  encounterStrip(game);
  $('#portalEnter').hidden=!canEnterGate(game,p);
+ $('#leaveRift').hidden=!canAbandonRift(game);
  $('#timer').classList.toggle('longTime',game.mode===2&&game.t>=6000);
  let left=Math.max(0,Math.ceil(game.dur-game.time-1e-7));$('#timer').textContent=game.rush?(game.surge>=0?'+'+clockText(rushAge(game)-rushSeconds):clockText(left)):game.mode===2?clockText(game.t):game.collection?(game.collection.flying?'СБОР':Math.max(1,Math.ceil(collectSeconds-game.collection.elapsed))+' с'):left?clockText(left):'БОСС';
  let boss=game.en.reduce((a,e)=>e.boss&&e.hp>0&&(!a||dist(p,e)<dist(p,a))?e:a,null)||game.en.find(e=>e.hp>0&&(e.warden||e.copy!==undefined||e.chief));$('#boss').hidden=!boss;
  hudExtras(p,boss);
+ rushFlowHud(p);
  if(boss){
   const hp=boss.hp*100/boss.max,bar=$('#boss i');
   bar.style.width=hp+'%';
   bar.style.background=boss.ward>0?'linear-gradient(to right,#2989ad '+(5000/hp)+'%,#c23965 0)':'';
   $('#boss b').textContent=boss.captain?'МИНИ-БОСС · ПАССИВКА':boss.riftGuard?'СТРАЖ РАЗЛОМА':boss.hoarder?'ХРАНИТЕЛЬ СУНДУКА':boss.keeper?'СТРАЖ ПОРТАЛА':boss.chief?'ВОЖАК':boss.warden?'СТРАЖ':boss.copy!==undefined?'ДВОЙНИК':(boss.ward>0?'ЩИТ '+Math.ceil(boss.ward)+' с · ':boss.fury?'⚡ ':'')+worlds[boss.biome??game.world][2]}
  $('#skill span').textContent=p.cd>0?Math.ceil(p.cd):'';$('#skill').firstElementChild.style.opacity=p.cd>0?.28:1;
- $('#hint').textContent=game.collection?'':p.hp<=0?'Напарник может продолжить':game.rift&&game.rift.age<2.2?'Часы остановлены\nОдолей стражей':game.rush&&game.t-game.captainAt<2?'Мини-босс несёт пассивку':game.rush&&game.t<3?'Ищи сундуки по стрелке\nЧерез 5 минут начнётся натиск':
- game.rush&&!game.rift&&rushAge(game)>=rushSeconds&&rushAge(game)<rushSeconds+2.6?'Натиск! Искры ×2\nВраги удваивают силу каждые 10 с':
+ $('#hint').textContent=game.collection?'':p.hp<=0?'Напарник может продолжить':riftWait(game)>=8-1e-7?'Подпусти стража ближе':game.rift&&game.rift.age<2.2?'Часы остановлены\nОдолей стражей':game.rush&&game.t-game.captainAt<2?'Мини-босс несёт пассивку':game.rush&&game.t<3?'Ищи сундуки по стрелке\nЧерез 5 минут начнётся натиск':
+ game.rush&&!game.rift&&rushAge(game)>=rushSeconds&&rushAge(game)<rushSeconds+2.6?(rushEconomy(p.book)?'Натиск! +2 Искры · очки ×2':'Натиск! Искры ×2')+'\nВраги удваивают силу каждые 10 с':
  !game.rush&&game.mode!==2&&game.time<1.9?difficulties[game.difficulty].name+' · Волна '+game.wave+'\n'+formations[game.formation][0]:
  scorched(game,p)?(p.heat>=overheatAt?'Перегрев! Уклонение не спасёт':p.heat>0?'До перегрева '+seconds(Math.ceil((overheatAt-p.heat)*10)/10):'Огонь блокирует лечение!')+'\nВыйди из круга':
  !game.difficulty&&p.heat>0?'Луч элиты!\nШагни в сторону от линии':

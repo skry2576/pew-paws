@@ -343,6 +343,11 @@ const rushSeconds=300;
 // Keep headroom for base HP and damage calculations near Number.MAX_VALUE.
 const rushAge=g=>g.t-(g.riftTime||0);
 const rushFactor=g=>2**Math.min(960,Math.max(0,g.surge||0));
+function riftWait(g){
+ const r=g.rift;
+ return r&&r.spawned===r.plan.count&&g.en.length===1&&g.en[0].id===r.lastId?Math.max(0,r.age-r.lastHit):0
+}
+const canAbandonRift=g=>!!g.rush&&g.phase==='play'&&riftWait(g)>=20-1e-7;
 const bounded=p=>!p.solo||p.rush;
 const mapHalf=p=>p.rush?rushHalf:fieldHalf;
 const worldAt=(p,v,pad=0)=>!bounded(p)?v:clamp(v,320-mapHalf(p)+pad,320+mapHalf(p)-pad);
@@ -365,6 +370,12 @@ const marketStage=g=>huntClock(g)?Math.max(g.wave,g.d-1):g.wave;
 // previous shop. Never leave the peak surge on for the entire expedition.
 const waveFraction=g=>g.rush?Math.min(1,rushAge(g)/rushSeconds):huntClock(g)?mod(g.t-huntClock(g).zero,dangerStep)/dangerStep:g.time/g.dur;
 const firstTrip=g=>huntClock(g)&&g.wave===1;
+const limitedLab=g=>!!(g?.siege&&g.wave>=4&&g.wave<=9&&g.ps[0].book?.ruleset===280);
+const mutationBlocked=(g,p)=>limitedLab(g)&&p.labUsed;
+function secondGuardOpening(g){
+ const door=g.route?.portal;
+ return g.wave===2&&door?.state===1&&g.ps[0].book?.ruleset===280&&g.t-door.called<8
+}
 // A shop visit changes gear, never the underlying spawn budget. Interpolate
 // from 96 to 224 seconds so the sixth wave does not double the crowd.
 const warmup=g=>huntClock(g)?clamp((g.d-4+waveFraction(g))/4,0,1):1;
@@ -377,7 +388,8 @@ function initialFlow(g){
  const pilot=soloEngineer(p);
  const ramp=warmup(g);
  const early=pilot?.55+.11*clamp((p.lv-1)/12,0,1):.38;
- return (early+(1-early)*ramp)*(firstTrip(g)&&g.route.portal?.state===1?.56:1)
+ const relief=firstTrip(g)&&g.route.portal?.state===1?.56:secondGuardOpening(g)?.85:1;
+ return (early+(1-early)*ramp)*relief
 }
 function scheduledRoute(g,legacy=false){
  const r=g.route;
@@ -540,9 +552,10 @@ class Game{
     p.armory=1;p.dojo=true;if(p.rush)p.rushV=2;
     p.ws[0].g=soloChoice(p.h,p.ws[0].g,p.rush);
     if(p.rush){p.traits=[];p.slots=6;p.bloodFed=0}
+    p.battle={healing:0,gas:0,gasTargets:0,frozen:0,chilled:0,damage:0,targets:0,mixes:0};
    }
    if(!p.solo){p.core=p.core.map(r=>Math.min(4,r));p.perks=[];p.fields=[];delete p.maneuver}
-   rebuildGear(p);p.mutagen=0;p.scrap=tiers.map(()=>0);p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);if(this.trio)p.book.trio=true;p.coins=baseValue(2,p.core[2]);
+   rebuildGear(p);p.mutagen=0;p.scrap=tiers.map(()=>0);p.usedSaves=[];p.oneLife=hasRule(this,'death');p.glass=hasRule(this,'glass');p.hp=maxhp(p);p.book=runBook(p,this);if(this.trio){p.book.trio=true;p.book.ruleset=280}p.coins=baseValue(2,p.core[2]);
    if(hasRule(this,'rebirth')){
     const id=players[p.id].legacy;
     this.addItem(p,claimable(p,id)&&!lastChance(id)?id:drawItem(this.pool(p),0,p))
@@ -898,7 +911,7 @@ class Game{
   }
  }
  shopRule(p,act,n){
-  if(act==='mutate'&&p.labMenu.includes(n)&&!mutated(p,n)&&p.mutagen>=mutationCost(p)){
+  if(act==='mutate'&&!mutationBlocked(this,p)&&p.labMenu.includes(n)&&!mutated(p,n)&&p.mutagen>=mutationCost(p)){
    const prev=maxhp(p);p.mutagen-=mutationCost(p);p.mutations.push(n);p.labUsed=true;
    p.labMenu=p.labMenu.filter(i=>i!==n);rebuildGear(p);
    p.hp=Math.min(maxhp(p),p.hp+maxhp(p)-prev);this.sign(p,3,n);
@@ -986,6 +999,9 @@ class Game{
  }
  riftStep(p,dt){
   const r=this.rift,{plan}=r;
+  if(r.spawned===plan.count&&this.en.length===1&&r.lastId!==this.en[0].id){
+   r.lastId=this.en[0].id;r.lastHit=r.age
+  }
   this.riftTime+=dt;r.age+=dt;
   if(r.spawned>=plan.count||r.age<r.next)return;
   const j=r.spawned++,kind=[2,1,0][j%3];
@@ -995,7 +1011,7 @@ class Game{
   e.hp=e.max=Math.round(plan.hp*[.94,.8,1.18][kind]);
   r.next+=.72
  }
- closeRift(p){
+ closeRift(p,abandon=false){
   const {id,x,y,frozen,age,queued=[]}=this.rift;
   const dx=x-p.x,dy=y-p.y;
   for(const o of [...this.pets,...(p.gardens||[])]){o.x+=dx;o.y+=dy}
@@ -1011,6 +1027,7 @@ class Game{
   this.rift=null;this.nextRift=rushAge(this)+65;
   p.x=x;p.y=y;p.inv=Math.max(p.inv,2);
   formColumn(p,this.t);this.fx=[];this.blasts=queued.map(args=>[p,...args]);
+  if(abandon){this.effect('well',x,y,'#b390fd',114);return}
   this.effect('treasure',x,y,tiers[3],3);
   this.offerChest(p,{source:'rift',id})
  }
@@ -1106,12 +1123,82 @@ class Game{
    if(next!=null)choices[j]={trait:next,tier}
   }
  }
- offerChest(p,box){
+ // In Rush the unit of interruption is a visit, not a card. Roll each
+ // chest once at pickup and keep the three offers in the run checkpoint.
+ // Points and loot can then be spent without a single intervening frame.
+ makeRoll(p,box){
   const source=box.source||'field';
-  this.reel={options:this.rollRewards(p,source),source,free:3,id:box.id};
-  this.opened++;this.phase='reel'
+  return {options:this.rollRewards(p,source),source,free:3,id:box.id}
  }
- rewardAction(p,act,n){
+ offerChest(p,box){
+  if(trialRush(p)){
+   (this.lootQueue??=[]).push(this.makeRoll(p,box));
+   return this.openFlow(p)
+  }
+  this.reel=this.makeRoll(p,box);this.opened++;this.phase='reel'
+ }
+ flowCount(p){
+  return p.spare+(this.lootQueue?.length||0)+Number(!!this.reel)
+ }
+ openFlow(p,manual=false){
+  if(!trialRush(p)||this.phase!=='play'||!this.flowCount(p))return;
+  // The next UI phase already writes its own checkpoint.
+  delete this.flowDirty;
+  this.flowAt=this.t;
+  this.flowTotal=this.flowCount(p);
+  if(!manual)this.flowStops=(this.flowStops||0)+1;
+  if(p.spare)return this.action(0,'points');
+  this.nextRoll(p)
+ }
+ nextRoll(p){
+  if(!this.lootQueue?.length)return;
+  this.reel=this.lootQueue.shift();this.opened++;this.phase='reel';
+  // A previous choice or a floor pickup can cap an item or fill the
+  // last passive slot. Keep every other offer, its tier and free spins.
+  this.refreshRewards(p)
+ }
+ autoRoll(p,roll){
+  // Only repeats explicitly selected by the player. Never spend a rare
+  // offer, a captain trophy, a rift reward or a still vacant passive slot.
+  if(!this.autoPicks?.length||p.traits.length<3||roll.source!=='field'||
+     roll.options.some(v=>v.tier>=2))return false;
+  for(const key of this.autoPicks){
+   const j=roll.options.findIndex(v=>v.item!=null?
+    key==='i'+v.item&&p.it[items[v.item][0]]>0&&claimable(p,v.item):
+    key==='p'+v.trait&&p.traits.some(t=>t.id===v.trait));
+   if(j<0)continue;
+   this.reel=roll;
+   this.rewardAction(p,'takeReward',j,true);
+   if(this.reel){this.reel=null;return false}
+   this.opened++;this.flowNotice=key;return true
+  }
+  return false
+ }
+ flowTick(p){
+  if(!this.flowCount(p))return;
+  if(p.spare&&p.levelAt===this.t)this.flowDirty=true;
+  // A weapon mark cannot turn down a new weapon, including a partner
+  // suggested by the daily task. Wait for all six weapon slots.
+  if(p.spare&&p.ws.length===6&&this.autoPicks?.length){
+   if(!p.choices.length)this.choose(p);
+   while(p.spare){
+    const key=this.autoPicks.find(v=>v[0]==='a'&&p.choices.includes(+v.slice(1)));
+    if(!key)break;
+    const before=p.spare;this.forgeChoice(p,+key.slice(1),true);
+    if(p.spare===before)break;
+    this.flowNotice=key;this.flowDirty=true
+   }
+  }
+  const count=this.flowCount(p);
+  if(!count)return;
+  // Keep the first impression prompt, then leave time for uninterrupted
+  // movement. Flush before danger, the surge and entry into another arena.
+  const age=rushAge(this);
+  if(this.flowAt==null||this.t-this.flowAt>=13-1e-7||count>=4||
+     p.hp<=maxhp(p)*.35||age>=rushSeconds-1||
+     this.breach&&dist(p,this.breach)<56)this.openFlow(p)
+ }
+ rewardAction(p,act,n,auto=false){
   const roll=this.reel;
   if(!roll?.options)return;
   if(act==='spin'&&roll.free>0){
@@ -1132,7 +1219,8 @@ class Game{
    rebuildGear(p);p.hp=Math.min(maxhp(p),p.hp+Math.max(0,maxhp(p)-old));
    this.effect('ring',p.x,p.y,tiers[pick.tier],105)
   }
-  this.reel=null;this.phase='play'
+  this.reel=null;this.phase='play';
+  if(!auto)this.nextRoll(p)
  }
  chooseWeapons(p){
   const available=weaponPool(p);
@@ -1142,11 +1230,18 @@ class Game{
    const i=Math.floor(Math.random()*open.length);
    p.choices.push(open.splice(i,1)[0])
   }
+  if(trialRush(p)&&p.h===3&&p.ws.length===1&&[10,17].includes(p.ws[0].g)&&
+     p.lv-p.spare+1===2&&available.includes(15)){
+   const j=p.choices.indexOf(15);
+   if(j>1)p.choices[j]=p.choices[1];
+   p.choices[1]=15
+  }
+  if(this.daily&&typeof Daily!=='undefined')Daily.guide(this,p,available);
   // Once all six max out, level-ups temper the whole arsenal. Capped
   // weapons remain out of the offer pool, even after reload.
   if(!p.choices.length)p.choices.push(-1)
  }
- forgeChoice(p,g){
+ forgeChoice(p,g,auto=false){
   if(!p.choices.includes(g))return;
   const w=p.ws.find(w=>w.g===g),before=maxhp(p);
   if(g===-1){
@@ -1158,10 +1253,21 @@ class Game{
   else return;
   rebuildGear(p);p.hp+=Math.max(0,maxhp(p)-before);
   p.spare--;p.rerolls=0;this.choose(p);
-  if(!p.spare){this.phase=this.after;this.learner=null}
+  if(!p.spare&&!auto){this.phase=this.after;this.learner=null;this.nextRoll(p)}
  }
  rushPrize(){
   const p=this.ps[0],j=this.crates.findIndex(c=>dist(p,c)<46);
+  if(trialRush(p)){
+   let index=j;
+   while(index>=0){
+    const [box]=this.crates.splice(index,1),roll=this.makeRoll(p,box);
+    if(!this.autoRoll(p,roll))(this.lootQueue??=[]).push(roll);
+    this.flowDirty=true;
+    this.effect('treasure',box.x,box.y,tiers[Math.max(...roll.options.map(v=>v.tier))],2);
+    index=this.crates.findIndex(c=>dist(p,c)<46)
+   }
+   return this.flowTick(p)
+  }
   if(j<0)return;
   const [box]=this.crates.splice(j,1);
   if(rushKit(p))return this.offerChest(p,box);
@@ -1260,12 +1366,17 @@ class Game{
   const sum=v=>v.reduce((a,n)=>a+n,0);
   const profilePower=Math.log1p(.003*baseValue(1,p.core[1])+.01*echoPct(p,1)+
     .007*sum(p.path)+.008*sum(p.study)+.0015*sum(p.perks)+.0007*sum(p.minor));
-  const challenge=[.08,.23,.38,.78][tier];
+  // Hero damage already feeds measuredLoad. Keep the second (permanent)
+  // scaling term small so training buys an advantage even on Nightmare.
+  const tuned=currentRush(p);
+  const challenge=(tuned?[.04,.1,.14,.18]:[.08,.23,.38,.78])[tier];
+  const bulkCost=tuned?(tier===3?.2:.12):(tier===3?.42:.17);
+  const profileCost=tier===3?(tuned?.1:.54):0;
   const guard=Math.max(0,flatGuard(p));
   return {
    load:build-1,health:factor*profile*growth*levelScale*build*(1+challenge*profilePower),
-   force:factor*(1+.11*minutes+.008*level+(tier===3?.42:.17)*Math.sqrt(bulk)+(tier===3?.54:0)*profilePower+.026*guard)*[.87,.94,1,1.12][tier],
-   pace:factor*(1+.036*minutes+.03*Math.min(1.8,surplus)+.015*tier+.065*Math.min(1,profilePower)),reload:1
+   force:factor*(1+.11*minutes+.008*level+bulkCost*Math.sqrt(bulk)+profileCost*profilePower+(tuned?.012:.026)*guard)*[.87,.94,1,1.12][tier],
+   pace:factor*(1+.036*minutes+.03*Math.min(1.8,surplus)+.015*tier+(tuned?0:.065*Math.min(1,profilePower))),reload:1
   }
  }
  pressure(){
@@ -1280,11 +1391,15 @@ class Game{
   const levelScale=this.rush?1+.054*Math.min(party,20)+.018*Math.max(0,party-20):levelHealth(party);
   const growth=this.rush?(1+.12*age+.014*age*age):waveHealth(age);
   const surge=Math.min(3.15,Math.max(0,this.d-3)*.154)*[.52,1,1.16,1.30][this.difficulty];
+  // Keep the first three waves unchanged, ramp each reinforcement only
+  // once and cap the adjustment at the tenth wave.
+  const lateSiege=this.siege&&this.ps[0].book?.ruleset===280?
+   clamp((this.wave-4+waveFraction(this))/6,0,1)*[0,.05,.11,.18][this.difficulty]:0;
   return {
    // One curve for waves, instead of multiplying several polynomial ramps.
-   load,health:surgeFactor*opening*levelScale*growth*(1+heat*.22)*(1+.46*load),
+   load,health:surgeFactor*opening*levelScale*growth*(1+heat*.22)*(1+.46*load)*(1+lateSiege),
    force:surgeFactor*(1+.23*levels+.019*stage+heat*.14)*(1+.1*depth)*(1+.09*load),
-   pace:surgeFactor*(1+.055*levels+.058*surge+.12*depth/(2+depth))*(1+.2*load),
+   pace:surgeFactor*(1+.055*levels+.058*surge+.12*depth/(2+depth))*(1+.2*load)*(1+lateSiege*.45),
    reload:1+.12*depth
   }
  }
@@ -1373,6 +1488,20 @@ class Game{
   const standard=Math.max(2.65,base)-.45*depth/(1+depth);
   this.nextShell=this.time+Math.max(2,standard*(1-.18*engineerPressure(this.ps[0])))
  }
+ huntFlanks(p){
+  // Two slow, armoured packs leave a route towards the nearest crate.
+  // Spawn them beyond the viewport just like the normal swarm. No hidden
+  // penalty for standing still, no ranged attack or catch-up acceleration.
+  this.flankAt=this.time+13;
+  const box=this.nearest(p,this.crates);
+  const heading=box?angle(p,box):p.advancing?Math.atan2(p.dy,p.dx):rand(0,TAU);
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+   const guard=this.arrive(heading+side*(.81+.69*i),8,2,true,p);
+   guard.role=4;guard.plates=3;guard.rad=19;
+   guard.hp=guard.max=Math.round(guard.max*3.1);
+   guard.speed*=1.42
+  }
+ }
  reinforcements(){
   const diff=difficulties[this.difficulty],d=this.d,f=this.formation;
   const party=this.ps.filter(p=>p.hp>0);
@@ -1392,6 +1521,8 @@ class Game{
   // From the second pack onward, split the lane with two unmistakable
   // shield bearers. The player can step through the gap or turn away.
   const lead=party[0];
+  if(currentRush(lead)&&this.difficulty===1&&this.time<120&&this.time>=(this.flankAt||14)&&
+    this.en.length<=swarmLimit-6&&this.kin<0)this.huntFlanks(lead);
   if(trialRush(lead)&&this.difficulty>=2&&this.time>=(this.pincerAt||13)&&this.en.length<swarmLimit-2&&this.kin<0){
    const a=lead.advancing?Math.atan2(lead.dy,lead.dx):rand(0,TAU);
    const threat=this.pressure().load;
@@ -1497,6 +1628,12 @@ class Game{
    const d2=dx*dx+dy*dy,fromHero=x*x+y*y;
    const reach=e.boss||e.warden||e.chief?(range+e.rad)**2:r2;
    if(kind==='gun'?x*x+y*y*.57>reach:kind==='melee'?d2>(range+e.rad)**2:d2>=reach)continue;
+   // The second guardian is a deliberate target. Keep the existing range,
+   // and only prefer it when the stick actually points toward the mark.
+   if(e.keeper&&this.wave===2&&this.route?.portal?.guard===e.id&&p.book?.ruleset===280&&ahead&&kind!=='device'){
+    const dot=x*p.dx+y*p.dy;
+    if(dot>0&&4*dot*dot>=(kind==='melee'?1:3)*fromHero)return e
+   }
    if(d2<nearest){best=e;nearest=d2}
    if(!ahead||fromHero>=lead)continue;
    const dot=x*p.dx+y*p.dy;
@@ -1510,12 +1647,17 @@ class Game{
    let d=(o.x-e.x)**2+(o.y-e.y)**2;if(d<dd){best=e;dd=d}}
   return best
  }
- bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast',bonusScale=1){
+ bomb(p,x,y,r,dmg,col='#ff9644',knock=0,kind='blast',bonusScale=1,source=''){
   r=areaAt(p,r+5*p.it.blast);this.effect('boom',x,y,col,r);
   if(hasRule(this,'chaos')&&kind==='blast')for(const q of this.ps)if(dist({x,y},q)<r)this.damage(q,Math.max(2,dmg*.18));
   for(let e of this.en)if(e.hp>0&&Math.abs(x-e.x)<r+e.rad&&Math.hypot(x-e.x,y-e.y)<r+e.rad){
    if(knock){const a=Math.atan2(e.y-y,e.x-x);e.knx=cos(a)*knock;e.kny=sin(a)*knock}
+   const before=e.hp;
    this.hurt(p,e,dmg,false,kind,0,bonusScale);
+   if(source==='gas'&&p.battle&&e.hp<before){
+    p.battle.gas+=before-Math.max(0,e.hp);
+    if(!e.gasTarget){p.battle.gasTargets++;e.gasTarget=true}
+   }
   }
  }
  poison(p,e,strength){
@@ -1587,10 +1729,18 @@ class Game{
     if(whole){p.siphoned-=whole;this.restore(p,whole)}
    }
   }
+  if(n>0){
+   if(e.riftGuard&&this.rift)this.rift.lastHit=this.rift.age;
+   if(p.battle){
+    p.battle.damage+=Math.min(n,e.hp);
+    if(!e.counted){e.counted=true;p.battle.targets++}
+   }
+  }
   e.hp-=n;e.hit=.081;
   this.effect('hit',e.x+rand(-6,6),e.y-e.rad,crit?powerColors.crit:powerColors[kind],Math.max(1,Math.round(n)),crit?1:0);
   if(e.hp>0)return;
   this.cancelAttacks(e);p.kills++;
+  if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'kill');
   if(e.riftGuard||e.captain){
    if(e.captain){
     this.crates.push({x:e.x,y:e.y,id:++this.uid,at:this.t,source:'captain'});
@@ -1666,6 +1816,7 @@ class Game{
   if(p.hp<=0||p.hp>=maxhp(p)||scorched(this,p))return;
   if(!Number.isFinite(n)||n<=0)return;
   const healed=Math.min(n,maxhp(p)-p.hp);
+  if(p.battle)p.battle.healing+=healed;
   p.hp+=healed;
   if(traitLevel(p,'blood'))p.bloodFed+=healed;
   if(p.it.scripture){
@@ -1822,13 +1973,15 @@ class Game{
     continue
    }
    marks[r.index]=null;
+   if(p.battle)p.battle.mixes++;
+   if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'mix',r.key);
    const doses=e.poison>0?Math.min(5,e.doses||0):0;
    switch(r.key){
     case 'gas':
      if(trialSumo(p)&&(g===3||last.g===3)&&!e.boss&&!e.warden&&!e.chief)
       e.stasis=Math.max(e.stasis||0,.45);
      this.effect('smoke',e.x,e.y,schools[1][1],areaAt(p,96));
-     this.blasts.push([p,e.x,e.y,96,8+2*doses,schools[0][1],0,'fire']);
+     this.blasts.push([p,e.x,e.y,96,8+2*doses,schools[0][1],0,'fire',1,'gas']);
      break;
     case 'steam':
      this.effect('smoke',e.x,e.y,'#d4f8ff',areaAt(p,64));
@@ -2356,7 +2509,10 @@ class Game{
   let extra=0;
   if(p.armory){
    if(e.fire>0&&p.ws.some(w=>w.g===0))extra+=3;
-   if(e.ice>0&&p.ws.some(w=>w.g===7)&&this.readyAt(p,'freezeConvoy',1.25))this.freezeAt(e,areaAt(p,26),.42,linger(p))
+   if(e.ice>0&&p.ws.some(w=>w.g===7)&&this.readyAt(p,'freezeConvoy',1.25)){
+    const polar=currentRush(p);
+    this.freezeAt(e,areaAt(p,polar?44:26),polar?.6:.42,linger(p))
+   }
   }
   if(it.dogMedic){
    p.medicHits=Math.min(10,(p.medicHits||0)+1);
@@ -2463,7 +2619,8 @@ class Game{
    }
    if(s===2){
     if(w.n%4===0&&!e.chief&&!e.boss&&!e.warden)e.stasis=Math.max(e.stasis||0,.4);
-    e.ice=Math.max(e.ice||0,.6+linger(p))
+    e.ice=Math.max(e.ice||0,.6+linger(p));
+    if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'aura',e.id)
    }
    if(s===3){
     if(w.n%3===0)this.afflict(p,e,3);
@@ -3719,6 +3876,10 @@ class Game{
   }
   if(e.soul&&(e.soul-=dt)<=0){e.hp=0;this.cancelAttacks(e);return}
   const biome=e.biome??this.world;
+  if(p.battle&&e.stasis>0&&e.ice>0){
+   p.battle.frozen+=Math.min(dt,e.stasis,e.ice);
+   if(!e.wasFrozen){e.wasFrozen=true;p.battle.chilled++}
+  }
   e.hit-=dt;e.ice-=dt;e.blade-=dt;
   if(e.ward>0)e.ward=Math.max(0,e.ward-dt);
   if(e.mark>0)e.mark-=dt;if(e.thermal>0)e.thermal-=dt;
@@ -4054,6 +4215,11 @@ class Game{
   }
   if(this.rush){
    const p=this.ps[0];
+   if(trialRush(p)){
+    this.rushPrize();
+    if(this.phase==='play'&&this.breach&&dist(p,this.breach)<56)this.enterRift(p);
+    return
+   }
    if(p.spare)this.action(0,'points');
    else if(this.breach&&dist(p,this.breach)<56)this.enterRift(p);
    else this.rushPrize();
@@ -4162,7 +4328,7 @@ class Game{
    if(candidate)candidate.r++
   }
   p.book.waves=stage;
-  if(p.style===challengeStyle[p.book.hero]&&p.h===p.book.hero&&p.ws.some(w=>w.g===(p.armory?gearFor(p.h,planBranch(p.style),p.style%3):styleGear(p.h,p.style))))p.book.styleWaves++
+  if((!this.trio||this.mode===2)&&p.style===challengeStyle[p.book.hero]&&p.h===p.book.hero&&p.ws.some(w=>w.g===(p.armory?gearFor(p.h,planBranch(p.style),p.style%3):styleGear(p.h,p.style))))p.book.styleWaves++
  }
  action(id,act,n){
   const p=this.ps[id];if(!p)return;
@@ -4172,6 +4338,7 @@ class Game{
   }
   if(this.phase==='reel'&&rushKit(p))return this.rewardAction(p,act,n);
   if(act==='accept'&&this.phase==='reel'&&this.rush){this.phase='play';this.reel=null;return}
+  if(act==='leaveRift'&&canAbandonRift(this))return this.closeRift(p,true);
   if(act==='portal')return this.enterGate(p);
   if(act==='skill')return this.skill(p);
   if(act==='pause'&&this.phase==='play'){this.phase='pause';return}
@@ -4247,6 +4414,7 @@ class Game{
     if(copy){p.it.locker--;this.addItem(p,a.key)}
    }
    p.coins-=paid;p.shop[n]=null;
+   if(this.daily&&typeof Daily!=='undefined')Daily.event(this,'buy');
    if(items[a.key]?.[0]==='fare')this.updatePrices(p)
   }
   let w=p.ws[n];if(!w)return;

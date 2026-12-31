@@ -52,7 +52,7 @@ function verify(){
   assert.deepEqual(stats(),initial.map(x=>x*factor));assert.equal(p.book.multiplier,2*factor)
  }
  const profile=profileOf();
- assert.equal(awardRun(profile,p).add,receiptBase(p.book)*8);assert.equal(awardRun(profile,p).add,0);
+ assert.equal(awardRun(profile,p).add,receiptBase(p.book)+6);assert.equal(awardRun(profile,p).add,0);
  const levels=start(0),l=levels.ps[0];levels.en=[];levels.spawnCD=1e5;
  levels.take(l,{v:40,g:3});levels.step(dt,[{}]);
  assert.equal(levels.phase,'upgrade');assert.equal(l.spare,2);
