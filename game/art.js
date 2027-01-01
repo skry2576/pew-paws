@@ -27,6 +27,32 @@ const countBits=(c,n)=>Math.round(n*(c.ppView?.particles??100)/100);
 const fxOpacity=c=>1-(c.ppView?.transparency??0)/100;
 const flashLevel=c=>(c.ppView?.flash??100)/100;
 const trailOn=c=>c.ppView?.trails!==false;
+// Pixel highlights share a tiny atlas. The caller supplies the envelope so
+// a coin, a crit and a lingering ember can all have different rhythms.
+const glintAtlas=new Map();
+function twinkle(c,x,y,size,color,alpha=1){
+ const strength=flashLevel(c)*fxOpacity(c);
+ if(strength<=0||alpha<=0||size<1.2)return;
+ let frame=glintAtlas.get(color);
+ if(!frame){
+  frame=make(17,17,(R,E)=>{
+   for(let j=0;j<=8;j++){
+    const w=j<2?3:j<4?2:j<6?1:0;
+    for(let d=-1;d<=1;d+=2){
+     R(8-w,8+j*d,1+2*w,1,color);
+     if(j<7)R(8+j*d,8-w,1,1+2*w,color)
+    }
+   }
+   E(8,8,2,2,'#ffffef');R(8,2,1,13,'#fff');R(4,8,9,1,'#fff')
+  },null);
+  if(glintAtlas.size>=64)glintAtlas.clear();
+  glintAtlas.set(color,frame)
+ }
+ const r=Math.round(size),before=c.globalAlpha;
+ c.globalAlpha=before*Math.min(1,alpha)*Math.sqrt(flashLevel(c))*fxOpacity(c);
+ c.drawImage(frame,Math.round(x)-r,Math.round(y)-r,2*r+1,2*r+1);
+ c.globalAlpha=before
+}
 function light(c,x,y,r,color,alpha=.5){
  if(c.ppView){if(!c.ppView.glow)return;alpha*=c.ppView.glow/100*fxOpacity(c);if(!alpha)return}
  if(!lights.has(color)){let b=sheet(96),d=b.getContext('2d');d.drawImage(dotTexture,0,0);d.globalCompositeOperation='source-in';d.fillStyle=color;d.fillRect(0,0,96,96);lights.set(color,b)}

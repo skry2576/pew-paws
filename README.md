@@ -4,6 +4,12 @@
 
 **[Играть в браузере](https://skry2576.github.io/pew-paws/)** · [Скачать APK для Android](https://github.com/skry2576/pew-paws/releases/latest/download/Pew-Paws.apk) · [Все версии](https://github.com/skry2576/pew-paws/releases)
 
+## Версия 2.8.1 · Искры в бою
+
+[Играть в 2.8.1](https://skry2576.github.io/pew-paws/?v=0876e8e559a6) · [Скачать APK 2.8.1](https://github.com/skry2576/pew-paws/releases/download/v2.8.1/Pew-Paws.apk)
+
+Стрелки собирают красные искры перед выстрелом. Монеты вращаются, а у кристаллов опыта переливаются грани. У каждого героя появились свои эффекты умений. В **Настройках → Эффекты** можно посмотреть пример удара и подобрать яркость вспышек, количество частиц и свечение.
+
 ## Версия 2.8.0 · Задания дня и темп боя
 
 [Играть в 2.8.0](https://skry2576.github.io/pew-paws/?v=441dce63f54e) · [Скачать APK 2.8.0](https://github.com/skry2576/pew-paws/releases/download/v2.8.0/Pew-Paws.apk) · [Описание обновления](https://github.com/skry2576/pew-paws/releases/tag/v2.8.0)

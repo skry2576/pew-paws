@@ -504,3 +504,121 @@ function drawDohyo(c,p,t,full){
  }
  c.restore()
 }
+
+// Small, class-specific cels travel with the skill, behind the actor. Derive
+// each phase from the existing combat clocks so pausing also freezes the art.
+const skillCels={
+ moon:pixels(15,15,(R,E,L,P,S)=>{
+  P('#9d62ea',9,1,6,3,5,6,6,9,10,11,13,10,11,13,6,13,2,10,1,6,3,3,6,1);
+  S('#fdf4ff',8,1,5,2,2,5,2,8,4,10,6,11,10,11);
+  S('#edacff',6,3,4,5,4,8,7,10);R(11,4,2,2,ivory)
+ },null),
+ petal:make(9,8,(R,E,L)=>{
+  R(2,2,5,4,'#e75982');R(1,1,3,4,'#ffa6b7');R(5,1,3,3,'#ffb3cf');
+  R(3,5,3,2,'#ff987e');L(1,1,3,3,'#fff6de');R(6,1,2,1,ivory)
+ },null),
+ bubble:make(10,10,(R,E)=>{
+  E(5,5,4,4,'#88f5a0');E(5,5,3,3,'#275e8399');
+  R(2,3,2,2,'#ecffff');R(5,2,2,1,'#d7ffec');R(5,7,2,1,'#edff5f')
+ },null),
+ stripes:make(13,10,(R,E,L)=>{
+  for(const y of [0,4])for(let i=-5;i<=5;i++){
+   const z=y+Math.floor(Math.abs(i)*.65);
+   R(6+i,z,1,3,'#f79536');R(6+i,z,1,2,y?gold:'#fff1ab')
+  }
+ },null)
+};
+function skillShine(c,g,p,t,full){
+ if(!full||p.hp<=0||!fxOpacity(c)||!countBits(c,8))return;
+ const h=p.h,x=p.x,y=p.y,base=c.globalAlpha,opacity=base*fxOpacity(c);
+ if((h===0||h===2)&&p.special>0){
+  const moon=h===0,age=3+.5*talent(p,2)+(moon?.75*castGear(p,0):.6*castGear(p,3))-p.special;
+  const fade=clamp(p.special*3,0,1),burst=clamp(1-age*1.65,0,1);
+  const color=moon?'#ca86ff':'#ffb386';
+  c.save();
+  light(c,x,y-6,64+22*burst,color,fade*(.23+.35*burst*flashLevel(c)));
+  if(moon){
+   // A pair of moons peels away from the shadow, leaving a short violet wake.
+   for(let j=0;j<2;j++){
+    const r=43+19*sin(Math.PI*burst),a=2.7*age+j*Math.PI-.58;
+    for(let i=trailOn(c)?countBits(c,5):0;i>=0;i--){
+     const q=a-i*.102,X=x+cos(q)*r,Y=y-11+sin(q)*r*.8;
+     c.globalAlpha=opacity*fade*(1-.15*i);
+     if(i)box(c,X-2,Y-2,5-i*.55,5-i*.55,color);
+     else{
+      pic(c,skillCels.moon,X,Y,1.17,j===1);
+      c.globalAlpha=base;twinkle(c,X+(j?-6:6),Y-6,5+2*sin(t*9+j*3),color,fade)
+     }
+    }
+   }
+  }
+  // Sumo petals tumble into the pull. Lunar sparks drift in the opposite direction.
+  for(let i=0,n=countBits(c,moon?12:22);i<n;i++){
+   const u=mod(age*(moon?1.2:.93)+i*.38197,1),a=i*2.4+u*(moon?.6:1.55);
+   const r=moon?29+31*u:(38+125*(1-u)**2)*(1-.32*burst);
+   const X=x+cos(a)*r,Y=y+sin(a)*r-(moon?u*28:15*sin(u*Math.PI));
+   const pulse=sin(u*Math.PI)*fade;
+   c.globalAlpha=opacity*pulse;
+   if(!moon&&i%3){
+    const size=.64+.69*Math.abs(cos(u*7+i));
+    pic(c,skillCels.petal,X,Y,size,i%2)
+   }else{c.globalAlpha=base;twinkle(c,X,Y,3+5*pulse,color,pulse)}
+  }
+  c.restore()
+ }else if(h===3&&p.crewCast){
+  const f=p.crewCast,k=f.k,age=t-f.t,span=k===0?.8:k===4?1.08:.92;
+  if(age<0||age>=span)return;
+  const fade=Math.min(1,(span-age)*5)*(c.ppView?.area??100)/100;
+  const color=k===3?'#a7ff84':k===2?'#ffeb83':'#ffae43';
+  c.save();
+  for(let i=0,n=countBits(c,k===2?15:21);i<n;i++){
+   const u=mod(age*1.73+i*.382,1),a=i*2.4;
+   let X,Y;
+   if(!k){
+    if(!trailOn(c)||!(p.flight>0))break;
+    const d=23+u*93,wing=(i%2?1:-1)*(20+u*18+6*sin(14*t+i));
+    X=x-p.dx*d+p.dy*wing;Y=y-hopHeight(p)+20-p.dy*d-p.dx*wing-u*u*18
+   }else if(k===4){
+    const swing=p.swing;
+    if(!swing)break;
+    const angle=swing.face*(swing.k%2?-1:1)*((t-swing.t)/.24*TAU-u*3.1);
+    const r=f.range-10+u*(36*sin(a)-12);
+    X=swing.x+cos(angle)*r;Y=swing.y+sin(angle)*r-13*u
+   }else{
+    const d=Math.min(1,Math.sqrt(age*2.25))*Math.min(160,f.range)*(.58+.26*cos(i*7)+.16*u);
+    X=f.x+cos(a)*d+6*sin(7*u+i);
+    Y=f.y+sin(a)*d-u*(k===3?66:34)-(k===2?37:0)
+   }
+   const q=sin(u*Math.PI);
+   c.globalAlpha=opacity*fade*q;
+   if(k===3&&i%2)pic(c,skillCels.bubble,X,Y,.7+.65*u);
+   else if(k===2||i%3===0){c.globalAlpha=base;twinkle(c,X,Y,3+q*(k===2?6:4),color,fade*q)}
+   else{
+    const size=Math.round(1+q*3);
+    box(c,X,Y,size,size+2,'#ff722f');box(c,X,Y,size,2,'#ffed93')
+   }
+  }
+  c.restore()
+ }else if(h===4&&p.reserves?.length){
+  // Gold rank insignia rise from each actual vehicle as it joins the column.
+  const age=reserveSpan(p)-p.reserves[0].life;
+  c.save();
+  for(let i=0;i<p.reserves.length;i++){
+   const o=p.reserves[i],u=age-.075*i;
+   if(u<0||!Number.isFinite(o.x))continue;
+   if(u<.88){
+    const q=sin(Math.PI*u/.88),Y=o.y-19-20*u;
+    c.globalAlpha=opacity*q;pic(c,skillCels.stripes,o.x,Y,1.35);
+    c.globalAlpha=base;twinkle(c,o.x+8,Y-3,6,gold,q);c.globalAlpha=opacity*q;
+    if(trailOn(c))for(let j=1,n=countBits(c,4);j<=n;j++)
+     box(c,o.x+(x-o.x)*j*.12,o.y+(y-o.y)*j*.12,6-j,6-j,j===1?ivory:gold)
+   }
+   const phase=mod(t*.78+i*.377,1);
+   if(phase<.26){
+    c.globalAlpha=base*clamp(o.life*2,0,1);
+    twinkle(c,o.x+11,o.y-12,7,gold,sin(Math.PI*phase/.26))
+   }
+  }
+  c.restore()
+ }
+}

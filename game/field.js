@@ -191,6 +191,11 @@ function drawChests(c,clock,t,visible){
   }
   c.restore();
   pic(c,trophyBox,x,y-h,2.1);
+  if(countBits(c,3)){
+   const u=mod((t-z.at)*.74,1),v=sin(u*Math.PI);
+   twinkle(c,x-27+u*54,y-h-15,4+7*v,tiers[z.rank],v);
+   if(u<.5)twinkle(c,x+24,y-h+8,7,gold,sin(u*TAU))
+  }
   if(k>=1)print(c,'СУНДУК',x,y-h-45,14,'#ffdc68')
  }
 }

@@ -334,3 +334,170 @@ const PixelFire=(()=>{
  }
  return {fire,play,status,muzzle,impact}
 })();
+
+// All positions come from the simulation clock, never from combat RNG or
+// wall time. Rendering at 30 and 60 fps visits the same particle paths.
+const ArenaShine=(()=>{
+ const round=Math.round,PI=Math.PI;
+ const palettes=[
+  ['#ff9448','#ffe194'],['#ffb8ec','#fffab0'],['#ffca69','#a0f4ff'],['#68f7ff','#ff7ae2']
+ ];
+ function drift(c,world,t,ox,oy,w,h){
+  if(c.ppView?.ambient===false||!fxOpacity(c))return;
+  const n=countBits(c,35);if(!n)return;
+  const [col,rim]=palettes[world],alpha=c.globalAlpha;
+  // Repeat in world space so the camera never drags the dust with it.
+  for(let i=0;i<n;i++){
+   const a=i*2.39996,u=mod(t*(.21+.068*(i%4))+i*.38196,1),v=sin(PI*u);
+   const x0=mod(83+i*217.73+21*sin(a+u*5)+u*18,576);
+   const y0=mod(i*135.42+(world===1||world===2?1:-1)*u*112,576);
+   const xStart=x0+Math.ceil((ox-w-x0)/576)*576;
+   const yStart=y0+Math.ceil((oy-h-y0)/576)*576;
+   for(let x=xStart;x<=ox+w;x+=576)for(let y=yStart;y<=oy+h;y+=576){
+    const color=i%3?col:rim;
+    c.globalAlpha=alpha*fxOpacity(c)*v*.72;
+    if(world===3)box(c,x,y,2,6,color);
+    else if(world===2)box(c,x,y,i%2?4:2,i%2?2:4,color);
+    else box(c,x,y,2,world===0?3:2,color);
+    c.globalAlpha=alpha;
+    if(i%3===0&&v>.66){
+     const f=(v-.66)*2.94;
+     light(c,x,y,19,color,f*.48);
+     twinkle(c,x,y,2+5*f,color,.95*f)
+    }
+   }
+  }
+ }
+ // Scatter from a single point, with bright tips and short tapered tails.
+ // A fixed seed from the event rotates each fan without allocating sprites.
+ function spray(c,x,y,id,col,u,n,span,fall){
+  if(!n||u<0||u>=1)return;
+  const out=1-(1-u)**3,fade=(1-u*u),alpha=c.globalAlpha;
+  const a=alpha*fxOpacity(c)*fade;
+  if(a<.03)return;
+  const trail=trailOn(c);
+  for(let j=0;j<n;j++){
+   const k=id*.69+j*2.39996,l=span*(.57+mod(id*7+j*13,23)*.019);
+   const dx=cos(k)*l,dy=sin(k)*l*.88;
+   const px=x+out*dx,py=y+out*dy+fall*u*(u-.42);
+   const r=j%3?2:3;
+   if(trail&&u<.68){
+    const v=Math.max(0,u-.074),d=out-1+(1-v)**3;
+    c.globalAlpha=a*.55;
+    box(c,px-d*dx,py-d*dy-fall*(u-v)*(u+v-.42),r,r,col);
+    box(c,px-d*dx*.49,py-d*dy*.49-fall*.5*(u-v)*(u+v-.42),r,r,col)
+   }
+   c.globalAlpha=a;
+   box(c,px-1,py-1,r,r,j%2?col:'#fff3bb');
+   if(j%5===0&&u>.08&&u<.8){
+    c.globalAlpha=alpha;
+    twinkle(c,px,py,2+5*sin((u-.08)*PI/.72),col,fade)
+   }
+  }
+  c.globalAlpha=alpha
+ }
+ // Tiny flecks lift away from a running foot. One puff per long stride,
+ // tied to the animation phase, so a stopped or frozen foe emits no trail.
+ function steps(c,e,t){
+  if(!trailOn(c)||e.stasis>0||e.airUntil>t||e.speed<=0||!fxOpacity(c))return;
+  const heavy=e.boss||e.chief||e.warden,fast=e.kind===1||e.haste>0||e.dash;
+  if(!heavy&&!fast&&!e.elite)return;
+  const u=mod(e.phase/TAU+(e.id||0)*.39,1);
+  if(u>.6)return;
+  const n=countBits(c,heavy?6:3),a=c.globalAlpha;
+  c.globalAlpha=a*(1-u/.6)*.64*fxOpacity(c);
+  for(let i=0;i<n;i++){
+   const s=i%2?1:-1;
+   const x=e.x+s*(e.rad*.55+i*2+u*13)-e.face*(9+u*18);
+   const y=e.y+e.rad*.89-sin(u*4)*(5+(i%3)*5),w=heavy?5:3;
+   box(c,x,y,w+1,w,e.dash||e.elite?'#ffc475':'#c3b9df')
+  }
+  c.globalAlpha=a
+ }
+ // Use the enemy's actual reload clock. Artillery and smash attacks have
+ // separate telegraphs, so never paint the projectile cue on those.
+ function charge(c,e,g){
+  if(!g||!(e.kind===3||e.boss)||e.gunner||e.role===7||e.captain||e.riftGuard||
+     !(e.shoot>0&&e.shoot<.34*e.reload)||!fxOpacity(c)||!flashLevel(c)||
+     e.stasis>0||e.airUntil>g.t||e.blindUntil>g.t||e.charmedUntil>g.t||
+     g.d<rangedWave&&!(g.d===5&&e.boss))return;
+  let who=null,d=330;
+  for(const p of g.ps)if(p.hp>0){
+   const z=dist(p,e);
+   if(z<d){who=p;d=z}
+  }
+  if(!who||g.rush&&(!g.views||!clearShot(g,e,who)))return;
+  const u=1-e.shoot/(.34*e.reload),col='#ff465c',a=angle(e,who);
+  const x=e.x+cos(a)*e.rad*.94,y=e.y+sin(a)*e.rad*.94-3;
+  const f=u*flashLevel(c);
+  light(c,x,y,19+15*u,col,f);
+  const alpha=c.globalAlpha;
+  c.globalAlpha=alpha*f*fxOpacity(c);
+  for(let i=0,n=countBits(c,6);i<n;i++){
+   const r=(1-u)*18+4,b=TAU*i/n+u*1.14;
+   box(c,x+cos(b)*r-1,y+sin(b)*r-1,3,3,col)
+  }
+  c.globalAlpha=alpha;twinkle(c,x,y,3+u*8,col,u)
+ }
+ const hostileCore=make(21,21,(R,E)=>{
+  E(10,10,8,8,'#74102d');E(10,10,8,7,'#fc2547');
+  E(10,10,6,6,'#ff6947');E(10,10,4,4,'#ffdd9e');
+  E(10,10,3,3,'#fffdf3');R(5,5,3,2,'#ffb7a0')
+ });
+ function hostile(c,s,t,full){
+  const x=s.x,y=s.y;
+  if(full&&trailOn(c)&&fxOpacity(c)){
+   const a=c.globalAlpha,dx=s.dx||0,dy=s.dy||0;
+   for(let j=countBits(c,5);j>=1;j--){
+    const u=j*.036,k=sin(t*16+j*.86)*j*.005,w=9-j;
+    c.globalAlpha=a*(.86-j*.12)*fxOpacity(c);
+    box(c,x-dx*u-dy*k-w/2,y-dy*u+dx*k-w/2,w,w,j>2?'#ff365f':'#ffb361')
+   }
+   c.globalAlpha=a
+  }
+  light(c,x,y,27,'#ff103b',.72);
+  c.drawImage(hostileCore,round(x)-10,round(y)-10)
+ }
+ function shatter(c,f,age,full){
+  const u=age/.49;
+  if(!full||u<0||u>=1||!fxOpacity(c))return;
+  const {x,y,id,c:col}=f,large=f.r>=25,span=clamp(f.r*1.52+17,28,102);
+  if(u<.5&&flashLevel(c)){
+   const k=1-u*2;
+   light(c,x,y,span*1.24,col,k*.84*flashLevel(c));
+   twinkle(c,x,y-4,span*.43*k,col,k)
+  }
+  spray(c,x,y,id,col,u,countBits(c,large?19:11),span,large?50:34)
+ }
+ function strike(c,f,age){
+  if(age<0||age>=.23)return;
+  const u=age/.23,crit=f.b===1,col=crit?gold:f.c||ivory;
+  const x=f.x,y=f.y+11;
+  if(crit){
+   twinkle(c,x,y,18*(1-u),col,1-u*u);
+   light(c,x,y,39,col,.48*(1-u)*flashLevel(c))
+  }
+  spray(c,x,y,f.id,col,u,countBits(c,crit?9:5),crit?46:27,9)
+ }
+ const receipts=new WeakMap();
+ function gather(c,p,t){
+  if(!p.book||!fxOpacity(c)||!countBits(c,6))return;
+  let state=receipts.get(p);
+  const income=p.book.income;
+  if(!state||t<state.t||t-state.t>.25){
+   receipts.set(p,{income,xp:p.xp,lv:p.lv,t,at:-1});return
+  }
+  const paid=income>state.income;
+  if((paid||p.xp>state.xp||p.lv>state.lv)&&(t-state.at>.19||paid&&!state.gold)){
+   state.at=t;state.gold=paid;state.left=sin(t*19)<0?-1:1
+  }
+  state.t=t;state.income=income;state.xp=p.xp;state.lv=p.lv;
+  const u=(t-state.at)/.38;
+  if(u<0||u>=1)return;
+  const x=p.x+state.left*(21+u*7),y=p.y+13-u*32,col=state.gold?gold:cy;
+  twinkle(c,x,y,10*sin(PI*u),col);
+  light(c,x,y,26,col,.61*(1-u));
+  spray(c,x,p.y+9,state.at,col,u,countBits(c,6),18,-14)
+ }
+ return {drift,steps,charge,hostile,shatter,strike,gather}
+})();

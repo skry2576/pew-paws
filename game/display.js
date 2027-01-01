@@ -137,7 +137,8 @@ function showSample(play=false){
  const blast=f(1,'boom',91,6,'#ff7940',53),ouch=f(2,'ouch',0,3,hot,22),plant=f(3,'plant',-27,3,cy,27);
  const foe=(id,dx,dy,hp)=>({id,x:p.x+dx,y:p.y+dy,kind:0,rad:12,max:75,hp,face:-Math.sign(dx),phase:1,fire:id===1?1:0});
  const g={world:0,phase:'play',ps:[p],en:[foe(1,96,7,40),foe(2,-88,6,70)],
-  shots:[{g:0,x:385,y:307,a:-.13}],pets:[],loot:[{x:184,y:352,age:1.2,item:9}],
+  shots:[{g:0,x:385,y:307,a:-.13}],pets:[],loot:[{x:184,y:352,age:1.2,item:9},
+   {x:244,y:364,age:0,g:1},{x:266,y:355,age:0,g:0}],
   fx:[blast,plant,f(4,'hit',96,-12,gold,54,1),f(5,'hit',-90,-14,ivory,18),
    f(6,'pop',-85,8,'#73e5ff',42),f(7,'fire',38,-15,gold,0,0),f(8,'flame',33,8,hot,0,59)]};
  const kick=Math.max(...[ouch,blast,plant].map(f=>shakePower(f,p,v)));
@@ -149,6 +150,7 @@ function showSample(play=false){
    last=now;g.t=t+2;p.walk=1.7+6*t;
    g.en[0].hit=t<.14?1:0;g.en[1].phase=1+4*t;
    g.shots[0].x=373+t*113;
+   g.loot[1].age=t;g.loot[2].age=t+.18;
    renderWorld(c,g,p,w,h,Math.min(1.15,cfg.zoom),true,play?kick*Math.exp(-t*9):0,v)
   }
   if(play&&t<.78)sampleFrame=requestAnimationFrame(draw)

@@ -136,9 +136,10 @@ function lightPillar(c,x,y,r,t,tint,full){
  const h=Math.round((57+21*r)*k*(1+.04*sin(t*4)));
  if(h<1)return;
  c.save();
- c.globalCompositeOperation='lighter';c.globalAlpha=full?.97:.64;
+ c.globalCompositeOperation='lighter';c.globalAlpha=(full?.97:.64)*fxOpacity(c);
  c.drawImage(shafts[r],Math.round(x-19),Math.round(y-h),38,h);
  c.restore();
+ c.save();c.globalAlpha*=fxOpacity(c);
  oval(c,x,y+6,13,4,tint+'aa');
  if(full){
   light(c,x,y,32+6*r,tint,.63);
@@ -147,7 +148,8 @@ function lightPillar(c,x,y,r,t,tint,full){
    box(c,sx,sy,w,w,j%2?tint:ivory)
   }
  }
- if(t<.43){c.save();c.globalAlpha=1-t/.43;ring(c,x,y,14+45*t,tint,2);c.restore()}
+ if(t<.43){c.globalAlpha*=1-t/.43;ring(c,x,y,14+45*t,tint,2)}
+ c.restore()
 }
 const mutagenIcon=make(22,24,(R,E,L)=>{
  const glass='#bafaff',edge='#4380ad',fluid='#41f8ba';
@@ -167,7 +169,7 @@ const fieldMagnet=make(23,23,(R,E)=>{
 });
 function extraLoot(c,g,l,full,h){
  const gift=l.item!==undefined,b=boosts[l.boost],r=gift?items[l.item][5]:b[5],a=gift?tiers[r]:b[2];
- const x=l.x,y=l.y-5+sin(l.age*5)*2-(gift&&l.age<.35?Math.sin(l.age*Math.PI/.35)*17:0);
+ const x=l.x,y=l.y-5+sin(l.age*5)*2-(l.age<.35?Math.sin(l.age*Math.PI/.35)*(gift?17:l.pull?3:10):0);
  if(l.boost===4){
   if(full)light(c,x,y,65,a,.8);
   oval(c,x,l.y+12,19,6,'#17133488');
@@ -186,6 +188,13 @@ function extraLoot(c,g,l,full,h){
  pic(c,icon,x,y,Math.min(.88,21/Math.max(icon.width,icon.height)));
  if(gift){for(let j=0;j<=r;j++)box(c,x-r*2-1+j*4,y+10,3,3,a)}
  else{box(c,x+4,y-11,10,5,ink);box(c,x+7,y-14,5,10,ink);box(c,x+5,y-10,8,3,a);box(c,x+8,y-13,3,9,a)}
+ if(full&&countBits(c,3)){
+  // A highlight travels around the rim, never through the item icon.
+  const phase=l.age*(gift?3.1:2.4)+(gift?l.item:l.boost)*2.4;
+  const u=cos(phase),v=sin(phase);
+  twinkle(c,x+u*11,y+v*11,4+r,a,.79);
+  if(gift&&r>=2&&countBits(c,2))twinkle(c,x-u*11,y-v*11,3+r*.5,a,.68)
+ }
 }
 // Each sprite has an attachment point. The same layers are drawn in the
 // outfit viewer, mutation preview and arena. Heads and muzzle stay clear.
@@ -773,3 +782,92 @@ function shadowHero(c,e,t){
  c.restore();
  print(c,'ТЕНЬ',x,y-58,10,'#ffa6dc');box(c,x-16,y-51,32,4,ink);box(c,x-15,y-50,Math.ceil(30*e.hp/e.max),2,'#ff4894')
 }
+// All coin faces and gem facets are drawn once. Even a field covered with
+// uncollected loot needs only one sprite blit per distant pickup.
+const LootShine=(()=>{
+ const coins=[6,6,5,4,2,1,2,4,5,6].map((w,k)=>make(18,18,(R,E,L)=>{
+  const edge=k<5?1:-1,x=k<5?8:9;
+  E(x+edge*2,9,w,6,'#ad511f');E(x+edge,8,w,6,'#fa8a1a');
+  for(let j=4;j<=12;j+=3)R(x+edge*(w+1),j,1,1,'#ffde6e');
+  E(x,8,w,6,gold);E(x,7,w,5,'#fff075');
+  if(w>1){
+   E(x,8,w-1,5,'#d76b0e');E(x,9,w-1,4,'#ffac1d');
+   R(x-1,5,2,7,'#ffed76');R(x,5,1,4,'#ffffca');
+   if(w>3){R(x-2,6,1,2,'#ffda45');R(x-2,11,5,1,'#ffda45')}
+  }
+  const z=Math.round((w-1)*sin(k*.63-1));
+  L(x+z,4,x+z-1,6,'#fffed2',2);
+  R(x-1,2,3,1,ivory)
+ }));
+ const gems=Array.from({length:8},(_,k)=>make(16,18,(R,E,L)=>{
+  // The bright edge changes as the light moves across the cut.
+  for(let j=-7;j<=7;j++){
+   const w=Math.round((7-Math.abs(j))*.85),p=Math.round(w*.45*sin(k*TAU/8));
+   R(8-w,8+j,2*w+1,1,j<0?'#64eeff':'#308eda');
+   R(8+p,8+j,w-p+1,1,j<0?'#37b5f6':'#215ebe');
+   R(8-w,8+j,1,1,j<=0?'#dbffff':'#53ccff');
+   R(8+p,8+j,1,1,j<0?'#f8ffff':'#85edff')
+  }
+  L(3,8,12,8,'#a4fcff');R(5,5,2,2,k<4?'#ffffff':'#abfff9')
+ }));
+ function trail(c,g,l,color,n){
+  // Visual only. The collection sweep already draws its exact curved path.
+  if(!n||!l.pull||l.home!==undefined||!trailOn(c))return;
+  let dx=0,dy=0,d=Infinity;
+  for(const p of g.ps)if(p.hp>0){
+   const a=l.x-p.x,b=l.y-p.y,m=a*a+b*b;
+   if(m<d){dx=a;dy=b;d=m}
+  }
+  if(!d||d===Infinity)return;
+  const step=Math.min(8,3+l.age*80)/Math.sqrt(d);
+  c.save();
+  for(let i=1;i<=n;i++){
+   c.globalAlpha=fxOpacity(c)*(.92-.19*i);
+   box(c,l.x+dx*step*i-1,l.y+dy*step*i-1,5-i,5-i,color)
+  }
+  c.restore()
+ }
+ function spray(c,l,color,seed,n){
+  const u=l.age/.39;
+  if(!n||u>=1)return;
+  c.save();c.globalAlpha*=fxOpacity(c)*(1-u*u);
+  for(let j=0;j<n;j++){
+   const a=seed*TAU+j*2.4,r=(5+u*15)*(1+j%2*.34);
+   const x=l.x+cos(a)*r,y=l.y+sin(a)*r*.58-52*u*(1-u),w=u>.66?1:2;
+   box(c,x,y,w,w+1,color);
+   if(j%2===0)box(c,x,y-1,w,1,ivory)
+  }
+  c.restore()
+ }
+ function draw(c,g,l,full,h){
+  const special=l.item!==undefined||l.boost!==undefined,money=!!l.g;
+  const color=special?(l.item!==undefined?tiers[items[l.item][5]]:boosts[l.boost][2]):money?gold:cy;
+  // A stationary drop's coordinates keep neighbouring pickups out of phase.
+  // While moving, use its birth time so rapid movement won't cause flicker.
+  const seed=mod(l.pull||l.home!==undefined?(g.t-l.age)*3.81:l.x*.039+l.y*.057,1);
+  const accent=full&&(special||l.age<.4||g.loot.length<=128||mod(seed*47,1)*g.loot.length<128);
+  if(accent){
+   if(l.age<.39)spray(c,l,color,seed,countBits(c,special?8:5));
+   if(l.pull)trail(c,g,l,color,countBits(c,4))
+  }
+  if(special){extraLoot(c,g,l,full,h);return}
+  const age=l.age,spin=seed+age*(money?1.27:1.04);
+  const hop=age<.32?4*(age/.32)*(1-age/.32):age<.46?(.46-age)*(age-.32)*48:0;
+  const x=l.x,y=l.y+sin(age*5+seed*TAU)*1.6-hop*(l.pull?5:money?17:13);
+  if(accent){
+   if(hop>0)oval(c,x,l.y+5,6,2,'#1c102c88');
+   light(c,x,y,money?25:22,color,.54+.15*cos(spin*TAU))
+  }
+  const frames=money?coins:gems;
+  const sprite=frames[full?Math.floor(mod(spin,1)*frames.length):0];
+  c.drawImage(sprite,Math.round(x)-sprite.width/2,Math.round(y)-9);
+  if(accent&&countBits(c,3)){
+   const phase=mod(age*.57+seed,1);
+   if(phase<.21){
+    const pulse=sin(phase*Math.PI/.21);
+    twinkle(c,x-5+phase*47,y-6,3+6*pulse,color,pulse)
+   }
+  }
+ }
+ return {draw}
+})();

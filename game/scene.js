@@ -374,13 +374,14 @@ function drawShell(c,z,t,top,full){
  }
  c.restore()
 }
-function enemy(c,e,world,t,full=true){
+function enemy(c,e,world,t,full=true,g=null){
  if(e.soul){pic(c,echoSpirit,e.x,e.y+Math.round(sin(e.phase)*3),1,e.face<0);return}
  if(e.copy!==undefined){shadowHero(c,e,t);return}
  world=e.biome??world;
  const factor=e.boss?(e.keeper||e.hoarder?2:3):e.chief||e.warden?2:1;
  let sc=factor*(e.kind===4?(e.rad/factor>26?4.5:3.75):[2,1.65,2.65,2][e.kind]),s=sin(e.phase),w=worlds[world];
  oval(c,e.x,e.y+sc*7,sc*8,sc*3,'#170d2788');
+ if(full)ArenaShine.steps(c,e,t);
  if(e.airUntil>t||e.blindUntil>t||e.charmedUntil>t){
   const lift=e.airUntil>t?66*sin((e.airUntil-t)*Math.PI/2):0;
   const jitter=e.blindUntil>t?Math.round(sin(t*48+e.id)*2):0;
@@ -402,7 +403,12 @@ function enemy(c,e,world,t,full=true){
  c.restore();
  if(e.fire>0||e.ice>0||e.stasis>0||e.poison>0||e.void>0||e.blight>0)PixelFire.status(c,e,t,full);
  if(e.plates||e.haste||e.trait)traitAura(c,e,t,sc);
+ if(full&&(e.boss||e.elite||e.warden||e.chief)&&countBits(c,3)){
+  const u=mod(t*.83+e.id*.41,1);
+  if(u<.5)twinkle(c,e.x+cos(u*TAU)*(e.rad+5),e.y-e.rad*(.6+u),9*sin(TAU*u),e.warden?cy:gold)
+ }
  if(e.gunner)pic(c,batterySight,e.x+e.face*13,e.y-sc*6,1.12);
+ if(full&&(e.kind===3||e.boss))ArenaShine.charge(c,e,g);
  if(e.rush)pic(c,spur,e.x,e.y-sc*10-4,1,e.face<0);
  if(!e.hoarder&&(e.elite||e.warden||e.chief||e.fury))pic(c,crest,e.x,e.y-sc*10-3,e.warden||e.chief||e.fury?1.42:.8);
  if(e.ward>0){
@@ -449,6 +455,10 @@ function showFx(c,f,t,maxFx,labels,g){
  let age=Math.max(0,t-f.t),x=f.x,y=f.y,r=f.r,b=f.b,col=f.c;
  if(f.k==='spark'&&age<.75){
   const dy=y-16-age*48;light(c,x,dy,23,col,.45);
+  if(maxFx)for(let i=0,n=countBits(c,5);i<n;i++){
+   const a=age*6+i*TAU/n,d=11+age*18;
+   twinkle(c,x+d*cos(a),dy+sin(a)*d*.67,6-4*age,col)
+  }
   box(c,x-2,dy-8,4,16,col);box(c,x-6,dy-2,12,4,col);box(c,x-1,dy-3,2,6,ivory);
   print(c,'+1',x+14,dy,12,col);return
  }
@@ -462,6 +472,7 @@ function showFx(c,f,t,maxFx,labels,g){
   PixelFire.muzzle(c,x,y,r,age/.13)
  }else if(f.k==='hit'&&age<.53){
   c.globalAlpha=1-age*age*3.5;
+  if(maxFx)ArenaShine.strike(c,f,age);
   if(age<.21&&flashLevel(c)){
    if(maxFx&&age<.11)light(c,x,y+11,18,'#ffeaac',.4*flashLevel(c));
    PixelFire.impact(c,x,y+11,age,b?1.32:maxFx?.9:.58)
@@ -472,14 +483,12 @@ function showFx(c,f,t,maxFx,labels,g){
   c.globalAlpha=Math.min(1,(.73-age)*4);
   const label=b===2?'УВОРОТ':b===4?'БЛОК':(b===0?'−':'+')+r;
   if(b!==0||!c.ppView||c.ppView.numbers===2)labels.push({text:label,x:x+(b===1?-11:9),y:y-10-47*age,size:b===0?19:b===2||b===4?13:15,color:col,alpha:c.globalAlpha,hero:b!==3})
- }else if((f.k==='ring'||f.k==='ouch'||f.k==='pop')&&age<.49){
+ }else if((f.k==='ring'||f.k==='ouch')&&age<.49){
   let q=age/.49,rs=r*(1-(1-q)**4);
   c.globalAlpha=(1-q)*fxOpacity(c);
-  if(f.k!=='pop'){
-   if(flashLevel(c))light(c,x,y,rs*(maxFx?1.7:1.1),col,(maxFx?.81:.27)*flashLevel(c));
-   c.globalAlpha*=.26+.74*flashLevel(c);ring(c,x,y,rs,col,4*(1-q)+1);
-  }
-  if(maxFx&&f.k!=='ring')for(let i=0,n=countBits(c,9);i<n;i++){
+  if(flashLevel(c))light(c,x,y,rs*(maxFx?1.7:1.1),col,(maxFx?.81:.27)*flashLevel(c));
+  c.globalAlpha*=.26+.74*flashLevel(c);ring(c,x,y,rs,col,4*(1-q)+1);
+  if(maxFx&&f.k==='ouch')for(let i=0,n=countBits(c,9);i<n;i++){
    let a=i*2.4+f.id,d=rs*(.48+(i*13%9)*.105),u=x+cos(a)*d,v=y+sin(a)*d+q*q*21,z=(1-q)*(i%3+1)*3;
    box(c,u,v,z,z,i%4?col:ivory)
   }
@@ -502,6 +511,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
  const tile=terrain(g.world);
  for(let x=Math.floor((ox-W)/640)*640;x<ox+W;x+=640)for(let y=Math.floor((oy-H)/640)*640;y<oy+H;y+=640)c.drawImage(tile,x,y,641,641);
  if(bounded(p))perimeter(c,ox,oy,W,H,mapHalf(p));
+ if(full)ArenaShine.drift(c,g.world,t,ox,oy,W,H);
  for(const q of g.ps)if(soloEngineer(q)&&q.hp>0)drawFields(c,q,t,full);
  for(let a of g.pools||[])if(visible(a)){
   c.save();c.globalAlpha=Math.min(1,a.life*2);
@@ -555,15 +565,19 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
     box(c,x-2,y-2,6-j,6-j,color+['','ef','bc','84','46'][j])
    }
   }
-  if(l.item!==undefined||l.boost!==undefined){extraLoot(c,g,l,full,p.h);continue}
-  light(c,l.x,l.y,16,l.g?gold:cy,.5);pic(c,l.g?coinSprite:crystalSprite,l.x,l.y+sin(l.age*6)*2,l.g?1:.85)
+  LootShine.draw(c,g,l,full,p.h)
  }
  const fx=g.fx,labels=[];
+ // Draw the newest bursts behind the actors and cap simultaneous chains.
+ if(full)for(let j=fx.length-1,left=14;j>=0&&left>0;j--){
+  const f=fx[j];if(f.k!=='pop'||t-f.t>=.49||!visible(f))continue;
+  ArenaShine.shatter(c,f,t-f.t,full);left--
+ }
  for(const f of fx)if(groundFx.has(f.k)&&visible(f))classFx(c,f,t,full,g);
  for(const q of g.ps)if(hasCrewPilot(q)&&q.hp>0)pilotAura(c,q,t,full);
  for(const e of g.en)if(e.target)drawSmash(c,e,t,full);
- for(const e of g.en)if(!e.boss&&!e.warden&&!e.chief&&visible(e))enemy(c,e,g.world,t,full);
- for(const e of g.en)if((e.boss||e.warden||e.chief)&&visible(e))enemy(c,e,g.world,t,full);
+ for(const e of g.en)if(!e.boss&&!e.warden&&!e.chief&&visible(e))enemy(c,e,g.world,t,full,g);
+ for(const e of g.en)if((e.boss||e.warden||e.chief)&&visible(e))enemy(c,e,g.world,t,full,g);
  for(const v of g.flights||[])if(v.k!=='drake')drawFlight(c,v,t);
  const clock=huntClock(g);
  if(clock?.lair&&visible(clock.lair))enemy(c,clock.lair,g.world,t,full);
@@ -639,11 +653,15 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
   for(let i=0;i<q.it.drone;i++){let o=satellite(q,i,t,true);pic(c,gearIcon(q.h,20),o.x,o.y,.95)}
   for(let i=0;i<q.it.orbit;i++){let o=satellite(q,i,t);ring(c,o.x,o.y,8,cy,3);line(c,o.x-8,o.y,o.x+8,o.y,ivory,3);light(c,o.x,o.y,22,cy)}
   if(q.hp>0){oval(c,q.x,q.y+12,24,9,q.id===p.id?'#76ffff':'#ffd659');oval(c,q.x,q.y+12,21,7,'#364968')}
+  if(q.hp>0){
+   skillShine(c,g,q,t,full);
+   if(full)ArenaShine.gather(c,q,t)
+  }
   body(c,q,t);
   if(g.ps.length>1&&q.hp>0){const top=q.y-equipmentBounds(q).top-10-hopHeight(q);box(c,q.x-17,top,34,5,ink);box(c,q.x-16,top+1,32*q.hp/maxhp(q),3,q.id===p.id?cy:gold)}
  }
  for(let s of g.shots)if(visible(s)){
-  if(s.enemy){light(c,s.x,s.y,25,'#ff112a');oval(c,s.x,s.y,8,8,'#ff4363');oval(c,s.x,s.y,4,4,ivory);continue}
+  if(s.enemy)continue;
   if(s.field&&s.arm!==3){FieldArt.shot(c,s,t,full);continue}
   let color=s.device===undefined?(s.arm>=10?schools[schoolOf(0,s.arm)][1]:guns[s.g][7]):machines[s.device].color;if(full)light(c,s.x,s.y,18,color,.7);
   if(s.device!==undefined&&familyOf(s.device)===1){
@@ -665,7 +683,7 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
  }
  let cnt=0;
  for(let j=fx.length-1;j>=0;j--){
-  const f=fx[j];if(groundFx.has(f.k)||crossFx.has(f.k)||!visible(f))continue;
+  const f=fx[j];if(f.k==='pop'||groundFx.has(f.k)||crossFx.has(f.k)||!visible(f))continue;
   if(f.k==='hit'){
    const number=!video||video.numbers===2||f.b&&video.numbers===1;
    if(t-f.t>=(number?.53:.21)||!number&&!flashLevel(c)||cnt++>(full?13:6))continue
@@ -673,6 +691,8 @@ function renderWorld(c,g,p,width,height,zoom,full,shake,video){
   showFx(c,f,t,full,labels,g)
  }
  if(labels.length)combatText(c,labels,ox,oy);
+ // Incoming shots must remain legible above crits and pickup glints.
+ for(const s of g.shots)if(s.enemy&&visible(s))ArenaShine.hostile(c,s,t,full);
  for(const b of g.shells||[])drawShell(c,b,t,true,full);
  for(const q of g.ps)if(q.hp>0&&scorched(g,q)){
   const x=Math.round(q.x),y=Math.round(q.y)+35;
